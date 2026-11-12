@@ -8,7 +8,7 @@
         <h1>Bonjour ${prenomClient},</h1>
         <p>Retrouvez ici l'essentiel de vos contrats, sinistres et paiements.</p>
     </div>
-    <a class="primary-button" href="#assistant">Poser une question</a>
+    <a class="primary-button" href="${pageContext.request.contextPath}/espace-client/assistant">Poser une question</a>
 </section>
 
 <section class="summary-grid" aria-label="Résumé du compte">
@@ -47,12 +47,12 @@
     <article class="assistant-card" id="assistant">
         <p class="eyebrow">Assistant intelligent</p>
         <h2>Une question sur votre assurance ?</h2>
-        <p>L'assistant pourra bientôt répondre en utilisant vos contrats et vos garanties.</p>
+        <p>Testez l'assistant avec des questions sur vos contrats, sinistres et paiements.</p>
         <div class="assistant-preview" aria-label="Aperçu de l'assistant">
             <span>Exemple</span>
             <p>« Quelles garanties possède mon assurance automobile ? »</p>
         </div>
-        <button type="button" disabled>Assistant bientôt disponible</button>
+        <a class="assistant-button" href="${pageContext.request.contextPath}/espace-client/assistant">Ouvrir l'assistant</a>
     </article>
 </section>
 

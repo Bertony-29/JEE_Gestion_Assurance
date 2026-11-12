@@ -44,7 +44,9 @@
                 <a href="${pageContext.request.contextPath}/espace-client#contrats">Mes contrats</a>
                 <a href="${pageContext.request.contextPath}/espace-client#sinistres">Mes sinistres</a>
                 <a href="${pageContext.request.contextPath}/espace-client#paiements">Mes paiements</a>
-                <a href="${pageContext.request.contextPath}/espace-client#assistant">Assistant</a>
+                <a class="${activePage == 'assistant' ? 'active' : ''}"
+                   href="${pageContext.request.contextPath}/espace-client/assistant"
+                   aria-current="${activePage == 'assistant' ? 'page' : ''}">Assistant</a>
             </c:otherwise>
         </c:choose>
     </nav>
