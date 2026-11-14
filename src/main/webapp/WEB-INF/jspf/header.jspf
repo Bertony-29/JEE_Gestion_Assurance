@@ -42,7 +42,9 @@
             <c:otherwise>
                 <a class="${activePage == 'accueil' ? 'active' : ''}"
                    href="${pageContext.request.contextPath}/espace-client" aria-current="${activePage == 'accueil' ? 'page' : ''}">Accueil</a>
-                <a href="${pageContext.request.contextPath}/espace-client#contrats">Mes contrats</a>
+                <a class="${activePage == 'contrats' ? 'active' : ''}"
+                   href="${pageContext.request.contextPath}/espace-client/contrats"
+                   aria-current="${activePage == 'contrats' ? 'page' : ''}">Mes contrats</a>
                 <a href="${pageContext.request.contextPath}/espace-client#sinistres">Mes sinistres</a>
                 <a href="${pageContext.request.contextPath}/espace-client#paiements">Mes paiements</a>
                 <a class="${activePage == 'assistant' ? 'active' : ''}"
