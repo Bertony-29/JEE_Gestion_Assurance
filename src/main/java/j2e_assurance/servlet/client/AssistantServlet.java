@@ -8,7 +8,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import j2e_assurance.model.assistant.MessageConversation;
 import j2e_assurance.service.assistant.AssistantService;
-import j2e_assurance.service.assistant.AssistantServiceSimule;
+import j2e_assurance.service.assistant.AssistantServiceFactory;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -24,7 +24,20 @@ public class AssistantServlet extends HttpServlet {
     private static final int LONGUEUR_MAX_QUESTION = 500;
     private static final int NOMBRE_MAX_MESSAGES = 20;
 
-    private final AssistantService assistantService = new AssistantServiceSimule();
+    private AssistantService assistantService;
+    private boolean iaActive;
+    private String modele;
+
+    @Override
+    public void init() {
+        AssistantServiceFactory.Selection selection = AssistantServiceFactory.selectionner();
+        assistantService = selection.service();
+        iaActive = selection.iaActive();
+        modele = selection.modele();
+
+        String mode = iaActive ? "IA (" + modele + ")" : "démonstration";
+        getServletContext().log("Assistant assurance initialisé en mode " + mode + ".");
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -37,6 +50,7 @@ public class AssistantServlet extends HttpServlet {
         request.setAttribute("prenomClient", "Ryan");
         request.setAttribute("historique", obtenirHistorique(session));
         request.setAttribute("erreurAssistant", session.getAttribute(ERREUR_SESSION));
+        request.setAttribute("assistantIaActive", iaActive);
         session.removeAttribute(ERREUR_SESSION);
 
         request.getRequestDispatcher("/WEB-INF/views/client/assistant.jsp")
@@ -73,6 +87,7 @@ public class AssistantServlet extends HttpServlet {
                         assistantService.repondre(question)
                 ));
             } catch (RuntimeException exception) {
+                getServletContext().log("Échec de la génération d'une réponse par l'assistant.", exception);
                 session.setAttribute(ERREUR_SESSION,
                         "L'assistant est temporairement indisponible. Veuillez réessayer.");
             }
@@ -80,6 +95,17 @@ public class AssistantServlet extends HttpServlet {
         }
 
         response.sendRedirect(request.getContextPath() + "/espace-client/assistant");
+    }
+
+    @Override
+    public void destroy() {
+        if (assistantService instanceof AutoCloseable serviceFermable) {
+            try {
+                serviceFermable.close();
+            } catch (Exception exception) {
+                getServletContext().log("Erreur lors de la fermeture du service assistant.", exception);
+            }
+        }
     }
 
     @SuppressWarnings("unchecked")

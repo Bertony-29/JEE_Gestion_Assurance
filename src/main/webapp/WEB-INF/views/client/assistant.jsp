@@ -10,7 +10,9 @@
             <p>Posez une question sur vos contrats, garanties, sinistres ou paiements.</p>
         </div>
         <div class="assistant-heading-actions">
-            <span class="demo-badge">Mode démonstration</span>
+            <span class="demo-badge ${assistantIaActive ? 'ai-badge' : ''}">
+                ${assistantIaActive ? 'IA connectée' : 'Mode démonstration'}
+            </span>
             <c:if test="${not empty historique}">
                 <form method="post" action="${pageContext.request.contextPath}/espace-client/assistant">
                     <input type="hidden" name="action" value="effacer">
@@ -49,14 +51,26 @@
             <p class="form-error" role="alert"><c:out value="${erreurAssistant}" /></p>
         </c:if>
 
-        <form class="chat-form" method="post" action="${pageContext.request.contextPath}/espace-client/assistant">
+        <form id="assistant-question-form" class="chat-form" method="post"
+              action="${pageContext.request.contextPath}/espace-client/assistant">
             <label for="question" class="visually-hidden">Votre question</label>
             <textarea id="question" name="question" rows="2" maxlength="500"
                       placeholder="Écrivez votre question..." required></textarea>
-            <button type="submit">Envoyer</button>
+            <button type="submit" data-loading-label="Réponse en cours…">Envoyer</button>
         </form>
-        <p class="assistant-disclaimer">Les réponses de cette version utilisent des données de démonstration.</p>
+        <p class="assistant-disclaimer">
+            <c:choose>
+                <c:when test="${assistantIaActive}">
+                    Les réponses sont générées par une IA et peuvent contenir des erreurs. Vérifiez les informations importantes.
+                </c:when>
+                <c:otherwise>
+                    Les réponses de cette version utilisent des données de démonstration.
+                </c:otherwise>
+            </c:choose>
+        </p>
     </div>
 </section>
+
+<script src="${pageContext.request.contextPath}/assets/js/assistant.js" defer></script>
 
 <%@ include file="/WEB-INF/jspf/footer.jspf" %>

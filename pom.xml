@@ -20,6 +20,13 @@
   </properties>
 
   <dependencies>
+	<!-- Client officiel OpenAI utilisé avec l'API compatible de Groq. -->
+	<dependency>
+		<groupId>com.openai</groupId>
+		<artifactId>openai-java</artifactId>
+		<version>4.101.0</version>
+	</dependency>
+
 	<dependency>
 		<groupId>jakarta.servlet</groupId>
 		<artifactId>jakarta.servlet-api</artifactId>
