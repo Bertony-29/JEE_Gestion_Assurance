@@ -1,4 +1,6 @@
-package j2e_assurance.dao;
+package j2e_assurance.dao.sinistre;
+
+import j2e_assurance.dao.GenericDAO;
 
 import j2e_assurance.model.sinistre.Sinistre;
 import j2e_assurance.model.sinistre.StatutSinistre;
