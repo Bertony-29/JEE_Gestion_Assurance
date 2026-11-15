@@ -1,6 +1,4 @@
-package j2e_assurance.dao.sinistre;
-
-import j2e_assurance.dao.GenericDAO;
+package j2e_assurance.dao;
 
 import j2e_assurance.model.sinistre.CommentaireSinistre;
 import jakarta.persistence.EntityManager;
