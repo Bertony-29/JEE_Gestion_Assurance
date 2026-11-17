@@ -20,21 +20,21 @@ public class JPAUtil {
         }
         Map<String, Object> proprietes = new HashMap<>();
         proprietes.put("jakarta.persistence.jdbc.password",motDePasse);
-        if(entityManagerFactory == null){
+        if(entityManagerFactory == null || !entityManagerFactory.isOpen()){
             entityManagerFactory = Persistence.createEntityManagerFactory("connexionSupabase",proprietes);
         }
         return entityManagerFactory;
     }
 
     public static void fermerEntityManagerFactory() {
-        entityManagerFactory.close();
+        if (entityManagerFactory != null) {
+            entityManagerFactory.close();
+        }
+        return;
     }
 
     public static EntityManager getEntityManager() {
-        if (!entityManagerFactory.isOpen()) {
-            throw new IllegalStateException("EntityManagerFactory is not open");
-        }
-        return entityManagerFactory.createEntityManager();
+        return getEntityManagerFactory().createEntityManager();
     }
 
 

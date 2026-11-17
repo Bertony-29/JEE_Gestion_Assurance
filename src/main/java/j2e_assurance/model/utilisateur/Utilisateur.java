@@ -53,7 +53,7 @@ public class Utilisateur {
     public String getNumero() { return numero; }
     public String getAdresse() { return adresse; }
     public LocalDateTime getDateInscription() { return dateInscription; }
-    public boolean getActif() { return actif; }
+    public boolean isActif() { return actif; }
     public Role getRole() { return role; }
 
 

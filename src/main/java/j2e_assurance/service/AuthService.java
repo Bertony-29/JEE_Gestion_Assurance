@@ -3,6 +3,8 @@ package j2e_assurance.service;
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import j2e_assurance.dao.RoleDAO;
 import j2e_assurance.dao.UtilisateurDAO;
+import j2e_assurance.exceptions.AuthentificationException;
+import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.model.utilisateur.Role;
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.util.JPAUtil;
@@ -11,9 +13,8 @@ import jakarta.persistence.EntityTransaction;
 
 public class AuthService {
 
-    private AuthService as;
 
-    public void inscrire(String email, String motDePasse, String nom, String prenom, String numero, String adresse) {
+    public void inscrire(String email, String motDePasse, String nom, String prenom, String telephone, String adresse) {
         if (email == null || email.isBlank())
             throw new IllegalArgumentException("Le email est obligatoire !!");
         if (motDePasse == null || motDePasse.isBlank())
@@ -22,8 +23,8 @@ public class AuthService {
             throw new IllegalArgumentException("Le nom est obligatoire !!");
         if (prenom == null || prenom.isBlank())
             throw new IllegalArgumentException("Le prenom est obligatoire !!");
-        if (numero == null || numero.isBlank())
-            numero = null;
+        if (telephone == null || telephone.isBlank())
+            telephone = null;
         if (adresse == null || adresse.isBlank())
             adresse = null;
 
@@ -37,20 +38,20 @@ public class AuthService {
             UtilisateurDAO udao = new UtilisateurDAO(entityManager);
             RoleDAO rdao = new RoleDAO(entityManager);
             if (udao.emailExiste(email))
-                throw new IllegalArgumentException("L'email est déja utilisé !!");
+                throw new EmailDejaUtiliseException("L'email est déja utilisé !!");
             et.begin();
             Role role = rdao.trouverParLibelle("CLIENT")
                     .orElseThrow(() -> new IllegalStateException("Le rôle CLIENT n'existe pas !!"));
             Utilisateur utilisateur = new Utilisateur(nom,prenom);
             utilisateur.setEmail(email);
             utilisateur.setMotDePasseHash(motDePasseHash);
-            utilisateur.setNumero(numero);
+            utilisateur.setNumero(telephone);
             utilisateur.setAdresse(adresse);
             utilisateur.setRole(role);
 
             entityManager.persist(utilisateur);
             et.commit();
-        } catch (RuntimeException e) {
+        } catch (EmailDejaUtiliseException e) {
             System.err.println("Erreur lors de la creation du profil !!");
             e.printStackTrace();
             if (et.isActive())
@@ -62,6 +63,43 @@ public class AuthService {
 
     }
 
-    public Utilisateur authentifier(String email, String password){}
-    public void changerMotDePasse(String motDePasse){}
+    public Utilisateur authentifier(String email, String motDePasse) throws AuthentificationException{
+        if (email == null || email.isBlank())
+            throw new IllegalArgumentException("Le email est obligatoire !!");
+        if (motDePasse == null || motDePasse.isBlank())
+            throw new IllegalArgumentException("Le mot de passe est obligatoire !!");
+
+        EntityManager entityManager = JPAUtil.getEntityManager();
+        try {
+            UtilisateurDAO udao = new UtilisateurDAO(entityManager);
+            Utilisateur utilisateur = udao.trouverParEmail(email)
+                    .orElseThrow(() -> new AuthentificationException("Probleme d'authentification"));
+            String motDePasseHash = utilisateur.getMotDePasseHash();
+            BCrypt.Result resultat = BCrypt.verifyer()
+                    .verify(motDePasse.toCharArray(), motDePasseHash);
+            boolean valide = resultat.verified;
+            if (!valide)
+                throw new AuthentificationException("Probleme d'authentification");
+
+            if (utilisateur.isActif()){
+                return utilisateur;
+            } else {
+                throw new AuthentificationException("Probleme d'authentification");
+            }
+
+        } finally {
+            entityManager.close();
+        }
+    }
+
+    public void changerMotDePasse(String motDePasse){
+        if(motDePasse == null || motDePasse.isBlank())
+            throw new IllegalArgumentException("Le mot de passe est obligatoire !!");
+
+        EntityManager entityManager = JPAUtil.getEntityManager();
+        /*try{
+            UtilisateurDAO udao = new UtilisateurDAO(entityManager);
+
+        }*/
+    }
 }
