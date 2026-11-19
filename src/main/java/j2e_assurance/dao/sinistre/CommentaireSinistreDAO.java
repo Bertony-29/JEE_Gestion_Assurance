@@ -27,8 +27,8 @@ public class CommentaireSinistreDAO extends GenericDAO<CommentaireSinistre> {
      */
     public List<CommentaireSinistre> trouverParSinistre(Long sinistreId) {
         return em.createQuery(
-                        "SELECT c FROM CommentaireSinistre c WHERE c.sinistre.id = :sinistreId "
-                                + "ORDER BY c.dateCreation", CommentaireSinistre.class)
+                        "SELECT c FROM CommentaireSinistre c JOIN FETCH c.auteur WHERE c.sinistre.id = :sinistreId "
+                                + "ORDER BY c.dateCreation, c.id", CommentaireSinistre.class)
                 .setParameter("sinistreId", sinistreId)
                 .getResultList();
     }

@@ -77,4 +77,19 @@ public class Sinistre {
         }
         this.statut = nouveau;
     }
+
+    /**
+     * Enregistre le montant d'indemnisation et fait passer le sinistre à {@code INDEMNISE}.
+     *
+     * @param montant montant strictement positif
+     * @throws IllegalArgumentException si le montant est absent ou non strictement positif
+     * @throws IllegalStateException si le sinistre n'est pas {@code ACCEPTE}
+     */
+    public void indemniser(BigDecimal montant) {
+        if (montant == null || montant.signum() <= 0) {
+            throw new IllegalArgumentException("Le montant d'indemnisation doit être strictement positif.");
+        }
+        changerStatut(StatutSinistre.INDEMNISE);
+        this.montantIndemnisation = montant;
+    }
 }
