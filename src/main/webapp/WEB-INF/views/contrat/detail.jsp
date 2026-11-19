@@ -1,87 +1,142 @@
+<%--
+  Fiche d'un contrat côté agent et admin (module P3), préparée par ContratServlet.
+  Attributs : contrat, garantiesDisponibles, renouvellement, peutEcrire, peutExpirer, peutRenouveler.
+--%>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
-<c:set var="baseContrats" value="${vueClient ? '/espace-client/contrats' : '/contrats'}" />
+<fmt:setLocale value="fr_FR"/>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
 
 <section class="contract-page">
-    <a class="back-link" href="${pageContext.request.contextPath}${baseContrats}">← Retour aux contrats</a>
-    <div class="contract-detail-heading">
+    <div class="contract-heading">
         <div>
-            <p class="eyebrow">CONTRAT <c:out value="${contrat.numero}" /></p>
-            <h1><c:out value="${contrat.typeAssurance}" /></h1>
-            <p>Souscrit par <strong><c:out value="${contrat.clientNom}" /></strong></p>
+            <p class="eyebrow">GESTION DES CONTRATS</p>
+            <h1>Contrat <c:out value="${contrat.numero}"/></h1>
+            <p><a class="back-link" href="${ctx}/contrats">Retour aux contrats</a></p>
         </div>
-        <span class="status-badge status-${contrat.statut}">${contrat.statut}</span>
     </div>
 
-    <c:if test="${not empty param.succes}"><p class="alert alert-success"><c:out value="${param.succes}" /></p></c:if>
-    <c:if test="${not empty param.erreur}"><p class="alert alert-error"><c:out value="${param.erreur}" /></p></c:if>
+    <section class="contract-panel">
+        <dl class="detail-list">
+            <div><dt>Numéro</dt><dd><c:out value="${contrat.numero}"/></dd></div>
+            <div><dt>Statut</dt><dd><span class="status-badge status-<c:out value='${contrat.statut}'/>"><c:out value="${contrat.statut.libelle}"/></span></dd></div>
+            <div>
+                <dt>Client</dt>
+                <dd><a class="table-link" href="${ctx}/contrats?clientId=${contrat.client.id}"><c:out value="${contrat.client.prenom} ${contrat.client.nom}"/></a></dd>
+            </div>
+            <div><dt>Type d'assurance</dt><dd><c:out value="${contrat.typeAssurance.nom}"/></dd></div>
+            <div><dt>Début</dt><dd><c:out value="${contrat.dateDebut}"/></dd></div>
+            <div><dt>Fin</dt><dd><c:out value="${contrat.dateFin}"/></dd></div>
+            <div><dt>Prime</dt><dd><fmt:formatNumber value="${contrat.prime}" pattern="#,##0.00 €"/></dd></div>
+        </dl>
+        <c:if test="${not empty contrat.contratPrecedent}">
+            <p>Renouvelle le contrat
+                <a class="table-link" href="${ctx}/contrats/${contrat.contratPrecedent.id}"><c:out value="${contrat.contratPrecedent.numero}"/></a>.</p>
+        </c:if>
+        <c:if test="${not empty renouvellement}">
+            <p>Renouvelé par le contrat
+                <a class="table-link" href="${ctx}/contrats/${renouvellement.id}"><c:out value="${renouvellement.numero}"/></a>.</p>
+        </c:if>
+        <p>
+            <a class="secondary-button" href="${ctx}/paiements?contratId=${contrat.id}">Échéancier</a>
+            <a class="secondary-button" href="${ctx}/sinistres?contratId=${contrat.id}">Sinistres</a>
+        </p>
+    </section>
 
-    <div class="contract-detail-grid">
-        <section class="contract-panel contract-information">
-            <h2>Informations du contrat</h2>
-            <dl class="detail-list">
-                <div><dt>Numéro</dt><dd><c:out value="${contrat.numero}" /></dd></div>
-                <div><dt>Date de début</dt><dd>${contrat.dateDebut}</dd></div>
-                <div><dt>Date de fin</dt><dd>${contrat.dateFin}</dd></div>
-                <div><dt>Prime</dt><dd><fmt:formatNumber value="${contrat.prime}" minFractionDigits="2" maxFractionDigits="2" /> €</dd></div>
-                <c:if test="${not empty contrat.numeroContratPrecedent}">
-                    <div><dt>Renouvellement de</dt><dd><c:out value="${contrat.numeroContratPrecedent}" /></dd></div>
-                </c:if>
-            </dl>
-        </section>
-
+    <c:if test="${peutEcrire}">
         <section class="contract-panel">
-            <h2>Garanties</h2>
-            <c:choose>
-                <c:when test="${empty contrat.garanties}"><p class="muted-text">Aucune garantie associée.</p></c:when>
-                <c:otherwise>
-                    <ul class="coverage-list">
-                        <c:forEach items="${contrat.garanties}" var="garantie">
-                            <li><span>✓</span><c:out value="${garantie}" /></li>
-                        </c:forEach>
-                    </ul>
-                </c:otherwise>
-            </c:choose>
-        </section>
-    </div>
-
-    <c:if test="${not vueClient}">
-        <section class="contract-panel contract-actions-panel">
-            <div><p class="eyebrow">ACTIONS</p><h2>Gérer le cycle de vie</h2></div>
+            <h2>Actions</h2>
             <div class="contract-actions">
-                <c:if test="${contrat.modifiable}">
-                    <a class="secondary-button" href="${pageContext.request.contextPath}/contrats/${contrat.id}/modifier">Modifier</a>
-                </c:if>
-                <c:if test="${contrat.renouvelable}">
-                    <a class="secondary-button" href="${pageContext.request.contextPath}/contrats/${contrat.id}/renouveler">Renouveler</a>
-                </c:if>
-                <c:if test="${contrat.activable}">
-                    <form method="post" action="${pageContext.request.contextPath}/contrats/${contrat.id}/statut">
-                        <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
-                        <input type="hidden" name="action" value="activer">
+                <c:if test="${contrat.statut == 'EN_ATTENTE'}">
+                    <form method="post" action="${ctx}/contrats/${contrat.id}/activer">
+                        <input type="hidden" name="version" value="${contrat.version}">
                         <button class="primary-button button-reset" type="submit">Activer</button>
                     </form>
                 </c:if>
-                <c:if test="${contrat.suspendable}">
-                    <form method="post" action="${pageContext.request.contextPath}/contrats/${contrat.id}/statut">
-                        <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
-                        <input type="hidden" name="action" value="suspendre">
-                        <button class="secondary-button" type="submit">Suspendre</button>
+                <c:if test="${contrat.statut == 'ACTIF'}">
+                    <form method="post" action="${ctx}/contrats/${contrat.id}/suspendre">
+                        <input type="hidden" name="version" value="${contrat.version}">
+                        <button class="secondary-button button-reset" type="submit">Suspendre</button>
                     </form>
                 </c:if>
-                <c:if test="${contrat.resiliable}">
-                    <form method="post" action="${pageContext.request.contextPath}/contrats/${contrat.id}/statut"
-                          onsubmit="return confirm('Confirmer la résiliation définitive de ce contrat ?');">
-                        <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
-                        <input type="hidden" name="action" value="resilier">
+                <c:if test="${contrat.statut == 'SUSPENDU'}">
+                    <form method="post" action="${ctx}/contrats/${contrat.id}/reprendre">
+                        <input type="hidden" name="version" value="${contrat.version}">
+                        <button class="primary-button button-reset" type="submit">Reprendre</button>
+                    </form>
+                </c:if>
+                <c:if test="${contrat.statut == 'ACTIF' or contrat.statut == 'SUSPENDU'}">
+                    <form method="post" action="${ctx}/contrats/${contrat.id}/resilier">
+                        <input type="hidden" name="version" value="${contrat.version}">
                         <button class="danger-button" type="submit">Résilier</button>
                     </form>
+                </c:if>
+                <c:if test="${peutExpirer}">
+                    <form method="post" action="${ctx}/contrats/${contrat.id}/expirer">
+                        <input type="hidden" name="version" value="${contrat.version}">
+                        <button class="secondary-button button-reset" type="submit">Marquer comme expiré</button>
+                    </form>
+                </c:if>
+                <c:if test="${contrat.modifiable}">
+                    <a class="secondary-button" href="${ctx}/contrats/${contrat.id}/modifier">Modifier</a>
+                </c:if>
+                <c:if test="${peutRenouveler}">
+                    <a class="secondary-button" href="${ctx}/contrats/${contrat.id}/renouveler">Renouveler</a>
                 </c:if>
             </div>
         </section>
     </c:if>
+
+    <section class="contract-panel">
+        <h2>Garanties du contrat</h2>
+        <div class="contract-table-wrapper">
+            <table class="contract-table">
+                <thead>
+                <tr>
+                    <th>Garantie</th>
+                    <th>Description</th>
+                    <c:if test="${peutEcrire and contrat.enCours}"><th>Action</th></c:if>
+                </tr>
+                </thead>
+                <tbody>
+                <c:forEach var="g" items="${contrat.garantiesTriees}">
+                    <tr>
+                        <td><c:out value="${g.nom}"/></td>
+                        <td><c:out value="${g.description}"/></td>
+                        <c:if test="${peutEcrire and contrat.enCours}">
+                            <td>
+                                <form method="post" action="${ctx}/contrats/${contrat.id}/garanties/retirer">
+                                    <input type="hidden" name="garantieId" value="${g.id}">
+                                    <input type="hidden" name="version" value="${contrat.version}">
+                                    <button class="danger-button" type="submit">Retirer</button>
+                                </form>
+                            </td>
+                        </c:if>
+                    </tr>
+                </c:forEach>
+                <c:if test="${empty contrat.garantiesTriees}">
+                    <tr><td colspan="3" class="empty-table">Aucune garantie.</td></tr>
+                </c:if>
+                </tbody>
+            </table>
+        </div>
+        <c:if test="${peutEcrire and contrat.enCours and not empty garantiesDisponibles}">
+            <form class="contract-filters" method="post" action="${ctx}/contrats/${contrat.id}/garanties/ajouter">
+                <input type="hidden" name="version" value="${contrat.version}">
+                <label>
+                    <span>Ajouter une garantie</span>
+                    <select name="garantieId" required>
+                        <c:forEach var="g" items="${garantiesDisponibles}">
+                            <option value="${g.id}"><c:out value="${g.nom}"/></option>
+                        </c:forEach>
+                    </select>
+                </label>
+                <button class="primary-button button-reset" type="submit">Ajouter</button>
+            </form>
+        </c:if>
+    </section>
 </section>
 
 <%@ include file="/WEB-INF/jspf/footer.jspf" %>
