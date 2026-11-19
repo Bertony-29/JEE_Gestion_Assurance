@@ -1,0 +1,135 @@
+package j2e_assurance.service.assistant;
+
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.models.Reasoning;
+import com.openai.models.ReasoningEffort;
+import com.openai.models.responses.Response;
+import com.openai.models.responses.ResponseCreateParams;
+
+import java.time.Duration;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+/**
+ * Implémentation de l'assistant basée sur l'API Responses compatible de Groq.
+ */
+public final class AssistantServiceGroq implements AssistantService, AutoCloseable {
+    private static final String GROQ_BASE_URL = "https://api.groq.com/openai/v1";
+    private static final int NOMBRE_MAX_TENTATIVES_REPONSE_VIDE = 2;
+    private static final String INSTRUCTIONS = """
+            Tu es l'assistant d'une application française de gestion d'assurance.
+            Réponds en français, de façon claire, concise et pédagogique.
+            Réponds uniquement en texte brut : aucun Markdown, aucun tableau, aucun titre et aucun bloc de code.
+            Limite chaque réponse à 120 mots et termine toujours la dernière phrase.
+            Tu peux expliquer les contrats, garanties, sinistres et paiements d'assurance.
+            N'invente jamais de contrat, garantie, montant, date, sinistre ou donnée personnelle.
+            Les données du compte client ne te sont pas encore fournies : si la question en dépend,
+            indique-le explicitement et explique où l'information pourra être consultée.
+            Ne présente pas ta réponse comme un conseil juridique définitif.
+            """;
+
+    private final String modele;
+    private final ReponsesGateway gateway;
+    private final Runnable fermeture;
+
+    public AssistantServiceGroq(String apiKey, String modele) {
+        this(creerClient(apiKey), verifierModele(modele));
+    }
+
+    private AssistantServiceGroq(OpenAIClient client, String modele) {
+        this(modele, question -> appelerApi(client, modele, question), client::close);
+    }
+
+    AssistantServiceGroq(String modele, ReponsesGateway gateway) {
+        this(verifierModele(modele), gateway, () -> { });
+    }
+
+    private AssistantServiceGroq(String modele, ReponsesGateway gateway, Runnable fermeture) {
+        this.modele = modele;
+        this.gateway = Objects.requireNonNull(gateway, "Le client Groq est obligatoire.");
+        this.fermeture = Objects.requireNonNull(fermeture, "La fermeture est obligatoire.");
+    }
+
+    @Override
+    public String repondre(String question) {
+        if (question == null || question.isBlank()) {
+            throw new IllegalArgumentException("La question ne peut pas être vide.");
+        }
+
+        try {
+            String questionNettoyee = question.trim();
+            for (int tentative = 0; tentative < NOMBRE_MAX_TENTATIVES_REPONSE_VIDE; tentative++) {
+                String reponse = gateway.generer(questionNettoyee);
+                if (reponse != null && !reponse.isBlank()) {
+                    return nettoyerReponse(reponse);
+                }
+            }
+            throw new IllegalStateException("L'API n'a retourné aucun texte après deux tentatives.");
+        } catch (RuntimeException exception) {
+            throw new IllegalStateException("Impossible d'obtenir une réponse de l'assistant IA.", exception);
+        }
+    }
+
+    @Override
+    public void close() {
+        fermeture.run();
+    }
+
+    String getModele() {
+        return modele;
+    }
+
+    static String nettoyerReponse(String reponse) {
+        return reponse
+                .replaceAll("(?m)^#{1,6}\\s*", "")
+                .replace("**", "")
+                .replace("`", "")
+                .trim();
+    }
+
+    private static OpenAIClient creerClient(String apiKey) {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new IllegalArgumentException("La clé API Groq est obligatoire.");
+        }
+
+        return OpenAIOkHttpClient.builder()
+                .apiKey(apiKey.trim())
+                .baseUrl(GROQ_BASE_URL)
+                .timeout(Duration.ofSeconds(30))
+                .maxRetries(2)
+                .build();
+    }
+
+    private static String verifierModele(String modele) {
+        if (modele == null || modele.isBlank()) {
+            throw new IllegalArgumentException("Le modèle Groq est obligatoire.");
+        }
+        return modele.trim();
+    }
+
+    private static String appelerApi(OpenAIClient client, String modele, String question) {
+        ResponseCreateParams parametres = ResponseCreateParams.builder()
+                .model(modele)
+                .instructions(INSTRUCTIONS)
+                .input(question)
+                .reasoning(Reasoning.builder()
+                        .effort(ReasoningEffort.LOW)
+                        .build())
+                .maxOutputTokens(600)
+                .build();
+
+        Response reponse = client.responses().create(parametres);
+        return reponse.output().stream()
+                .flatMap(element -> element.message().stream())
+                .flatMap(message -> message.content().stream())
+                .flatMap(contenu -> contenu.outputText().stream())
+                .map(texte -> texte.text())
+                .collect(Collectors.joining("\n"));
+    }
+
+    @FunctionalInterface
+    interface ReponsesGateway {
+        String generer(String question);
+    }
+}

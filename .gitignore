@@ -8,7 +8,9 @@ target/
 
 # IntelliJ IDEA
 .idea/
+.run/
 *.iml
 
 # Fichiers système
 .DS_Store
+~$*.docx
