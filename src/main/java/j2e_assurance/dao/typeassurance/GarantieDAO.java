@@ -4,6 +4,7 @@ import j2e_assurance.dao.GenericDAO;
 import j2e_assurance.model.typeassurance.Garantie;
 import jakarta.persistence.EntityManager;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -55,5 +56,36 @@ public class GarantieDAO extends GenericDAO<Garantie> {
                 .setParameter("id", garantieId)
                 .getSingleResult();
         return nb > 0;
+    }
+
+    /**
+     * Vrai si une garantie autre que celle indiquée porte déjà ce nom, sans tenir compte de la casse.
+     *
+     * @param nom nom saisi
+     * @param idExclu identifiant de la garantie modifiée, ou null en création
+     * @return vrai si le nom est déjà pris
+     */
+    public boolean nomPrisParUneAutre(String nom, Long idExclu) {
+        Long nb = em.createQuery("SELECT COUNT(g) FROM Garantie g WHERE LOWER(g.nom) = LOWER(:nom)"
+                        + " AND g.id <> :id", Long.class)
+                .setParameter("nom", nom)
+                .setParameter("id", idExclu == null ? -1L : idExclu)
+                .getSingleResult();
+        return nb > 0;
+    }
+
+    /**
+     * Garanties dont l'identifiant figure dans la liste (cases cochées d'un formulaire).
+     *
+     * @param ids identifiants recherchés, éventuellement vide
+     * @return les garanties trouvées ; un identifiant inconnu est simplement absent
+     */
+    public List<Garantie> trouverParIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery("SELECT g FROM Garantie g WHERE g.id IN :ids ORDER BY g.nom", Garantie.class)
+                .setParameter("ids", ids)
+                .getResultList();
     }
 }
