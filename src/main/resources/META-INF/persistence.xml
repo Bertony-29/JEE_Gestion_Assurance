@@ -13,6 +13,8 @@
         <class>j2e_assurance.model.utilisateur.Utilisateur</class>
         <class>j2e_assurance.model.utilisateur.Role</class>
         <class>j2e_assurance.model.contrat.Contrat</class>
+        <class>j2e_assurance.model.typeassurance.TypeAssurance</class>
+        <class>j2e_assurance.model.typeassurance.Garantie</class>
 
         <properties>
             <property name="jakarta.persistence.jdbc.driver"
