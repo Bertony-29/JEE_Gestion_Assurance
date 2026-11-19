@@ -7,12 +7,15 @@ import com.openai.models.ReasoningEffort;
 import com.openai.models.responses.Response;
 import com.openai.models.responses.ResponseCreateParams;
 
+import j2e_assurance.model.assistant.ContexteClient;
+
 import java.time.Duration;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Implémentation de l'assistant basée sur l'API Responses compatible de Groq.
+ * Implémentation de l'assistant basée sur l'API Responses compatible de Groq. Les données du client
+ * sont jointes à chaque appel ; la clé d'API reste dans le serveur (variable d'environnement).
  */
 public final class AssistantServiceGroq implements AssistantService, AutoCloseable {
     private static final String GROQ_BASE_URL = "https://api.groq.com/openai/v1";
@@ -24,8 +27,10 @@ public final class AssistantServiceGroq implements AssistantService, AutoCloseab
             Limite chaque réponse à 120 mots et termine toujours la dernière phrase.
             Tu peux expliquer les contrats, garanties, sinistres et paiements d'assurance.
             N'invente jamais de contrat, garantie, montant, date, sinistre ou donnée personnelle.
-            Les données du compte client ne te sont pas encore fournies : si la question en dépend,
-            indique-le explicitement et explique où l'information pourra être consultée.
+            Les données du compte du client te sont fournies avant sa question : appuie-toi uniquement
+            sur elles pour parler de ses contrats, garanties, sinistres et paiements. Si une information
+            n'y figure pas, dis-le et indique la rubrique de l'espace client où la consulter.
+            Pour déclarer un sinistre, le client passe par la rubrique « Mes sinistres ».
             Ne présente pas ta réponse comme un conseil juridique définitif.
             """;
 
@@ -52,15 +57,15 @@ public final class AssistantServiceGroq implements AssistantService, AutoCloseab
     }
 
     @Override
-    public String repondre(String question) {
+    public String repondre(String question, ContexteClient contexte) {
         if (question == null || question.isBlank()) {
             throw new IllegalArgumentException("La question ne peut pas être vide.");
         }
 
         try {
-            String questionNettoyee = question.trim();
+            String entree = construireEntree(question.trim(), contexte);
             for (int tentative = 0; tentative < NOMBRE_MAX_TENTATIVES_REPONSE_VIDE; tentative++) {
-                String reponse = gateway.generer(questionNettoyee);
+                String reponse = gateway.generer(entree);
                 if (reponse != null && !reponse.isBlank()) {
                     return nettoyerReponse(reponse);
                 }
@@ -80,6 +85,17 @@ public final class AssistantServiceGroq implements AssistantService, AutoCloseab
         return modele;
     }
 
+    /**
+     * Construit le texte envoyé à l'API : les données du client puis sa question.
+     *
+     * @param question question nettoyée
+     * @param contexte données du client (peut être null)
+     * @return le texte de l'appel
+     */
+    static String construireEntree(String question, ContexteClient contexte) {
+        return "Données du client :\n" + ContexteTexte.decrire(contexte) + "\nQuestion du client : " + question;
+    }
+
     static String nettoyerReponse(String reponse) {
         return reponse
                 .replaceAll("(?m)^#{1,6}\\s*", "")
@@ -96,8 +112,8 @@ public final class AssistantServiceGroq implements AssistantService, AutoCloseab
         return OpenAIOkHttpClient.builder()
                 .apiKey(apiKey.trim())
                 .baseUrl(GROQ_BASE_URL)
-                .timeout(Duration.ofSeconds(30))
-                .maxRetries(2)
+                .timeout(Duration.ofSeconds(15))
+                .maxRetries(1)
                 .build();
     }
 
@@ -108,11 +124,11 @@ public final class AssistantServiceGroq implements AssistantService, AutoCloseab
         return modele.trim();
     }
 
-    private static String appelerApi(OpenAIClient client, String modele, String question) {
+    private static String appelerApi(OpenAIClient client, String modele, String entree) {
         ResponseCreateParams parametres = ResponseCreateParams.builder()
                 .model(modele)
                 .instructions(INSTRUCTIONS)
-                .input(question)
+                .input(entree)
                 .reasoning(Reasoning.builder()
                         .effort(ReasoningEffort.LOW)
                         .build())
@@ -130,6 +146,6 @@ public final class AssistantServiceGroq implements AssistantService, AutoCloseab
 
     @FunctionalInterface
     interface ReponsesGateway {
-        String generer(String question);
+        String generer(String entree);
     }
 }

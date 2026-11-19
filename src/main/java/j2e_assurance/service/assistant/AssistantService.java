@@ -1,10 +1,19 @@
 package j2e_assurance.service.assistant;
 
+import j2e_assurance.model.assistant.ContexteClient;
+
 /**
  * Contrat du service chargé de produire une réponse à une question client.
- * L'implémentation de démonstration pourra être remplacée par un appel API
- * sans modifier la servlet ni la JSP.
+ * L'implémentation simulée et l'appel à l'API sont interchangeables sans modifier la servlet ni la JSP.
  */
 public interface AssistantService {
-    String repondre(String question);
+
+    /**
+     * Répond à une question en s'appuyant sur les données du client.
+     *
+     * @param question question déjà validée (non vide, longueur bornée)
+     * @param contexte données du client connecté
+     * @return la réponse, en texte brut
+     */
+    String repondre(String question, ContexteClient contexte);
 }

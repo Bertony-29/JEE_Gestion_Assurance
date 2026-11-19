@@ -18,7 +18,7 @@ class AssistantServiceFactoryTest {
     void utiliseLeModeSimuleQuandLaCleEstAbsente() {
         AssistantServiceFactory.Selection selection = AssistantServiceFactory.selectionner(
                 Map.of(),
-                (cle, modele) -> question -> "IA"
+                (cle, modele) -> (question, contexte) -> "reponse"
         );
 
         assertInstanceOf(AssistantServiceSimule.class, selection.service());
@@ -36,7 +36,7 @@ class AssistantServiceFactoryTest {
                 (cle, modele) -> {
                     cleRecue.set(cle);
                     modeleRecu.set(modele);
-                    return question -> "IA";
+                    return (question, contexte) -> "reponse";
                 }
         );
 
@@ -53,11 +53,11 @@ class AssistantServiceFactoryTest {
 
         AssistantServiceFactory.Selection selection = AssistantServiceFactory.selectionner(
                 environnement,
-                (cle, modele) -> question -> modele
+                (cle, modele) -> (question, contexte) -> modele
         );
 
         assertTrue(selection.iaActive());
         assertEquals("modele-personnalise", selection.modele());
-        assertEquals("modele-personnalise", selection.service().repondre("test"));
+        assertEquals("modele-personnalise", selection.service().repondre("test", null));
     }
 }

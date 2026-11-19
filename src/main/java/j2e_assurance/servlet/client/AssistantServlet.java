@@ -1,85 +1,97 @@
 package j2e_assurance.servlet.client;
 
+import j2e_assurance.dao.assistant.ContexteClientDAO;
+import j2e_assurance.model.assistant.ContexteClient;
+import j2e_assurance.model.assistant.MessageConversation;
+import j2e_assurance.service.assistant.AssistantService;
+import j2e_assurance.service.assistant.AssistantServiceFactory;
+import j2e_assurance.service.assistant.AssistantServiceSimule;
+import j2e_assurance.service.assistant.QuestionAssistant;
+import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import j2e_assurance.model.assistant.MessageConversation;
-import j2e_assurance.service.assistant.AssistantService;
-import j2e_assurance.service.assistant.AssistantServiceFactory;
-import j2e_assurance.service.assistant.AssistantServiceSimule;
-import j2e_assurance.model.utilisateur.Utilisateur;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.util.ArrayList;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HexFormat;
 import java.util.List;
 
 /**
- * Affiche l'assistant et traite les questions du client.
+ * Assistant du client : affiche la conversation et traite les questions.
+ * La question est validée côté serveur ; les données du client connecté (identifiant pris dans la
+ * session) sont jointes à chaque appel. En cas de panne ou de délai de l'API, la réponse vient de
+ * l'assistant simulé. L'historique, borné, est gardé en session.
  */
 @WebServlet("/espace-client/assistant")
 public class AssistantServlet extends HttpServlet {
     private static final String HISTORIQUE_SESSION = "historiqueAssistant";
-    private static final String ERREUR_SESSION = "erreurAssistant";
     private static final String AVERTISSEMENT_SESSION = "avertissementAssistant";
     private static final String CSRF_SESSION = "csrfAssistant";
     private static final String REQUETES_SESSION = "requetesAssistant";
-    private static final int LONGUEUR_MAX_QUESTION = 500;
-    private static final int NOMBRE_MAX_MESSAGES = 20;
+    private static final String VUE = "/WEB-INF/views/client/assistant.jsp";
+    /** Nombre maximal de messages gardés dans l'historique (questions et réponses). */
+    static final int NOMBRE_MAX_MESSAGES = 20;
     private static final int NOMBRE_MAX_REQUETES_PAR_MINUTE = 12;
     private static final long FENETRE_REQUETES_MS = 60_000L;
+    private static final int STATUT_TROP_DE_REQUETES = 429;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
-    private AssistantService assistantService;
+    private final ContexteClientDAO contexteDAO = new ContexteClientDAO();
     private final AssistantService serviceSecours = new AssistantServiceSimule();
+    private AssistantService assistantService;
     private boolean iaActive;
-    private String modele;
 
+    /** Choisit le mode de l'assistant (API si la clé est configurée, sinon simulé). */
     @Override
     public void init() {
         AssistantServiceFactory.Selection selection = AssistantServiceFactory.selectionner();
         assistantService = selection.service();
         iaActive = selection.iaActive();
-        modele = selection.modele();
-
-        String mode = iaActive ? "IA (" + modele + ")" : "démonstration";
+        String mode = iaActive ? "API (" + selection.modele() + ")" : "simulé";
         getServletContext().log("Assistant assurance initialisé en mode " + mode + ".");
     }
 
+    /**
+     * Affiche la conversation.
+     *
+     * @param request  requête
+     * @param response réponse
+     * @throws ServletException erreur de la vue
+     * @throws IOException      erreur d'écriture
+     */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        HttpSession session = request.getSession();
-
-        request.setAttribute("pageTitle", "Assistant assurance");
-        request.setAttribute("activePage", "assistant");
-        preparerIdentite(request, session);
-        request.setAttribute("historique", copieHistorique(session));
-        request.setAttribute("erreurAssistant", session.getAttribute(ERREUR_SESSION));
-        request.setAttribute("avertissementAssistant", session.getAttribute(AVERTISSEMENT_SESSION));
-        request.setAttribute("assistantIaActive", iaActive);
-        request.setAttribute("csrfToken", obtenirJetonCsrf(session));
-        session.removeAttribute(ERREUR_SESSION);
-        session.removeAttribute(AVERTISSEMENT_SESSION);
-
-        request.getRequestDispatcher("/WEB-INF/views/client/assistant.jsp")
-                .forward(request, response);
+        if (!SessionUtil.exiger(request, response, SessionUtil.CLIENT)) {
+            return;
+        }
+        afficher(request, response, null, null);
     }
 
+    /**
+     * Traite une question ou l'effacement de la conversation, puis redirige.
+     *
+     * @param request  requête
+     * @param response réponse
+     * @throws ServletException erreur de la vue
+     * @throws IOException      erreur d'écriture
+     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-        request.setCharacterEncoding("UTF-8");
+            throws ServletException, IOException {
+        if (!SessionUtil.exiger(request, response, SessionUtil.CLIENT)) {
+            return;
+        }
         HttpSession session = request.getSession();
-
         if (!jetonCsrfValide(request)) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN,
                     "La session du formulaire a expiré. Rechargez la page.");
@@ -88,48 +100,50 @@ public class AssistantServlet extends HttpServlet {
 
         if ("effacer".equals(request.getParameter("action"))) {
             session.removeAttribute(HISTORIQUE_SESSION);
-            session.removeAttribute(ERREUR_SESSION);
             session.removeAttribute(AVERTISSEMENT_SESSION);
             response.sendRedirect(request.getContextPath() + "/espace-client/assistant");
             return;
         }
 
-        String question = request.getParameter("question");
-        question = question == null ? "" : question.trim();
-
-        if (question.isEmpty()) {
-            session.setAttribute(ERREUR_SESSION, "Veuillez saisir une question.");
-        } else if (question.length() > LONGUEUR_MAX_QUESTION) {
-            session.setAttribute(ERREUR_SESSION,
-                    "La question ne doit pas dépasser " + LONGUEUR_MAX_QUESTION + " caractères.");
-        } else if (!requeteAutorisee(session)) {
-            session.setAttribute(ERREUR_SESSION,
-                    "Trop de questions ont été envoyées. Patientez une minute avant de réessayer.");
-        } else {
-            List<MessageConversation> historique = obtenirHistorique(session);
-            synchronized (historique) {
-                historique.add(new MessageConversation(MessageConversation.Auteur.CLIENT, question));
-                try {
-                    historique.add(new MessageConversation(
-                            MessageConversation.Auteur.ASSISTANT,
-                            assistantService.repondre(question)
-                    ));
-                } catch (RuntimeException exception) {
-                    getServletContext().log("Échec de la génération d'une réponse par l'assistant.", exception);
-                    historique.add(new MessageConversation(
-                            MessageConversation.Auteur.ASSISTANT,
-                            serviceSecours.repondre(question)
-                    ));
-                    session.setAttribute(AVERTISSEMENT_SESSION,
-                            "L'IA est temporairement indisponible : une réponse locale a été utilisée.");
-                }
-                limiterHistorique(historique);
-            }
+        String question = QuestionAssistant.nettoyer(request.getParameter("question"));
+        String erreur = QuestionAssistant.erreur(question);
+        if (erreur != null) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            afficher(request, response, erreur, question);
+            return;
+        }
+        if (!requeteAutorisee(session)) {
+            response.setStatus(STATUT_TROP_DE_REQUETES);
+            afficher(request, response,
+                    "Trop de questions ont été envoyées. Patientez une minute avant de réessayer.", question);
+            return;
         }
 
+        ContexteClient contexte = contexteDAO.charger(SessionUtil.utilisateurId(request));
+        String reponse;
+        session.removeAttribute(AVERTISSEMENT_SESSION);
+        try {
+            reponse = assistantService.repondre(question, contexte);
+        } catch (RuntimeException exception) {
+            getServletContext().log("Échec de l'appel à l'API de l'assistant : réponse locale utilisée ("
+                    + exception.getClass().getSimpleName() + ").");
+            reponse = serviceSecours.repondre(question, contexte);
+            session.setAttribute(AVERTISSEMENT_SESSION,
+                    "Le service distant est temporairement indisponible : une réponse locale a été utilisée.");
+        }
+
+        List<MessageConversation> historique = obtenirHistorique(session);
+        synchronized (historique) {
+            historique.add(new MessageConversation(MessageConversation.Auteur.CLIENT, question));
+            historique.add(new MessageConversation(MessageConversation.Auteur.ASSISTANT, reponse));
+            while (historique.size() > NOMBRE_MAX_MESSAGES) {
+                historique.remove(0);
+            }
+        }
         response.sendRedirect(request.getContextPath() + "/espace-client/assistant");
     }
 
+    /** Ferme le client de l'API s'il en a un. */
     @Override
     public void destroy() {
         if (assistantService instanceof AutoCloseable serviceFermable) {
@@ -141,47 +155,45 @@ public class AssistantServlet extends HttpServlet {
         }
     }
 
+    private void afficher(HttpServletRequest request, HttpServletResponse response, String erreur,
+                          String questionSaisie) throws ServletException, IOException {
+        HttpSession session = request.getSession();
+        request.setAttribute("pageTitle", "Assistant assurance");
+        request.setAttribute("activePage", "assistant");
+        request.setAttribute("historique", copieHistorique(session));
+        request.setAttribute("erreurAssistant", erreur);
+        request.setAttribute("questionSaisie", questionSaisie);
+        request.setAttribute("avertissementAssistant", session.getAttribute(AVERTISSEMENT_SESSION));
+        request.setAttribute("assistantIaActive", iaActive);
+        request.setAttribute("longueurMax", QuestionAssistant.LONGUEUR_MAX);
+        request.setAttribute("csrfToken", obtenirJetonCsrf(session));
+        session.removeAttribute(AVERTISSEMENT_SESSION);
+        request.getRequestDispatcher(VUE).forward(request, response);
+    }
+
     @SuppressWarnings("unchecked")
-    private List<MessageConversation> obtenirHistorique(HttpSession session) {
+    private static List<MessageConversation> obtenirHistorique(HttpSession session) {
         Object valeur = session.getAttribute(HISTORIQUE_SESSION);
         if (valeur instanceof List<?>) {
             return (List<MessageConversation>) valeur;
         }
-
         List<MessageConversation> historique = new ArrayList<>();
         session.setAttribute(HISTORIQUE_SESSION, historique);
         return historique;
     }
 
-    private List<MessageConversation> copieHistorique(HttpSession session) {
+    private static List<MessageConversation> copieHistorique(HttpSession session) {
         List<MessageConversation> historique = obtenirHistorique(session);
         synchronized (historique) {
             return List.copyOf(historique);
         }
     }
 
-    private void limiterHistorique(List<MessageConversation> historique) {
-        while (historique.size() > NOMBRE_MAX_MESSAGES) {
-            historique.remove(0);
-        }
-    }
-
-    private static void preparerIdentite(HttpServletRequest request, HttpSession session) {
-        Object valeur = session.getAttribute("utilisateurConnecte");
-        if (valeur instanceof Utilisateur utilisateur) {
-            request.setAttribute("prenomClient", utilisateur.getPrenom());
-            String role = utilisateur.getRole() == null ? "CLIENT"
-                    : utilisateur.getRole().getLibelle();
-            request.setAttribute("roleUtilisateur", role);
-            return;
-        }
-        request.setAttribute("roleUtilisateur", "CLIENT");
-        request.setAttribute("prenomClient", "Ryan");
-    }
-
     private static String obtenirJetonCsrf(HttpSession session) {
         Object existant = session.getAttribute(CSRF_SESSION);
-        if (existant instanceof String token) return token;
+        if (existant instanceof String token) {
+            return token;
+        }
         byte[] aleatoire = new byte[32];
         SECURE_RANDOM.nextBytes(aleatoire);
         String token = HexFormat.of().formatHex(aleatoire);
@@ -193,7 +205,9 @@ public class AssistantServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
         Object attendu = session == null ? null : session.getAttribute(CSRF_SESSION);
         String fourni = request.getParameter("csrfToken");
-        if (!(attendu instanceof String token) || fourni == null) return false;
+        if (!(attendu instanceof String token) || fourni == null) {
+            return false;
+        }
         return MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),
                 fourni.getBytes(StandardCharsets.UTF_8));
     }
@@ -202,14 +216,14 @@ public class AssistantServlet extends HttpServlet {
     private static boolean requeteAutorisee(HttpSession session) {
         long maintenant = System.currentTimeMillis();
         Object valeur = session.getAttribute(REQUETES_SESSION);
-        Deque<Long> requetes = valeur instanceof Deque<?>
-                ? (Deque<Long>) valeur : new ArrayDeque<>();
+        Deque<Long> requetes = valeur instanceof Deque<?> ? (Deque<Long>) valeur : new ArrayDeque<>();
         synchronized (requetes) {
-            while (!requetes.isEmpty()
-                    && maintenant - requetes.peekFirst() >= FENETRE_REQUETES_MS) {
+            while (!requetes.isEmpty() && maintenant - requetes.peekFirst() >= FENETRE_REQUETES_MS) {
                 requetes.removeFirst();
             }
-            if (requetes.size() >= NOMBRE_MAX_REQUETES_PAR_MINUTE) return false;
+            if (requetes.size() >= NOMBRE_MAX_REQUETES_PAR_MINUTE) {
+                return false;
+            }
             requetes.addLast(maintenant);
             session.setAttribute(REQUETES_SESSION, requetes);
             return true;
