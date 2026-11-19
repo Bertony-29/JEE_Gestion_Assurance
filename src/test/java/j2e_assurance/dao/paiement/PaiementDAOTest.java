@@ -20,6 +20,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -183,8 +186,88 @@ class PaiementDAOTest {
             StatutPaiement attendu = p.getId().equals(premier.getId()) ? StatutPaiement.PAYE : StatutPaiement.ANNULE;
             assertEquals(attendu, p.getStatut());
         }
-        assertEquals(12, dao.genererEcheances(contrat).size(),
-                "plus aucune échéance due : une nouvelle génération est permise");
+        assertTrue(dao.genererEcheances(contrat).isEmpty(),
+                "une échéance payée reste : aucun second échéancier");
+        assertEquals(12, dao.findByContrat(contrat.getId()).size());
+    }
+
+    @Test
+    void genererApresDouzeEcheancesPayeesEstRefuse() {
+        for (Paiement p : dao.genererEcheances(contrat)) {
+            dao.payer(p.getId(), ModePaiement.CB, LocalDate.now());
+        }
+
+        assertTrue(dao.genererEcheances(contrat).isEmpty(), "la même période ne doit pas être facturée deux fois");
+        assertEquals(12, dao.findByContrat(contrat.getId()).size());
+    }
+
+    @Test
+    void genererApresDouzeEcheancesAnnuleesEstPermis() {
+        for (Paiement p : dao.genererEcheances(contrat)) {
+            dao.annuler(p.getId());
+        }
+
+        assertEquals(12, dao.genererEcheances(contrat).size());
+    }
+
+    @Test
+    void genererRefuseUnContratSuspendu() {
+        EntityManager em = emf.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            em.find(Contrat.class, contrat.getId()).suspendre();
+            tx.commit();
+        } finally {
+            em.close();
+        }
+
+        assertThrows(IllegalStateException.class, () -> dao.genererEcheances(contrat));
+        assertTrue(dao.findByContrat(contrat.getId()).isEmpty());
+    }
+
+    @Test
+    void deuxGenerationsSimultaneesNeCreentQueDouzeEcheances() throws Exception {
+        EntityManager em = emf.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            assertEquals(12, dao.genererEcheances(em, contrat).size());
+            em.flush();
+            CompletableFuture<List<Paiement>> seconde = CompletableFuture.supplyAsync(() -> dao.genererEcheances(contrat));
+            Thread.sleep(1500);
+            tx.commit();
+            assertTrue(seconde.get(30, TimeUnit.SECONDS).isEmpty(), "la seconde génération doit attendre puis refuser");
+        } finally {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            em.close();
+        }
+        assertEquals(12, dao.findByContrat(contrat.getId()).size());
+    }
+
+    @Test
+    void unPaiementQuiCroiseLaResiliationNEcrasePasAnnule() throws Exception {
+        Paiement premier = dao.genererEcheances(contrat).get(0);
+        EntityManager em = emf.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            assertEquals(12, dao.annulerNonPayes(em, contrat.getId()));
+            CompletableFuture<Paiement> paiement = CompletableFuture.supplyAsync(
+                    () -> dao.payer(premier.getId(), ModePaiement.CB, LocalDate.now()));
+            Thread.sleep(1500);
+            tx.commit();
+            ExecutionException refus = assertThrows(ExecutionException.class, () -> paiement.get(30, TimeUnit.SECONDS));
+            assertTrue(refus.getCause() instanceof IllegalStateException, String.valueOf(refus.getCause()));
+        } finally {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            em.close();
+        }
+        assertEquals(StatutPaiement.ANNULE, dao.trouverParId(premier.getId()).getStatut());
     }
 
     @Test

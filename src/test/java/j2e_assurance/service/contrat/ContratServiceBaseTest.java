@@ -419,6 +419,42 @@ class ContratServiceBaseTest extends BaseDeTest {
     }
 
     @Test
+    void deuxRenouvellementsSimultanesDonnentUnMessageEtUneSeuleSuite() throws Exception {
+        Contrat actif = creerActif();
+        LocalDate nouveauDebut = fin.plusDays(1);
+        EntityManager autre = nouvelEntityManager();
+        EntityTransaction premiere = autre.getTransaction();
+        try {
+            premiere.begin();
+            Contrat suite = autre.find(Contrat.class, actif.getId())
+                    .renouveler("TEST-R-" + System.nanoTime() % 1_000_000_000L, nouveauDebut,
+                            nouveauDebut.plusYears(1), PRIME);
+            autre.persist(suite);
+            autre.flush();
+            contratsCrees.add(suite.getId());
+
+            java.util.concurrent.CompletableFuture<Contrat> seconde = java.util.concurrent.CompletableFuture
+                    .supplyAsync(() -> service.renouveler(actif.getId(), actif.getVersion(),
+                            nouveauDebut, nouveauDebut.plusYears(1), PRIME));
+            Thread.sleep(1500);
+            premiere.commit();
+
+            java.util.concurrent.ExecutionException echec = assertThrows(
+                    java.util.concurrent.ExecutionException.class, () -> seconde.get(30, java.util.concurrent.TimeUnit.SECONDS));
+            assertTrue(echec.getCause() instanceof IllegalStateException, String.valueOf(echec.getCause()));
+            assertTrue(echec.getCause().getMessage().contains("déjà été renouvelé"), echec.getCause().getMessage());
+        } finally {
+            if (premiere.isActive()) {
+                premiere.rollback();
+            }
+            autre.close();
+        }
+        assertEquals(1L, (long) enBase(base -> base.createQuery(
+                        "SELECT COUNT(c) FROM Contrat c WHERE c.contratPrecedent.id = :id", Long.class)
+                .setParameter("id", actif.getId()).getSingleResult()));
+    }
+
+    @Test
     void renouvelerUnContratEnAttenteEstRefuse() {
         Contrat contrat = creer();
         assertThrows(IllegalStateException.class, () -> service.renouveler(

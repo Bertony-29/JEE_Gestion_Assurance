@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Aide HTTP commune aux servlets de sinistres : lecture des pièces envoyées
@@ -34,6 +35,18 @@ final class PiecesHttp {
     static final long TAILLE_REQUETE_CONTENEUR = 32L * 1024 * 1024;
 
     private PiecesHttp() {
+    }
+
+    /**
+     * Dit si la requête est un envoi {@code multipart/form-data}, seul format que
+     * {@link #lire(HttpServletRequest)} sait lire (un autre format ferait échouer {@code getParts()}).
+     *
+     * @param req requête reçue
+     * @return {@code true} si le type de contenu est {@code multipart/form-data}
+     */
+    static boolean estMultipart(HttpServletRequest req) {
+        String type = req.getContentType();
+        return type != null && type.toLowerCase(Locale.ROOT).startsWith("multipart/form-data");
     }
 
     /**

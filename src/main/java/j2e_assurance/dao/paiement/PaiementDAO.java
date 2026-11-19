@@ -9,6 +9,7 @@ import j2e_assurance.util.JPAUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.TypedQuery;
 
 import java.math.BigDecimal;
@@ -233,7 +234,9 @@ public class PaiementDAO {
     }
 
     /**
-     * Enregistre le règlement d'un paiement : passage à PAYE avec le mode et la date.
+     * Enregistre le règlement d'un paiement : passage à PAYE avec le mode et la date. La ligne est
+     * verrouillée pendant la transaction : un règlement qui croise une résiliation attend sa fin,
+     * relit alors le statut ANNULE et est refusé au lieu de l'écraser.
      *
      * @return le paiement réglé
      * @throws IllegalArgumentException si le paiement n'existe pas (« Élément introuvable. »)
@@ -265,7 +268,9 @@ public class PaiementDAO {
     /**
      * Annule tous les paiements encore dus (EN_ATTENTE, EN_RETARD) d'un contrat. Méthode offerte
      * à P3 : elle s'exécute dans la transaction de résiliation de l'appelant, qui fait le commit.
-     * Les paiements PAYE ne bougent pas.
+     * Les paiements PAYE ne bougent pas. Un paiement en cours de règlement tient sa ligne verrouillée
+     * ({@link #payer}) : la mise à jour attend son commit, puis PostgreSQL réévalue la condition
+     * sur le statut et laisse le PAYE intact ; un PAYE ne peut donc pas remplacer un ANNULE.
      *
      * @param em        gestionnaire d'entités de l'appelant, transaction déjà ouverte
      * @param contratId identifiant du contrat résilié
@@ -284,9 +289,9 @@ public class PaiementDAO {
      * Génère les 12 mensualités EN_ATTENTE d'un contrat, dans sa propre transaction.
      *
      * @param contrat contrat concerné (seul son identifiant est utilisé, le reste est relu en base)
-     * @return les paiements créés, ou une liste vide si le contrat a déjà une échéance due
+     * @return les paiements créés, ou une liste vide si le contrat a déjà un échéancier
      * @throws IllegalArgumentException si le contrat n'existe pas
-     * @throws IllegalStateException    si le contrat est résilié ou expiré
+     * @throws IllegalStateException    si le contrat n'est pas ACTIF
      * @see #genererEcheances(EntityManager, Contrat)
      */
     public List<Paiement> genererEcheances(Contrat contrat) {
@@ -297,33 +302,35 @@ public class PaiementDAO {
      * Génère les 12 mensualités EN_ATTENTE d'un contrat dans la transaction de l'appelant
      * (utilisable par P3 à l'activation). Montants : {@link Paiement#calculerMensualites}, la somme
      * vaut exactement la prime. Échéance k (de 0 à 11) : date de début du contrat plus k mois.
-     * Garde anti-doublon : si le contrat a déjà une échéance EN_ATTENTE ou EN_RETARD, rien n'est créé
-     * (double clic, double appel).
-     * Garde de statut : un contrat résilié ou expiré ne reçoit plus d'échéances (voir
-     * {@link #peutRecevoirEcheances(Contrat)}).
+     * Garde anti-doublon : si le contrat a déjà une échéance qui n'est pas ANNULE (due ou payée),
+     * rien n'est créé : les dates seraient les mêmes et la période facturée deux fois.
+     * Garde de statut : seul un contrat ACTIF reçoit des échéances (voir
+     * {@link #peutRecevoirEcheances(Contrat)}) ; l'activation passe le contrat à ACTIF avant l'appel.
+     * La ligne du contrat est verrouillée jusqu'au commit : deux générations simultanées passent
+     * l'une après l'autre, et la seconde voit les échéances de la première.
      *
      * @param em      gestionnaire d'entités de l'appelant, transaction déjà ouverte
      * @param contrat contrat concerné
      * @return les paiements créés, ou une liste vide si rien n'a été généré
      * @throws IllegalArgumentException si le contrat n'existe pas
-     * @throws IllegalStateException    si le contrat est résilié ou expiré
+     * @throws IllegalStateException    si le contrat n'est pas ACTIF
      */
     public List<Paiement> genererEcheances(EntityManager em, Contrat contrat) {
-        Contrat attache = em.find(Contrat.class, contrat.getId());
+        Contrat attache = em.find(Contrat.class, contrat.getId(), LockModeType.PESSIMISTIC_WRITE);
         if (attache == null) {
             throw new IllegalArgumentException("Élément introuvable.");
         }
         if (!peutRecevoirEcheances(attache)) {
             throw new IllegalStateException("Le contrat " + attache.getNumero()
-                    + " est résilié ou expiré : aucune échéance ne peut être générée.");
+                    + " n'est pas actif : aucune échéance ne peut être générée.");
         }
-        Long dus = em.createQuery("SELECT COUNT(p) FROM Paiement p"
-                        + " WHERE p.contrat.id = :contratId AND p.statut IN :dus", Long.class)
+        Long existantes = em.createQuery("SELECT COUNT(p) FROM Paiement p"
+                        + " WHERE p.contrat.id = :contratId AND p.statut <> :annule", Long.class)
                 .setParameter("contratId", attache.getId())
-                .setParameter("dus", STATUTS_DUS)
+                .setParameter("annule", StatutPaiement.ANNULE)
                 .getSingleResult();
         List<Paiement> crees = new ArrayList<>();
-        if (dus > 0) {
+        if (existantes > 0) {
             return crees;
         }
         List<BigDecimal> montants = Paiement.calculerMensualites(attache.getPrime(), NB_MENSUALITES);
@@ -336,15 +343,15 @@ public class PaiementDAO {
     }
 
     /**
-     * Dit si un contrat peut encore recevoir des échéances. Un contrat résilié ou expiré est
-     * terminé : lui créer des mensualités fausserait les sommes dues et les statistiques.
+     * Dit si un contrat peut recevoir des échéances : seulement s'il est ACTIF. Un contrat en
+     * attente n'est pas encore souscrit, un contrat suspendu, résilié ou expiré ne se facture pas :
+     * lui créer des mensualités fausserait les sommes dues et les statistiques.
      *
      * @param contrat contrat à examiner
-     * @return {@code false} si le contrat est RESILIE ou EXPIRE, {@code true} sinon
+     * @return {@code true} si le contrat est ACTIF
      */
     public static boolean peutRecevoirEcheances(Contrat contrat) {
-        return contrat.getStatut() != StatutContrat.RESILIE
-                && contrat.getStatut() != StatutContrat.EXPIRE;
+        return contrat.getStatut() == StatutContrat.ACTIF;
     }
 
     // ----- Calcul -----
@@ -398,9 +405,12 @@ public class PaiementDAO {
         });
     }
 
-    /** Paiement géré par {@code em}, ou exception « Élément introuvable. ». */
+    /**
+     * Paiement géré par {@code em}, ligne verrouillée jusqu'au commit, ou exception
+     * « Élément introuvable. ».
+     */
     private Paiement trouver(EntityManager em, Long paiementId) {
-        Paiement paiement = em.find(Paiement.class, paiementId);
+        Paiement paiement = em.find(Paiement.class, paiementId, LockModeType.PESSIMISTIC_WRITE);
         if (paiement == null) {
             throw new IllegalArgumentException("Élément introuvable.");
         }

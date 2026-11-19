@@ -3,6 +3,7 @@ package j2e_assurance.service.contrat;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.OptimisticLockException;
+import jakarta.persistence.PersistenceException;
 import jakarta.persistence.RollbackException;
 import j2e_assurance.dao.contrat.ContratDAO;
 import j2e_assurance.dao.paiement.PaiementDAO;
@@ -225,20 +226,35 @@ public class ContratService {
 
     /**
      * Renouvelle un contrat ACTIF ou EXPIRE : nouveau contrat EN_ATTENTE lié, mêmes type et
-     * garanties. Un contrat ne se renouvelle qu'une fois.
+     * garanties. Un contrat ne se renouvelle qu'une fois. Deux renouvellements simultanés passent
+     * tous deux le premier contrôle ; le second bute alors sur la contrainte d'unicité de
+     * {@code contrat_precedent_id}, et ce refus est rendu comme le premier (même message).
      *
      * @return le nouveau contrat
      */
     public Contrat renouveler(Long id, Long version, LocalDate debut, LocalDate fin, BigDecimal prime) {
-        return dansTransaction(() -> {
-            Contrat actuel = exigerContrat(id, version);
-            contratDAO.trouverRenouvellement(id).ifPresent(r -> {
-                throw new IllegalStateException("Ce contrat a déjà été renouvelé par le contrat " + r.getNumero() + ".");
+        try {
+            return dansTransaction(() -> {
+                Contrat actuel = exigerContrat(id, version);
+                contratDAO.trouverRenouvellement(id).ifPresent(r -> {
+                    throw dejaRenouvele(r, null);
+                });
+                Contrat nouveau = actuel.renouveler(genererNumero(), debut, fin, prime);
+                contratDAO.ajouter(nouveau);
+                return nouveau;
             });
-            Contrat nouveau = actuel.renouveler(genererNumero(), debut, fin, prime);
-            contratDAO.ajouter(nouveau);
-            return nouveau;
-        });
+        } catch (PersistenceException e) {
+            if (e instanceof OptimisticLockException) {
+                throw e;
+            }
+            Contrat suite = contratDAO.trouverRenouvellement(id).orElseThrow(() -> e);
+            throw dejaRenouvele(suite, e);
+        }
+    }
+
+    private static IllegalStateException dejaRenouvele(Contrat suite, Exception cause) {
+        return new IllegalStateException("Ce contrat a déjà été renouvelé par le contrat " + suite.getNumero() + ".",
+                cause);
     }
 
     // ----- Outils -----
