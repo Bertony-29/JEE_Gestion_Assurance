@@ -40,6 +40,10 @@ public class Utilisateur {
     private Role role;
 
     public Utilisateur(){}
+    public Utilisateur(String nom, String prenom) {
+        this.nom = nom;
+        this.prenom = prenom;
+    }
 
     public Long getId() { return id; }
     public String getNom() { return nom; }
@@ -49,8 +53,9 @@ public class Utilisateur {
     public String getNumero() { return numero; }
     public String getAdresse() { return adresse; }
     public LocalDateTime getDateInscription() { return dateInscription; }
-    public boolean getActif() { return actif; }
+    public boolean isActif() { return actif; }
     public Role getRole() { return role; }
+
 
     public void setEmail(String email) { this.email = email; }
     public void setMotDePasseHash(String mdph) { this.motDePasseHash = mdph; }
