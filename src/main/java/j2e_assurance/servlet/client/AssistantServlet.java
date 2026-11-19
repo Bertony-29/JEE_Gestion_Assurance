@@ -24,6 +24,8 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Assistant du client : affiche la conversation et traite les questions.
@@ -36,7 +38,6 @@ public class AssistantServlet extends HttpServlet {
     private static final String HISTORIQUE_SESSION = "historiqueAssistant";
     private static final String AVERTISSEMENT_SESSION = "avertissementAssistant";
     private static final String CSRF_SESSION = "csrfAssistant";
-    private static final String REQUETES_SESSION = "requetesAssistant";
     private static final String VUE = "/WEB-INF/views/client/assistant.jsp";
     /** Nombre maximal de messages gardés dans l'historique (questions et réponses). */
     static final int NOMBRE_MAX_MESSAGES = 20;
@@ -44,6 +45,11 @@ public class AssistantServlet extends HttpServlet {
     private static final long FENETRE_REQUETES_MS = 60_000L;
     private static final int STATUT_TROP_DE_REQUETES = 429;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    /**
+     * Heures des dernières questions de chaque client, rangées par identifiant d'utilisateur dans la mémoire
+     * de l'application : se reconnecter ou ouvrir plusieurs sessions ne remet pas la limite à zéro.
+     */
+    private static final Map<Long, Deque<Long>> REQUETES_PAR_UTILISATEUR = new ConcurrentHashMap<>();
 
     private final ContexteClientDAO contexteDAO = new ContexteClientDAO();
     private final AssistantService serviceSecours = new AssistantServiceSimule();
@@ -112,7 +118,7 @@ public class AssistantServlet extends HttpServlet {
             afficher(request, response, erreur, question);
             return;
         }
-        if (!requeteAutorisee(session)) {
+        if (!requeteAutorisee(SessionUtil.utilisateurId(request), System.currentTimeMillis())) {
             response.setStatus(STATUT_TROP_DE_REQUETES);
             afficher(request, response,
                     "Trop de questions ont été envoyées. Patientez une minute avant de réessayer.", question);
@@ -212,11 +218,15 @@ public class AssistantServlet extends HttpServlet {
                 fourni.getBytes(StandardCharsets.UTF_8));
     }
 
-    @SuppressWarnings("unchecked")
-    private static boolean requeteAutorisee(HttpSession session) {
-        long maintenant = System.currentTimeMillis();
-        Object valeur = session.getAttribute(REQUETES_SESSION);
-        Deque<Long> requetes = valeur instanceof Deque<?> ? (Deque<Long>) valeur : new ArrayDeque<>();
+    /**
+     * Compte une question du client dans la fenêtre glissante d'une minute.
+     *
+     * @param utilisateurId identifiant du client connecté
+     * @param maintenant    heure de la question, en millisecondes
+     * @return vrai si la question est acceptée, faux si la limite par minute est atteinte
+     */
+    static boolean requeteAutorisee(Long utilisateurId, long maintenant) {
+        Deque<Long> requetes = REQUETES_PAR_UTILISATEUR.computeIfAbsent(utilisateurId, id -> new ArrayDeque<>());
         synchronized (requetes) {
             while (!requetes.isEmpty() && maintenant - requetes.peekFirst() >= FENETRE_REQUETES_MS) {
                 requetes.removeFirst();
@@ -225,7 +235,6 @@ public class AssistantServlet extends HttpServlet {
                 return false;
             }
             requetes.addLast(maintenant);
-            session.setAttribute(REQUETES_SESSION, requetes);
             return true;
         }
     }

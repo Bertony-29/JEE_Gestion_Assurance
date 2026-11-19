@@ -65,7 +65,8 @@ public class TypeAssuranceService {
 
     /**
      * Crée ou modifie un type à partir d'un formulaire déjà validé par {@link FormulaireTypeAssurance#valider()}.
-     * Contrôle l'unicité du nom et du code et l'existence des garanties cochées ; en cas d'erreur, rien n'est écrit.
+     * Contrôle l'unicité du nom et du code, l'existence des garanties cochées et refuse de retirer une garantie
+     * encore couverte par un contrat de ce type ; en cas d'erreur, rien n'est écrit.
      *
      * @param id identifiant du type modifié, ou null pour une création
      * @param formulaire saisie validée
@@ -92,6 +93,14 @@ public class TypeAssuranceService {
             TypeAssurance type = id == null ? new TypeAssurance() : typeDAO.trouver(id);
             if (type == null) {
                 erreurs.put("id", "Ce type d'assurance n'existe plus.");
+            } else if (id != null) {
+                List<Long> retirees = type.getGaranties().stream()
+                        .filter(g -> !garanties.contains(g)).map(Garantie::getId).toList();
+                long contrats = retirees.isEmpty() ? 0 : typeDAO.compterContratsCouvrant(id, retirees);
+                if (contrats > 0) {
+                    erreurs.put("garanties", "Impossible de retirer une garantie encore couverte par "
+                            + contrats + " contrat(s) de ce type.");
+                }
             }
             if (!erreurs.isEmpty()) {
                 return null;

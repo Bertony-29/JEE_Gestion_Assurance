@@ -127,6 +127,63 @@ class TypeAssuranceServiceBaseTest extends BaseDeTest {
     }
 
     @Test
+    void retirerUneGarantieCouverteParUnContratDuTypeEstRefuse() {
+        Long g1 = creerGarantie("couverte");
+        Long g2 = creerGarantie("libre");
+        Long id = creerType("type", g1, g2);
+        Long contratId = creerContratDeTest(id, g1);
+        assumeTrue(contratId != null, "Aucun client en base : cas non testable.");
+        try {
+            Map<String, String> erreurs = new LinkedHashMap<>();
+
+            assertNull(service.enregistrerType(id, formulaire(nomUnique("retrait"), codeUnique(), g2), erreurs));
+
+            assertTrue(erreurs.get("garanties").contains("1 contrat"), erreurs.toString());
+            assertEquals(Set.of(g1, g2), idsDesGaranties(service.trouverType(id)));
+
+            erreurs.clear();
+            assertEquals(id, service.enregistrerType(id, formulaire(nomUnique("retrait"), codeUnique(), g1), erreurs));
+            assertEquals(Set.of(g1), idsDesGaranties(service.trouverType(id)));
+        } finally {
+            supprimerContratDeTest(contratId);
+        }
+    }
+
+    /** Crée en base un contrat de test du type, couvrant la garantie ; null s'il n'y a aucun client. */
+    private Long creerContratDeTest(Long typeId, Long garantieId) {
+        try (EntityManager em = nouvelEntityManager()) {
+            List<?> clients = em.createNativeQuery("SELECT id FROM utilisateurs ORDER BY id")
+                    .setMaxResults(1)
+                    .getResultList();
+            if (clients.isEmpty()) {
+                return null;
+            }
+            em.getTransaction().begin();
+            Number contratId = (Number) em.createNativeQuery("INSERT INTO contrats (numero, date_debut, date_fin,"
+                            + " prime, statut, client_id, type_assurance_id) VALUES (:numero, DATE '2026-01-01',"
+                            + " DATE '2026-12-31', 100, 'ACTIF', :client, :type) RETURNING id")
+                    .setParameter("numero", codeUnique())
+                    .setParameter("client", ((Number) clients.get(0)).longValue())
+                    .setParameter("type", typeId)
+                    .getSingleResult();
+            em.createNativeQuery("INSERT INTO contrat_garanties (contrat_id, garantie_id) VALUES (:c, :g)")
+                    .setParameter("c", contratId.longValue())
+                    .setParameter("g", garantieId)
+                    .executeUpdate();
+            em.getTransaction().commit();
+            return contratId.longValue();
+        }
+    }
+
+    private void supprimerContratDeTest(Long contratId) {
+        try (EntityManager em = nouvelEntityManager()) {
+            em.getTransaction().begin();
+            em.createNativeQuery("DELETE FROM contrats WHERE id = :id").setParameter("id", contratId).executeUpdate();
+            em.getTransaction().commit();
+        }
+    }
+
+    @Test
     void modifierUnTypeSansChangerSonNomNiSonCodeEstAccepte() {
         Long id = creerType("type");
         TypeAssurance type = service.trouverType(id);

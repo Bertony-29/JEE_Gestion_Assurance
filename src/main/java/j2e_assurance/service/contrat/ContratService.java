@@ -13,6 +13,7 @@ import j2e_assurance.model.contrat.StatutContrat;
 import j2e_assurance.model.typeassurance.Garantie;
 import j2e_assurance.model.typeassurance.TypeAssurance;
 import j2e_assurance.model.utilisateur.Utilisateur;
+import org.hibernate.exception.ConstraintViolationException;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
@@ -40,6 +41,8 @@ public class ContratService {
             "Ce contrat a été modifié entre-temps par un autre utilisateur : rechargez la page et recommencez.";
 
     private static final SecureRandom HASARD = new SecureRandom();
+    /** Nombre d'essais d'une création quand le numéro tiré est pris au même moment par une autre. */
+    static final int ESSAIS_NUMERO = 3;
 
     private final EntityManager em;
     private final ContratDAO contratDAO;
@@ -137,7 +140,7 @@ public class ContratService {
      */
     public Contrat creer(Long clientId, Long typeId, LocalDate debut, LocalDate fin,
                          BigDecimal prime, Collection<Long> garantieIds) {
-        return dansTransaction(() -> {
+        return avecNouvelEssaiSiNumeroPris(() -> dansTransaction(() -> {
             Utilisateur client = contratDAO.trouverClientActif(clientId).orElseThrow(() ->
                     new IllegalArgumentException("Le client choisi n'existe pas ou n'est pas un client actif."));
             TypeAssurance type = em.find(TypeAssurance.class, typeId);
@@ -150,7 +153,7 @@ public class ContratService {
             }
             contratDAO.ajouter(contrat);
             return contrat;
-        });
+        }));
     }
 
     /**
@@ -293,6 +296,32 @@ public class ContratService {
             }
         }
         throw new IllegalStateException("Impossible de générer un numéro de contrat libre, réessayez.");
+    }
+
+    /**
+     * Rejoue une création quand une création simultanée a pris le même numéro entre la vérification
+     * et l'écriture (contrainte UNIQUE sur {@code numero}) : chaque essai tire un nouveau numéro.
+     */
+    static <T> T avecNouvelEssaiSiNumeroPris(Supplier<T> creation) {
+        for (int essai = 1; ; essai++) {
+            try {
+                return creation.get();
+            } catch (PersistenceException e) {
+                if (essai >= ESSAIS_NUMERO || !numeroDejaPris(e)) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    /** Vrai si l'erreur vient de la contrainte d'unicité du numéro de contrat. */
+    private static boolean numeroDejaPris(Throwable erreur) {
+        for (Throwable t = erreur; t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException violation) {
+                return violation.getConstraintName() != null && violation.getConstraintName().contains("numero");
+            }
+        }
+        return false;
     }
 
     private <T> T dansTransaction(Supplier<T> operation) {

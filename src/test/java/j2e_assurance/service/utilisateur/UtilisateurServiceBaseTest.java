@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -158,6 +160,35 @@ class UtilisateurServiceBaseTest extends BaseDeTest {
                     () -> service.changerRole(adminTestId, adminDemoId, roleId("AGENT")));
             assertEquals("ADMIN", service.trouver(adminDemoId).getRole().getLibelle());
         } finally {
+            service.changerEtat(adminDemoId, adminTestId, true);
+        }
+    }
+
+    @Test
+    void leGardeFouDuDernierAdminAttendLeVerrouDuRoleAdmin() throws Exception {
+        Long adminDemoId = service.rechercher(null, "ADMIN").get(0).getId();
+        Long adminTestId = auth.creer(emailUnique(), "motdepasse-p1", "NomAdminTestP1", "PrenomTestP1",
+                null, null, roleId("ADMIN"));
+        EntityManager autre = JPAUtil.getEntityManager();
+        CompletableFuture<Void> desactivation = null;
+        try {
+            // Une autre transaction tient le rôle ADMIN : le garde-fou doit l'attendre avant de compter.
+            autre.getTransaction().begin();
+            autre.createNativeQuery("SELECT id FROM roles WHERE libelle = 'ADMIN' FOR UPDATE").getResultList();
+            desactivation = CompletableFuture.runAsync(() -> service.changerEtat(adminDemoId, adminTestId, false));
+            Thread.sleep(1500);
+            assertTrue(!desactivation.isDone(), "La vérification n'a pas attendu le verrou.");
+            autre.getTransaction().rollback();
+            desactivation.get(10, TimeUnit.SECONDS);
+            assertTrue(!service.trouver(adminTestId).isActif());
+        } finally {
+            if (autre.getTransaction().isActive()) {
+                autre.getTransaction().rollback();
+            }
+            autre.close();
+            if (desactivation != null) {
+                desactivation.handle((r, e) -> null).get(10, TimeUnit.SECONDS);
+            }
             service.changerEtat(adminDemoId, adminTestId, true);
         }
     }

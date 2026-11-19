@@ -4,6 +4,7 @@ import j2e_assurance.dao.GenericDAO;
 import j2e_assurance.model.typeassurance.TypeAssurance;
 import jakarta.persistence.EntityManager;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -93,6 +94,21 @@ public class TypeAssuranceDAO extends GenericDAO<TypeAssurance> {
                 .setParameter("id", idExclu == null ? -1L : idExclu)
                 .getSingleResult();
         return nb > 0;
+    }
+
+    /**
+     * Nombre de contrats de ce type qui couvrent au moins une des garanties indiquées.
+     *
+     * @param typeId identifiant du type
+     * @param garantieIds identifiants des garanties (non vide)
+     * @return le nombre de contrats distincts
+     */
+    public long compterContratsCouvrant(Long typeId, Collection<Long> garantieIds) {
+        return em.createQuery("SELECT COUNT(DISTINCT c) FROM Contrat c JOIN c.garanties g"
+                        + " WHERE c.typeAssurance.id = :type AND g.id IN :garanties", Long.class)
+                .setParameter("type", typeId)
+                .setParameter("garanties", garantieIds)
+                .getSingleResult();
     }
 
     /**

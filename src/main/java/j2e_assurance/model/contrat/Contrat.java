@@ -280,7 +280,7 @@ public class Contrat {
         }
         Contrat renouvellement = new Contrat(nouveauNumero, nouvelleDateDebut,
                 nouvelleDateFin, nouvellePrime, client, typeAssurance);
-        renouvellement.garanties.addAll(garanties);
+        garanties.stream().filter(typeAssurance::proposeGarantie).forEach(renouvellement.garanties::add);
         renouvellement.contratPrecedent = this;
         return renouvellement;
     }

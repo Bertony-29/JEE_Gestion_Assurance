@@ -3,6 +3,7 @@ package j2e_assurance.dao.utilisateur;
 import j2e_assurance.dao.GenericDAO;
 import j2e_assurance.model.utilisateur.Role;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +38,19 @@ public class RoleDAO extends GenericDAO<Role> {
                 .setParameter("libelle", libelle)
                 .getResultStream()
                 .findFirst();
+    }
+
+    /**
+     * Verrouille en écriture la ligne du rôle jusqu'à la fin de la transaction en cours (select ... for update) :
+     * deux transactions qui la demandent passent l'une après l'autre.
+     *
+     * @param libelle libellé du rôle
+     */
+    public void verrouillerParLibelle(String libelle) {
+        entityManager.createQuery("Select r from Role r WHERE r.libelle = :libelle", Role.class)
+                .setParameter("libelle", libelle)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .getResultList();
     }
 
     /**

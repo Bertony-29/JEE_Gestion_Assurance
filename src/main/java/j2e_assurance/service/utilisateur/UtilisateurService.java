@@ -110,7 +110,7 @@ public class UtilisateurService {
             if (role == null) {
                 throw new RegleMetierException("Ce rôle n'existe pas.");
             }
-            verifierChangementRole(adminId, cible, role.getLibelle(), dao.compterParRole(SessionUtil.ADMIN, true));
+            verifierChangementRole(adminId, cible, role.getLibelle(), compterAdminsActifsSousVerrou(em, dao));
             cible.setRole(role);
             return cible;
         });
@@ -128,7 +128,7 @@ public class UtilisateurService {
         ecrire(em -> {
             UtilisateurDAO dao = new UtilisateurDAO(em);
             Utilisateur cible = exister(dao.trouver(cibleId));
-            verifierChangementEtat(adminId, cible, actif, dao.compterParRole(SessionUtil.ADMIN, true));
+            verifierChangementEtat(adminId, cible, actif, compterAdminsActifsSousVerrou(em, dao));
             if (actif) {
                 cible.activer();
             } else {
@@ -232,6 +232,15 @@ public class UtilisateurService {
         } finally {
             em.close();
         }
+    }
+
+    /**
+     * Compte les administrateurs actifs après avoir verrouillé le rôle ADMIN : deux changements croisés
+     * (rôle ou état) attendent l'un l'autre, le second compte donc après l'écriture du premier.
+     */
+    private static long compterAdminsActifsSousVerrou(EntityManager em, UtilisateurDAO dao) {
+        new RoleDAO(em).verrouillerParLibelle(SessionUtil.ADMIN);
+        return dao.compterParRole(SessionUtil.ADMIN, true);
     }
 
     private static <R> R ecrire(Function<EntityManager, R> ecriture) {

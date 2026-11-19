@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Context>
+    <!-- Cookie de session envoyé seulement par les navigations du site lui-même ou les liens suivis (pas par un formulaire posté depuis un autre site). -->
+    <CookieProcessor sameSiteCookies="lax"/>
+</Context>

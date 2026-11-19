@@ -316,6 +316,17 @@ class ContratTest {
     }
 
     @Test
+    void renouvelerNeRecopiePasUneGarantieQueLeTypeNeProposePlus() {
+        Contrat contrat = actif();
+        contrat.ajouterGarantie(vol);
+        contrat.ajouterGarantie(incendie);
+        type.retirerGarantie(vol);
+        Contrat suite = contrat.renouveler("CTR-SUITE", NOUVEAU_DEBUT, NOUVELLE_FIN, NOUVELLE_PRIME);
+        assertEquals(java.util.Set.of(incendie), suite.getGaranties());
+        assertEquals(2, contrat.getGaranties().size());
+    }
+
+    @Test
     void renouvelerNeDonnePasLeMemeEnsembleDeGaranties() {
         Contrat contrat = actif();
         contrat.ajouterGarantie(vol);
