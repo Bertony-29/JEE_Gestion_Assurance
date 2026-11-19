@@ -1,0 +1,78 @@
+<%--
+  Liste des sinistres côté agent et admin (module P4), préparée par AgentSinistresServlet.
+  Attributs : sinistres, statuts (tableau d'énumération), statutChoisi ("" = tous), contratId (Long ou null),
+  q (numéro recherché), et ceux du layout commun (pageTitle, activePage).
+--%>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ include file="/WEB-INF/jspf/header.jspf" %>
+<fmt:setLocale value="fr_FR"/>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">GESTION DES SINISTRES</p>
+            <h1>Sinistres</h1>
+            <p>Filtrez par statut, par contrat ou par numéro de sinistre.</p>
+        </div>
+    </div>
+
+    <form class="contract-filters" method="get" action="${ctx}/sinistres">
+        <label>
+            <span>Numéro de sinistre</span>
+            <input type="text" name="q" value="<c:out value='${q}'/>">
+        </label>
+        <label>
+            <span>Statut</span>
+            <select name="statut">
+                <option value="">Tous</option>
+                <c:forEach var="s" items="${statuts}">
+                    <option value="<c:out value='${s.name()}'/>" ${s.name() == statutChoisi ? 'selected' : ''}><c:out value="${s}"/></option>
+                </c:forEach>
+            </select>
+        </label>
+        <label>
+            <span>Contrat (identifiant)</span>
+            <input type="number" min="1" name="contratId" value="<c:out value='${contratId}'/>">
+        </label>
+        <button class="secondary-button" type="submit">Filtrer</button>
+    </form>
+
+    <section class="contract-panel">
+        <div class="contract-table-wrapper">
+            <table class="contract-table">
+                <thead>
+                <tr>
+                    <th>Numéro</th>
+                    <th>Client</th>
+                    <th>Contrat</th>
+                    <th>Date du sinistre</th>
+                    <th>Type</th>
+                    <th>Montant estimé</th>
+                    <th>Statut</th>
+                </tr>
+                </thead>
+                <tbody>
+                <c:forEach var="s" items="${sinistres}">
+                    <tr>
+                        <td><a class="table-link" href="${ctx}/sinistres/<c:out value='${s.id}'/>"><c:out value="${s.numero}"/></a></td>
+                        <td><c:out value="${s.contrat.client.prenom} ${s.contrat.client.nom}"/></td>
+                        <td><a class="table-link" href="${ctx}/sinistres?contratId=<c:out value='${s.contrat.id}'/>"><c:out value="${s.contrat.numero}"/></a></td>
+                        <td><c:out value="${s.dateSinistre}"/></td>
+                        <td><c:out value="${s.typeSinistre}"/></td>
+                        <td><fmt:formatNumber value="${s.montantEstime}" pattern="#,##0.00 €"/></td>
+                        <td><span class="status-badge"><c:out value="${s.statut}"/></span></td>
+                    </tr>
+                </c:forEach>
+                <c:if test="${empty sinistres}">
+                    <tr><td class="empty-table" colspan="7">Aucun sinistre.</td></tr>
+                </c:if>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+
+<%@ include file="/WEB-INF/jspf/footer.jspf" %>

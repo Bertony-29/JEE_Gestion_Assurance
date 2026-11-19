@@ -32,4 +32,32 @@ public class PieceJustificativeDAO extends GenericDAO<PieceJustificative> {
                 .setParameter("sinistreId", sinistreId)
                 .getResultList();
     }
+
+    /**
+     * Compte les pièces d'un sinistre.
+     *
+     * @param sinistreId identifiant du sinistre
+     * @return le nombre de pièces
+     */
+    public long compterParSinistre(Long sinistreId) {
+        return em.createQuery("SELECT COUNT(p) FROM PieceJustificative p WHERE p.sinistre.id = :sinistreId",
+                        Long.class)
+                .setParameter("sinistreId", sinistreId)
+                .getSingleResult();
+    }
+
+    /**
+     * Charge une pièce avec son sinistre, le contrat et le client (contrôle de propriété).
+     *
+     * @param pieceId identifiant de la pièce
+     * @return la pièce, ou null si elle n'existe pas
+     */
+    public PieceJustificative trouverAvecProprietaire(Long pieceId) {
+        return em.createQuery("SELECT p FROM PieceJustificative p JOIN FETCH p.sinistre s "
+                        + "JOIN FETCH s.contrat c JOIN FETCH c.client WHERE p.id = :id", PieceJustificative.class)
+                .setParameter("id", pieceId)
+                .getResultStream()
+                .findFirst()
+                .orElse(null);
+    }
 }
