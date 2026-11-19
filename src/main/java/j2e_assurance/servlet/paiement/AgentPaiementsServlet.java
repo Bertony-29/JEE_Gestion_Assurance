@@ -4,6 +4,7 @@ import j2e_assurance.dao.paiement.PaiementDAO;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.paiement.ModePaiement;
 import j2e_assurance.model.paiement.Paiement;
+import j2e_assurance.model.paiement.StatutPaiement;
 import j2e_assurance.util.paiement.SessionP5;
 import j2e_assurance.util.paiement.Validateur;
 import jakarta.servlet.ServletException;
@@ -64,7 +65,7 @@ public class AgentPaiementsServlet extends HttpServlet {
         List<Paiement> paiements = paiementDAO.findAgent(filtre, contratId);
         boolean peutGenerer = contrat != null
                 && PaiementDAO.peutRecevoirEcheances(contrat)
-                && paiements.stream().noneMatch(p -> p.getStatut().estDu());
+                && paiements.stream().allMatch(p -> p.getStatut() == StatutPaiement.ANNULE);
 
         req.setAttribute("filtre", filtre);
         req.setAttribute("contrat", contrat);

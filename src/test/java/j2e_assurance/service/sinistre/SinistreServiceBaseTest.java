@@ -413,6 +413,20 @@ class SinistreServiceBaseTest extends BaseDeTest {
     }
 
     @Test
+    void indemniserRefuseUnMontantAuDelaDeLaColonne() {
+        Sinistre sinistre = declarerAnalyserEtAccepter();
+        for (String montant : new String[]{"100000000000", "1E+20", "10000000000"}) {
+            RefusSinistreException refus = assertThrows(RefusSinistreException.class,
+                    () -> service.indemniser(agentId, sinistre.getId(), new BigDecimal(montant)), montant);
+            assertEquals("montant", refus.getChamp());
+        }
+        assertEquals(StatutSinistre.ACCEPTE, service.trouver(sinistre.getId()).getStatut());
+        service.indemniser(agentId, sinistre.getId(), SinistreForm.MONTANT_MAX);
+        assertEquals(0, SinistreForm.MONTANT_MAX.compareTo(
+                service.trouver(sinistre.getId()).getMontantIndemnisation()));
+    }
+
+    @Test
     void indemniserRefuseUnMontantNulOuNegatif() {
         Sinistre sinistre = declarerAnalyserEtAccepter();
         for (BigDecimal montant : new BigDecimal[]{null, BigDecimal.ZERO, new BigDecimal("-1")}) {

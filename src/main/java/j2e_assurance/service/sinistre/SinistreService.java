@@ -315,13 +315,17 @@ public class SinistreService {
      *
      * @param agentId agent connecté
      * @param sinistreId sinistre visé (statut {@code ACCEPTE})
-     * @param montant montant strictement positif
+     * @param montant montant strictement positif, au plus {@link SinistreForm#MONTANT_MAX}
+     *                (colonne {@code NUMERIC(12,2)})
      * @throws RefusSinistreException introuvable, statut incompatible ou montant invalide
      */
     public void indemniser(Long agentId, Long sinistreId, BigDecimal montant) {
         if (montant == null || montant.signum() <= 0) {
             throw RefusSinistreException.regle("montant",
                     "Le montant d'indemnisation doit être strictement positif.");
+        }
+        if (montant.compareTo(SinistreForm.MONTANT_MAX) > 0) {
+            throw RefusSinistreException.regle("montant", SinistreForm.MESSAGE_MONTANT_MAX);
         }
         ecrire(sinistreId, (em, sinistre) -> {
             StatutSinistre avant = sinistre.getStatut();

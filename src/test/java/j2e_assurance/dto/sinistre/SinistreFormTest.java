@@ -34,6 +34,18 @@ class SinistreFormTest {
     }
 
     @Test
+    void refuseUnMontantEstimeAuDelaDeLaColonneAvecUnMessageClair() {
+        for (String montant : new String[]{"100000000000", "1E+20", "10000000000,00"}) {
+            SinistreForm form = new SinistreForm("1", LocalDate.now().toString(), "VOL", DESCRIPTION, montant);
+            assertEquals("Le montant ne peut pas dépasser 9 999 999 999,99 €.",
+                    form.valider().get("montantEstime"), montant);
+        }
+        SinistreForm auMaximum = new SinistreForm("1", LocalDate.now().toString(), "VOL", DESCRIPTION,
+                "9999999999,99");
+        assertTrue(auMaximum.valider().isEmpty());
+    }
+
+    @Test
     void refuseUneDateMalFormee() {
         SinistreForm form = new SinistreForm("1", "15/11/2026", "VOL", DESCRIPTION, "100");
         assertTrue(form.valider().containsKey("dateSinistre"));

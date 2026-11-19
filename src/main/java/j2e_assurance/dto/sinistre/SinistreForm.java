@@ -22,7 +22,14 @@ public class SinistreForm {
     public static final List<String> TYPES = List.of(
             "ACCIDENT", "VOL", "INCENDIE", "DEGATS_DES_EAUX", "BRIS_DE_GLACE", "AUTRE");
 
-    private static final BigDecimal MONTANT_MAX = new BigDecimal("9999999999.99");
+    /**
+     * Montant le plus élevé qu'accepte une colonne {@code NUMERIC(12,2)} (montant estimé,
+     * montant d'indemnisation).
+     */
+    public static final BigDecimal MONTANT_MAX = new BigDecimal("9999999999.99");
+
+    /** Message d'un montant au-delà de {@link #MONTANT_MAX}. */
+    public static final String MESSAGE_MONTANT_MAX = "Le montant ne peut pas dépasser 9 999 999 999,99 €.";
 
     private final String contratId;
     private final String dateSinistre;
@@ -77,7 +84,7 @@ public class SinistreForm {
             if (montant.signum() <= 0 || montant.scale() > 2) {
                 erreurs.put("montantEstime", "Le montant doit être positif avec au maximum 2 décimales.");
             } else if (montant.compareTo(MONTANT_MAX) > 0) {
-                erreurs.put("montantEstime", "Le montant est trop élevé.");
+                erreurs.put("montantEstime", MESSAGE_MONTANT_MAX);
             }
         } catch (NumberFormatException exception) {
             erreurs.put("montantEstime", "Saisissez un montant valide, par exemple 350,00.");

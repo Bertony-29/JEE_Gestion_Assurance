@@ -46,6 +46,9 @@ public class ClientSinistresServlet extends HttpServlet {
     private static final String MESSAGE_TAILLE =
             "L'envoi est trop volumineux : chaque pièce fait au plus 5 Mo.";
 
+    private static final String MESSAGE_NON_MULTIPART =
+            "Le formulaire doit être envoyé avec ses pièces (encodage multipart/form-data) : rien n'a été enregistré.";
+
     private final SinistreService service = new SinistreService();
 
     @Override
@@ -95,10 +98,15 @@ public class ClientSinistresServlet extends HttpServlet {
             throws ServletException, IOException {
         Map<String, String> erreurs = new LinkedHashMap<>();
         List<PieceRecue> pieces = List.of();
-        try {
-            pieces = PiecesHttp.lire(req);
-        } catch (IllegalStateException exception) {
-            erreurs.put("pieces", MESSAGE_TAILLE);
+        if (!PiecesHttp.estMultipart(req)) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            erreurs.put("pieces", MESSAGE_NON_MULTIPART);
+        } else {
+            try {
+                pieces = PiecesHttp.lire(req);
+            } catch (IllegalStateException exception) {
+                erreurs.put("pieces", MESSAGE_TAILLE);
+            }
         }
         SinistreForm form = lireFormulaire(req);
         erreurs.putAll(form.valider());
@@ -129,6 +137,12 @@ public class ClientSinistresServlet extends HttpServlet {
             throws ServletException, IOException {
         Map<String, String> erreurs = new LinkedHashMap<>();
         try {
+            if (!PiecesHttp.estMultipart(req)) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                erreurs.put("pieces", MESSAGE_NON_MULTIPART);
+                afficherDetail(req, resp, clientId, sinistreId, erreurs);
+                return;
+            }
             List<PieceRecue> pieces = PiecesHttp.lire(req);
             service.ajouterPieces(clientId, sinistreId, pieces);
             SessionUtil.flash(req, SessionUtil.SUCCES, pieces.size() == 1

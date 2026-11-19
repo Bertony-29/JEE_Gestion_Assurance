@@ -22,8 +22,8 @@ import java.util.Map;
  *
  * Réservée aux rôles AGENT et ADMIN. Crée les 12 mensualités du contrat, puis redirige vers son
  * échéancier avec un message de réussite (POST-redirect-GET). Contrat inconnu : 404.
- * Deux refus, affichés comme une erreur (liste réaffichée, statut 400) : le contrat a déjà une
- * échéance due (garde anti-doublon du DAO), ou il est résilié ou expiré (garde de statut du DAO).
+ * Deux refus, affichés comme une erreur (liste réaffichée, statut 400) : le contrat a déjà un
+ * échéancier, payé ou dû (garde anti-doublon du DAO), ou il n'est pas ACTIF (garde de statut du DAO).
  * Pas de {@code doGet} : un GET reçoit 405, réponse par défaut de {@link HttpServlet}.
  */
 @WebServlet("/paiements/generer")
@@ -58,7 +58,7 @@ public class AgentGenererServlet extends HttpServlet {
                 return;
             }
             erreurs.put("", "Le contrat " + contrat.getNumero()
-                    + " a déjà des échéances dues : rien n'a été généré.");
+                    + " a déjà un échéancier (échéances payées ou dues) : rien n'a été généré.");
         } catch (IllegalStateException e) {
             erreurs.put("", e.getMessage());
         }
