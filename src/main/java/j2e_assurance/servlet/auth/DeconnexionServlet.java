@@ -1,5 +1,6 @@
 package j2e_assurance.servlet.auth;
 
+import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -8,38 +9,26 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 
+/**
+ * Déconnexion ({@code POST /deconnexion}, bouton de l'en-tête) : invalide la session puis redirige vers
+ * la connexion avec un message. Aucune déconnexion en GET.
+ */
 @WebServlet("/deconnexion")
 public class DeconnexionServlet extends HttpServlet{
     private static final long serialVersionUID = 1L;
 
     /**
-     * @see HttpServlet#HttpServlet()
+     * Invalide la session en cours et redirige vers {@code /connexion}.
      */
-    public DeconnexionServlet() {
-        super();
-        // TODO Auto-generated constructor stub
-    }
-
-    /**
-     * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
-     */
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        // TODO Auto-generated method stub
-        response.getWriter().append("Served at: ").append(request.getContextPath());
-    }
-
-    /**
-     * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
-     */
+    @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        // TODO Auto-generated method stub
         HttpSession session = request.getSession(false);
 
         if(session != null) {
             session.invalidate();
         }
+        SessionUtil.flash(request, SessionUtil.SUCCES, "Vous êtes déconnecté.");
         response.sendRedirect(request.getContextPath()+"/connexion");
     }
 

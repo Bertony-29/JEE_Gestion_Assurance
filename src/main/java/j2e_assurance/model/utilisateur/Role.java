@@ -23,7 +23,17 @@ public class Role {
     @Column(name="libelle", nullable=false, unique=true)
     private String libelle;
 
+    /** Constructeur requis par JPA. */
     public Role() {
+    }
+
+    /**
+     * Crée un rôle avec son libellé.
+     *
+     * @param libelle libellé unique du rôle
+     */
+    public Role(String libelle) {
+        this.libelle = libelle;
     }
 
     public Long getId(){return id;}
