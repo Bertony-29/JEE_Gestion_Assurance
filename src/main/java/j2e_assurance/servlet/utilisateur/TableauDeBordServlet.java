@@ -1,5 +1,6 @@
 package j2e_assurance.servlet.utilisateur;
 
+import j2e_assurance.service.utilisateur.UtilisateurService;
 import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -10,8 +11,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
- * Tableaux de bord provisoires de l'administrateur ({@code /admin}) et de l'agent ({@code /agent}) :
- * page d'arrivée après connexion, avec les liens du menu de chaque rôle.
+ * Tableaux de bord de l'administrateur ({@code /admin}) et de l'agent ({@code /agent}) : page d'arrivée
+ * après connexion, avec quelques compteurs d'utilisateurs et les liens du menu de chaque rôle.
  */
 @WebServlet(urlPatterns = {"/admin", "/agent"})
 public class TableauDeBordServlet extends HttpServlet {
@@ -27,6 +28,8 @@ public class TableauDeBordServlet extends HttpServlet {
         if (!SessionUtil.exiger(request, response, admin ? SessionUtil.ADMIN : SessionUtil.AGENT)) {
             return;
         }
+        UtilisateurService service = new UtilisateurService();
+        request.setAttribute("compteurs", admin ? service.compteursAdmin() : service.compteursAgent());
         request.setAttribute("pageTitle", "Tableau de bord");
         request.setAttribute("activePage", admin ? "admin" : "agent");
         request.getRequestDispatcher(admin ? "/WEB-INF/views/admin/accueil.jsp" : "/WEB-INF/views/agent/accueil.jsp")

@@ -5,93 +5,135 @@ import j2e_assurance.dao.utilisateur.RoleDAO;
 import j2e_assurance.dao.utilisateur.UtilisateurDAO;
 import j2e_assurance.exceptions.AuthentificationException;
 import j2e_assurance.exceptions.EmailDejaUtiliseException;
+import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.model.utilisateur.Role;
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.util.JPAUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.PersistenceException;
 
+import java.sql.SQLException;
+import java.util.Locale;
+import java.util.function.Function;
+
+/**
+ * Comptes et mots de passe : inscription d'un client, création d'un compte par l'administrateur,
+ * authentification et changement de mot de passe. Les mots de passe sont hachés par BCrypt ;
+ * le haché ne sort jamais de ce service vers une vue.
+ */
 public class AuthService {
 
+    /** Coût de hachage BCrypt. */
+    private static final int COUT_BCRYPT = 12;
 
-    public void inscrire(String email, String motDePasse, String nom, String prenom, String telephone, String adresse) {
-        if (email == null || email.isBlank())
-            throw new IllegalArgumentException("Le email est obligatoire !!");
-        if (motDePasse == null || motDePasse.isBlank())
-            throw new IllegalArgumentException("Le mot de passe est obligatoire !!");
-        if (nom == null || nom.isBlank())
-            throw new IllegalArgumentException("Le nom est obligatoire !!");
-        if (prenom == null || prenom.isBlank())
-            throw new IllegalArgumentException("Le prenom est obligatoire !!");
-        if (telephone == null || telephone.isBlank())
-            telephone = null;
-        if (adresse == null || adresse.isBlank())
-            adresse = null;
+    /** Code SQL d'une violation de contrainte d'unicité (PostgreSQL). */
+    private static final String VIOLATION_UNICITE = "23505";
 
+    /**
+     * Inscrit un nouveau client (le rôle est toujours CLIENT). Les champs ont été validés par la servlet.
+     *
+     * @return l'identifiant du compte créé
+     * @throws EmailDejaUtiliseException si l'adresse email est déjà prise
+     */
+    public Long inscrire(String email, String motDePasse, String nom, String prenom, String telephone, String adresse) {
+        return enregistrer(email, motDePasse, nom, prenom, telephone, adresse,
+                em -> new RoleDAO(em).trouverParLibelle("CLIENT")
+                        .orElseThrow(() -> new IllegalStateException("Le rôle CLIENT n'existe pas.")));
+    }
+
+    /**
+     * Crée un compte de n'importe quel rôle (administrateur). Les champs ont été validés par la servlet.
+     *
+     * @param roleId identifiant du rôle attribué
+     * @return l'identifiant du compte créé
+     * @throws EmailDejaUtiliseException si l'adresse email est déjà prise
+     * @throws RegleMetierException      si le rôle n'existe pas
+     */
+    public Long creer(String email, String motDePasse, String nom, String prenom, String telephone, String adresse,
+                      Long roleId) {
+        return enregistrer(email, motDePasse, nom, prenom, telephone, adresse, em -> {
+            Role role = new RoleDAO(em).trouver(roleId);
+            if (role == null) {
+                throw new RegleMetierException("Ce rôle n'existe pas.");
+            }
+            return role;
+        });
+    }
+
+    private Long enregistrer(String email, String motDePasse, String nom, String prenom, String telephone,
+                             String adresse, Function<EntityManager, Role> choixRole) {
+        exigerTexte(email, "L'email est obligatoire.");
+        exigerTexte(motDePasse, "Le mot de passe est obligatoire.");
+        exigerTexte(nom, "Le nom est obligatoire.");
+        exigerTexte(prenom, "Le prénom est obligatoire.");
+        String emailNormalise = email.trim().toLowerCase(Locale.ROOT);
+        String motDePasseHash = hacher(motDePasse);
 
         EntityManager entityManager = JPAUtil.getEntityManager();
-         String motDePasseHash = BCrypt.withDefaults()
-                .hashToString(12, motDePasse.toCharArray());
-         EntityTransaction et = entityManager.getTransaction();
-
+        EntityTransaction et = entityManager.getTransaction();
         try {
             UtilisateurDAO udao = new UtilisateurDAO(entityManager);
-            RoleDAO rdao = new RoleDAO(entityManager);
-            if (udao.emailExiste(email))
-                throw new EmailDejaUtiliseException("L'email est déja utilisé !!");
             et.begin();
-            Role role = rdao.trouverParLibelle("CLIENT")
-                    .orElseThrow(() -> new IllegalStateException("Le rôle CLIENT n'existe pas !!"));
-            Utilisateur utilisateur = new Utilisateur(nom,prenom);
-            utilisateur.setEmail(email);
+            if (udao.emailExiste(emailNormalise)) {
+                throw new EmailDejaUtiliseException("Cette adresse email est déjà utilisée.");
+            }
+            Utilisateur utilisateur = new Utilisateur(nom.trim(), prenom.trim());
+            utilisateur.setEmail(emailNormalise);
             utilisateur.setMotDePasseHash(motDePasseHash);
-            utilisateur.setNumero(telephone);
-            utilisateur.setAdresse(adresse);
-            utilisateur.setRole(role);
-
-            entityManager.persist(utilisateur);
+            utilisateur.setNumero(videEnNull(telephone));
+            utilisateur.setAdresse(videEnNull(adresse));
+            utilisateur.setRole(choixRole.apply(entityManager));
+            udao.ajouter(utilisateur);
             et.commit();
-        } catch (EmailDejaUtiliseException e) {
-            System.err.println("Erreur lors de la creation du profil !!");
-            e.printStackTrace();
-            if (et.isActive())
-                et.rollback();
+            return utilisateur.getId();
+        } catch (PersistenceException e) {
+            annuler(et);
+            if (estViolationUnicite(e)) {
+                throw new EmailDejaUtiliseException("Cette adresse email est déjà utilisée.");
+            }
+            throw e;
+        } catch (RuntimeException e) {
+            annuler(et);
             throw e;
         } finally {
             entityManager.close();
         }
-
     }
 
+    /**
+     * Authentifie un utilisateur actif. Email inconnu, mot de passe faux ou compte désactivé donnent
+     * la même exception, pour ne rien révéler.
+     *
+     * @return l'utilisateur authentifié, avec son rôle chargé
+     * @throws AuthentificationException si l'authentification échoue
+     */
     public Utilisateur authentifier(String email, String motDePasse) throws AuthentificationException{
         if (email == null || email.isBlank())
-            throw new IllegalArgumentException("Le email est obligatoire !!");
+            throw new IllegalArgumentException("L'email est obligatoire.");
         if (motDePasse == null || motDePasse.isBlank())
-            throw new IllegalArgumentException("Le mot de passe est obligatoire !!");
+            throw new IllegalArgumentException("Le mot de passe est obligatoire.");
 
         EntityManager entityManager = JPAUtil.getEntityManager();
         try {
             UtilisateurDAO udao = new UtilisateurDAO(entityManager);
             Utilisateur utilisateur = udao.trouverParEmail(email)
-                    .orElseThrow(() -> new AuthentificationException("Probleme d'authentification"));
-            String motDePasseHash = utilisateur.getMotDePasseHash();
-            BCrypt.Result resultat = BCrypt.verifyer()
-                    .verify(motDePasse.toCharArray(), motDePasseHash);
-            boolean valide = resultat.verified;
-            if (!valide)
-                throw new AuthentificationException("Probleme d'authentification");
-
-            if (utilisateur.isActif()){
-                return utilisateur;
-            } else {
-                throw new AuthentificationException("Probleme d'authentification");
+                    .orElseThrow(() -> new AuthentificationException("Identifiants incorrects."));
+            if (!verifier(motDePasse, utilisateur.getMotDePasseHash()) || !utilisateur.isActif()) {
+                throw new AuthentificationException("Identifiants incorrects.");
             }
-
+            return utilisateur;
         } finally {
             entityManager.close();
         }
     }
 
+    /**
+     * Change le mot de passe d'un utilisateur après contrôle de l'ancien. Le nouveau a été validé
+     * (longueur, confirmation) par la servlet ; sa longueur minimale est recontrôlée ici.
+     *
+     * @throws RegleMetierException si l'ancien mot de passe est faux
+     */
     public void modifierMotDePasse(long utilisateurId,
     String ancienMotDePasse, String nouveauMotDePasse) {
 
@@ -119,30 +161,59 @@ public class AuthService {
                     throw new IllegalArgumentException("Utilisateur introuvable.");
                 }
 
-                BCrypt.Result resultat = BCrypt.verifyer().verify(
-                        ancienMotDePasse.toCharArray(),
-                        utilisateur.getMotDePasseHash()
-                );
-
-                if (!resultat.verified) {
-                    throw new IllegalArgumentException("Ancien mot de passe incorrect.");
+                if (!verifier(ancienMotDePasse, utilisateur.getMotDePasseHash())) {
+                    throw new RegleMetierException("L'ancien mot de passe est incorrect.");
                 }
 
-                String nouveauHash = BCrypt.withDefaults()
-                        .hashToString(12, nouveauMotDePasse.toCharArray());
-
-                utilisateur.setMotDePasseHash(nouveauHash);
+                utilisateur.setMotDePasseHash(hacher(nouveauMotDePasse));
 
                 transaction.commit();
 
             } catch (RuntimeException e) {
-                if (transaction.isActive()) {
-                    transaction.rollback();
-                }
+                annuler(transaction);
                 throw e;
 
             } finally {
                 em.close();
             }
+    }
+
+    /**
+     * Indique si une exception de persistance vient d'une contrainte d'unicité de la base.
+     *
+     * @param erreur exception levée à l'écriture
+     * @return {@code true} pour une violation d'unicité (code SQL 23505)
+     */
+    public static boolean estViolationUnicite(Throwable erreur) {
+        for (Throwable t = erreur; t != null; t = t.getCause()) {
+            if (t instanceof SQLException sql && VIOLATION_UNICITE.equals(sql.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String hacher(String motDePasse) {
+        return BCrypt.withDefaults().hashToString(COUT_BCRYPT, motDePasse.toCharArray());
+    }
+
+    private static boolean verifier(String motDePasse, String hache) {
+        return BCrypt.verifyer().verify(motDePasse.toCharArray(), hache).verified;
+    }
+
+    private static void exigerTexte(String valeur, String message) {
+        if (valeur == null || valeur.isBlank()) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    private static String videEnNull(String valeur) {
+        return valeur == null || valeur.isBlank() ? null : valeur.trim();
+    }
+
+    private static void annuler(EntityTransaction transaction) {
+        if (transaction.isActive()) {
+            transaction.rollback();
+        }
     }
 }

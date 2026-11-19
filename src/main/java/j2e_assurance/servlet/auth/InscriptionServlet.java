@@ -1,73 +1,70 @@
 package j2e_assurance.servlet.auth;
 
-import j2e_assurance.dao.utilisateur.UtilisateurDAO;
 import j2e_assurance.exceptions.EmailDejaUtiliseException;
-import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.service.AuthService;
-import j2e_assurance.util.JPAUtil;
-import jakarta.persistence.EntityManager;
+import j2e_assurance.service.utilisateur.SaisieUtilisateur;
+import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
- * Servlet implementation class ServletLogin
+ * Inscription d'un nouveau client : formulaire (GET) et création du compte (POST). Le compte créé a
+ * toujours le rôle CLIENT. Saisie invalide ou email déjà pris : formulaire réaffiché avec les messages.
  */
 @WebServlet("/inscription")
 public class InscriptionServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
-    /**
-     * @see HttpServlet#HttpServlet()
-     */
-    public InscriptionServlet() {
-        super();
-        // TODO Auto-generated constructor stub
-    }
+    static final String VUE = "/WEB-INF/views/auth/inscription.jsp";
 
     /**
-     * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
+     * Affiche le formulaire ; un utilisateur déjà connecté part vers son accueil.
      */
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        // TODO Auto-generated method stub
-        request.getRequestDispatcher("/WEB-INF/views/auth/inscription.jsp").forward(request, response);
-    }
-
-    /**
-     * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
-     */
-    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        // TODO Auto-generated method stub
-        String nom = request.getParameter("nom");
-        String prenom = request.getParameter("prenom");
-        String email = request.getParameter("email");
-        String motDePasse = request.getParameter("motDePasse");
-        String telephone = request.getParameter("telephone");
-        String adresse = request.getParameter("adresse");
-
-        try{
-            AuthService authService = new AuthService();
-            authService.inscrire(email,motDePasse,nom,prenom,telephone,adresse);
-            response.sendRedirect(request.getContextPath()+"/connexion");
-        } catch (IllegalArgumentException e){
-            e.printStackTrace();
-            request.setAttribute("erreurInfos", "Renseignez vos informations!!!");
-            request.getRequestDispatcher("/WEB-INF/views/auth/inscription.jsp").forward(request, response);
-        } catch (EmailDejaUtiliseException e){
-            e.printStackTrace();
-            request.setAttribute("erreurEmail", "Email déjà utilisé!!!");
-            request.getRequestDispatcher("/WEB-INF/views/auth/inscription.jsp").forward(request, response);
-        } catch (Exception e){
-            e.printStackTrace();
-            request.setAttribute("erreurTechnique", "Erreur coté serveur!!!");
-            request.getRequestDispatcher("/WEB-INF/views/auth/inscription.jsp").forward(request, response);
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        if (SessionUtil.utilisateurId(request) != null) {
+            response.sendRedirect(request.getContextPath() + SessionUtil.accueil(SessionUtil.role(request)));
+            return;
         }
+        afficher(request, response, null, new LinkedHashMap<>());
     }
 
-}
+    /**
+     * Valide la saisie puis crée le compte client et redirige vers la connexion.
+     */
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        Map<String, String> erreurs = new LinkedHashMap<>();
+        SaisieUtilisateur saisie = SaisieUtilisateur.lire(request::getParameter, true, erreurs);
+        if (erreurs.isEmpty()) {
+            try {
+                new AuthService().inscrire(saisie.getEmail(), saisie.getMotDePasse(), saisie.getNom(),
+                        saisie.getPrenom(), saisie.getTelephone(), saisie.getAdresse());
+                SessionUtil.flash(request, SessionUtil.SUCCES, "Votre compte est créé : vous pouvez vous connecter.");
+                response.sendRedirect(request.getContextPath() + "/connexion");
+                return;
+            } catch (EmailDejaUtiliseException e) {
+                erreurs.put("email", e.getMessage());
+            }
+        }
+        afficher(request, response, saisie, erreurs);
+    }
 
+    private void afficher(HttpServletRequest request, HttpServletResponse response, SaisieUtilisateur saisie,
+                          Map<String, String> erreurs) throws ServletException, IOException {
+        request.setAttribute("saisie", saisie);
+        request.setAttribute("erreurs", erreurs);
+        request.setAttribute("pageTitle", "Inscription");
+        request.setAttribute("activePage", "inscription");
+        request.getRequestDispatcher(VUE).forward(request, response);
+    }
+}

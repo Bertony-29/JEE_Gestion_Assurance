@@ -23,6 +23,9 @@ public class ConnexionServlet extends HttpServlet {
 
     private static final String VUE = "/WEB-INF/views/auth/connexion.jsp";
 
+    /** Message unique d'échec : ne révèle ni l'existence du compte ni son état. */
+    static final String MESSAGE_ECHEC = "Identifiants incorrects.";
+
     /**
      * Affiche le formulaire de connexion ; un utilisateur déjà connecté part vers son accueil.
      */
@@ -33,11 +36,19 @@ public class ConnexionServlet extends HttpServlet {
             response.sendRedirect(request.getContextPath() + SessionUtil.accueil(SessionUtil.role(request)));
             return;
         }
+        afficher(request, response);
+    }
+
+    private void afficher(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        request.setAttribute("pageTitle", "Connexion");
+        request.setAttribute("activePage", "connexion");
         request.getRequestDispatcher(VUE).forward(request, response);
     }
 
     /**
-     * Authentifie l'utilisateur puis redirige selon son rôle ; en cas d'échec, réaffiche le formulaire.
+     * Authentifie l'utilisateur puis redirige selon son rôle ; en cas d'échec (email inconnu, mot de passe faux,
+     * compte désactivé, rôle sans espace), réaffiche le formulaire avec un message unique.
      */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -49,18 +60,14 @@ public class ConnexionServlet extends HttpServlet {
             String role = utilisateur.getRole().getLibelle();
             if (!SessionUtil.CLIENT.equals(role) && !SessionUtil.AGENT.equals(role)
                     && !SessionUtil.ADMIN.equals(role)) {
-                request.setAttribute("erreurR", "Rôle non valide. Retour à la page de connexion.");
-                request.getRequestDispatcher(VUE).forward(request, response);
-                return;
+                throw new AuthentificationException("Identifiants incorrects.");
             }
             SessionUtil.connecter(request, utilisateur.getId(), role, utilisateur.getPrenom(), utilisateur.getNom());
             response.sendRedirect(request.getContextPath() + SessionUtil.accueil(role));
-        } catch (AuthentificationException e) {
-            request.setAttribute("erreurI", "Identifiants incorrects.");
-            request.getRequestDispatcher(VUE).forward(request, response);
-        } catch (IllegalArgumentException e) {
-            request.setAttribute("erreurV", "Renseignez vos identifiants.");
-            request.getRequestDispatcher(VUE).forward(request, response);
+        } catch (AuthentificationException | IllegalArgumentException e) {
+            request.setAttribute("erreur", MESSAGE_ECHEC);
+            request.setAttribute("email", email);
+            afficher(request, response);
         }
     }
 }

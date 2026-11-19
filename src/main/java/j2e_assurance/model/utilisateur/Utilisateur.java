@@ -39,7 +39,15 @@ public class Utilisateur {
     @JoinColumn(name="role_id", nullable=false)
     private Role role;
 
+    /** Constructeur requis par JPA. */
     public Utilisateur(){}
+
+    /**
+     * Crée un utilisateur avec son nom et son prénom.
+     *
+     * @param nom    nom de famille
+     * @param prenom prénom
+     */
     public Utilisateur(String nom, String prenom) {
         this.nom = nom;
         this.prenom = prenom;
@@ -57,6 +65,8 @@ public class Utilisateur {
     public Role getRole() { return role; }
 
 
+    public void setNom(String nom) { this.nom = nom; }
+    public void setPrenom(String prenom) { this.prenom = prenom; }
     public void setEmail(String email) { this.email = email; }
     public void setMotDePasseHash(String mdph) { this.motDePasseHash = mdph; }
     public void setNumero(String numero) { this.numero = numero; }
