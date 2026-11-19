@@ -6,8 +6,7 @@ import java.time.LocalDateTime;
 
 /**
  * Message affiché dans la conversation entre un client et l'assistant.
- * Cette première version est stockée dans la session HTTP. L'entité JPA
- * MessageIA sera ajoutée lorsque le schéma de base de données sera figé.
+ * L'historique est gardé dans la session HTTP (borné), sans table en base.
  */
 public class MessageConversation implements Serializable {
     @Serial
