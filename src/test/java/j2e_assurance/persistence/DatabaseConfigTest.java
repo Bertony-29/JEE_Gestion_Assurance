@@ -25,7 +25,49 @@ class DatabaseConfigTest {
                 proprietes.get("jakarta.persistence.jdbc.url"));
         assertEquals(DatabaseConfig.DEFAULT_USER,
                 proprietes.get("jakarta.persistence.jdbc.user"));
-        assertEquals("none", proprietes.get("hibernate.hbm2ddl.auto"));
+        assertFalse(proprietes.containsKey("hibernate.hbm2ddl.auto"),
+                "Sans ASSURANCE_HBM2DDL, la valeur de persistence.xml s'applique.");
+    }
+
+    @Test
+    void sappuieSurLAncienneVariableDuMotDePasse() {
+        DatabaseConfig configuration = DatabaseConfig.depuisEnvironnement(
+                Map.of("SUPABASE_MOT_DE_PASSE", "ancien-secret")).orElseThrow();
+
+        assertEquals("ancien-secret", configuration.proprietesJpa().get("jakarta.persistence.jdbc.password"));
+    }
+
+    @Test
+    void prefereLaNouvelleVariableDuMotDePasse() {
+        DatabaseConfig configuration = DatabaseConfig.depuisEnvironnement(Map.of(
+                "SUPABASE_DB_PASSWORD", "nouveau", "SUPABASE_MOT_DE_PASSE", "ancien")).orElseThrow();
+
+        assertEquals("nouveau", configuration.proprietesJpa().get("jakarta.persistence.jdbc.password"));
+    }
+
+    @Test
+    void appliqueUneValeurAdmiseDeAssuranceHbm2ddl() {
+        Map<String, String> attendues = Map.of("none", "none", "validate", "validate", "update", "update",
+                " VALIDATE ", "validate");
+        attendues.forEach((saisie, attendue) -> {
+            DatabaseConfig configuration = DatabaseConfig.depuisEnvironnement(Map.of(
+                    "SUPABASE_DB_PASSWORD", "secret-local", "ASSURANCE_HBM2DDL", saisie)).orElseThrow();
+            assertEquals(attendue, configuration.proprietesJpa().get("hibernate.hbm2ddl.auto"), saisie);
+        });
+    }
+
+    @Test
+    void ignoreUneValeurVideDeAssuranceHbm2ddl() {
+        DatabaseConfig configuration = DatabaseConfig.depuisEnvironnement(Map.of(
+                "SUPABASE_DB_PASSWORD", "secret-local", "ASSURANCE_HBM2DDL", "  ")).orElseThrow();
+
+        assertFalse(configuration.proprietesJpa().containsKey("hibernate.hbm2ddl.auto"));
+    }
+
+    @Test
+    void refuseUneValeurInvalideDeAssuranceHbm2ddl() {
+        assertThrows(IllegalArgumentException.class, () -> DatabaseConfig.depuisEnvironnement(Map.of(
+                "SUPABASE_DB_PASSWORD", "secret-local", "ASSURANCE_HBM2DDL", "create-drop")));
     }
 
     @Test

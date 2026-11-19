@@ -1,9 +1,11 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<c:set var="roleCourant"
-       value="${not empty sessionScope.utilisateurConnecte ? sessionScope.utilisateurConnecte.role.libelle : roleUtilisateur}" />
-<c:set var="nomAffiche"
-       value="${not empty sessionScope.utilisateurConnecte ? sessionScope.utilisateurConnecte.prenom : prenomClient}" />
+<%-- En-tête commun. Lit sessionScope.role et sessionScope.prenom (posés par /connexion), avec repli
+     sur les attributs de requête roleUtilisateur et prenomClient. Affiche puis retire le message flash
+     de session (SessionUtil.flash). Attributs de requête : pageTitle, activePage. --%>
+<c:set var="roleCourant" value="${not empty sessionScope.role ? sessionScope.role : roleUtilisateur}" />
+<c:set var="nomAffiche" value="${not empty sessionScope.prenom ? sessionScope.prenom : prenomClient}" />
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -15,47 +17,83 @@
 </head>
 <body>
 <header class="site-header">
-    <a class="brand" href="${pageContext.request.contextPath}/espace-client" aria-label="Accueil Gestion Assurance">
+    <a class="brand" href="${ctx}/" aria-label="Accueil Gestion Assurance">
         <span class="brand-mark">GA</span>
         <span>Gestion Assurance</span>
     </a>
     <nav class="main-nav" aria-label="Navigation principale">
         <c:choose>
-            <c:when test="${roleCourant == 'ADMIN' || roleCourant == 'ADMINISTRATEUR'}">
-                <a class="${activePage == 'admin' ? 'active' : ''}"
-                   href="${pageContext.request.contextPath}/admin" aria-current="${activePage == 'admin' ? 'page' : ''}">Tableau de bord</a>
-                <a class="${activePage == 'utilisateurs' ? 'active' : ''}"
-                   href="${pageContext.request.contextPath}/admin/utilisateurs" aria-current="${activePage == 'utilisateurs' ? 'page' : ''}">Utilisateurs</a>
-                <a class="${activePage == 'statistiques' ? 'active' : ''}"
-                   href="${pageContext.request.contextPath}/statistiques" aria-current="${activePage == 'statistiques' ? 'page' : ''}">Statistiques</a>
+            <c:when test="${roleCourant == 'ADMIN'}">
+                <a class="${activePage == 'admin' ? 'active' : ''}" href="${ctx}/admin"
+                   aria-current="${activePage == 'admin' ? 'page' : 'false'}">Tableau de bord</a>
+                <a class="${activePage == 'utilisateurs' ? 'active' : ''}" href="${ctx}/admin/utilisateurs"
+                   aria-current="${activePage == 'utilisateurs' ? 'page' : 'false'}">Utilisateurs</a>
+                <a class="${activePage == 'roles' ? 'active' : ''}" href="${ctx}/admin/roles"
+                   aria-current="${activePage == 'roles' ? 'page' : 'false'}">Rôles</a>
+                <a class="${activePage == 'types-assurance' ? 'active' : ''}" href="${ctx}/admin/types-assurance"
+                   aria-current="${activePage == 'types-assurance' ? 'page' : 'false'}">Types d'assurance</a>
+                <a class="${activePage == 'garanties' ? 'active' : ''}" href="${ctx}/garanties"
+                   aria-current="${activePage == 'garanties' ? 'page' : 'false'}">Garanties</a>
+                <a class="${activePage == 'contrats' ? 'active' : ''}" href="${ctx}/contrats"
+                   aria-current="${activePage == 'contrats' ? 'page' : 'false'}">Contrats</a>
+                <a class="${activePage == 'sinistres' ? 'active' : ''}" href="${ctx}/sinistres"
+                   aria-current="${activePage == 'sinistres' ? 'page' : 'false'}">Sinistres</a>
+                <a class="${activePage == 'paiements' ? 'active' : ''}" href="${ctx}/paiements"
+                   aria-current="${activePage == 'paiements' ? 'page' : 'false'}">Paiements</a>
+                <a class="${activePage == 'statistiques' ? 'active' : ''}" href="${ctx}/statistiques"
+                   aria-current="${activePage == 'statistiques' ? 'page' : 'false'}">Statistiques</a>
             </c:when>
             <c:when test="${roleCourant == 'AGENT'}">
-                <a class="${activePage == 'agent' ? 'active' : ''}"
-                   href="${pageContext.request.contextPath}/agent" aria-current="${activePage == 'agent' ? 'page' : ''}">Tableau de bord</a>
-                <a class="${activePage == 'contrats' ? 'active' : ''}"
-                   href="${pageContext.request.contextPath}/contrats" aria-current="${activePage == 'contrats' ? 'page' : ''}">Contrats</a>
-                <a class="${activePage == 'sinistres' ? 'active' : ''}"
-                   href="${pageContext.request.contextPath}/sinistres" aria-current="${activePage == 'sinistres' ? 'page' : ''}">Sinistres</a>
-                <a class="${activePage == 'paiements' ? 'active' : ''}"
-                   href="${pageContext.request.contextPath}/paiements" aria-current="${activePage == 'paiements' ? 'page' : ''}">Paiements</a>
+                <a class="${activePage == 'agent' ? 'active' : ''}" href="${ctx}/agent"
+                   aria-current="${activePage == 'agent' ? 'page' : 'false'}">Tableau de bord</a>
+                <a class="${activePage == 'clients' ? 'active' : ''}" href="${ctx}/agent/clients"
+                   aria-current="${activePage == 'clients' ? 'page' : 'false'}">Clients</a>
+                <a class="${activePage == 'contrats' ? 'active' : ''}" href="${ctx}/contrats"
+                   aria-current="${activePage == 'contrats' ? 'page' : 'false'}">Contrats</a>
+                <a class="${activePage == 'sinistres' ? 'active' : ''}" href="${ctx}/sinistres"
+                   aria-current="${activePage == 'sinistres' ? 'page' : 'false'}">Sinistres</a>
+                <a class="${activePage == 'garanties' ? 'active' : ''}" href="${ctx}/garanties"
+                   aria-current="${activePage == 'garanties' ? 'page' : 'false'}">Garanties</a>
+                <a class="${activePage == 'paiements' ? 'active' : ''}" href="${ctx}/paiements"
+                   aria-current="${activePage == 'paiements' ? 'page' : 'false'}">Paiements</a>
+                <a class="${activePage == 'statistiques' ? 'active' : ''}" href="${ctx}/statistiques"
+                   aria-current="${activePage == 'statistiques' ? 'page' : 'false'}">Statistiques</a>
+            </c:when>
+            <c:when test="${roleCourant == 'CLIENT'}">
+                <a class="${activePage == 'accueil' ? 'active' : ''}" href="${ctx}/espace-client"
+                   aria-current="${activePage == 'accueil' ? 'page' : 'false'}">Accueil</a>
+                <a class="${activePage == 'contrats' ? 'active' : ''}" href="${ctx}/espace-client/contrats"
+                   aria-current="${activePage == 'contrats' ? 'page' : 'false'}">Mes contrats</a>
+                <a class="${activePage == 'sinistres' ? 'active' : ''}" href="${ctx}/espace-client/sinistres"
+                   aria-current="${activePage == 'sinistres' ? 'page' : 'false'}">Mes sinistres</a>
+                <a class="${activePage == 'paiements' ? 'active' : ''}" href="${ctx}/espace-client/paiements"
+                   aria-current="${activePage == 'paiements' ? 'page' : 'false'}">Mes paiements</a>
+                <a class="${activePage == 'assistant' ? 'active' : ''}" href="${ctx}/espace-client/assistant"
+                   aria-current="${activePage == 'assistant' ? 'page' : 'false'}">Assistant</a>
+                <a class="${activePage == 'profil' ? 'active' : ''}" href="${ctx}/profil"
+                   aria-current="${activePage == 'profil' ? 'page' : 'false'}">Mon profil</a>
             </c:when>
             <c:otherwise>
-                <a class="${activePage == 'accueil' ? 'active' : ''}"
-                   href="${pageContext.request.contextPath}/espace-client" aria-current="${activePage == 'accueil' ? 'page' : ''}">Accueil</a>
-                <a class="${activePage == 'contrats' ? 'active' : ''}"
-                   href="${pageContext.request.contextPath}/espace-client/contrats"
-                   aria-current="${activePage == 'contrats' ? 'page' : ''}">Mes contrats</a>
-                <a href="${pageContext.request.contextPath}/espace-client#sinistres">Mes sinistres</a>
-                <a href="${pageContext.request.contextPath}/espace-client#paiements">Mes paiements</a>
-                <a class="${activePage == 'assistant' ? 'active' : ''}"
-                   href="${pageContext.request.contextPath}/espace-client/assistant"
-                   aria-current="${activePage == 'assistant' ? 'page' : ''}">Assistant</a>
+                <a href="${ctx}/connexion">Connexion</a>
+                <a href="${ctx}/inscription">Inscription</a>
             </c:otherwise>
         </c:choose>
     </nav>
-    <div class="account-summary">
-        <span class="avatar">${empty nomAffiche ? 'U' : nomAffiche.substring(0, 1)}</span>
-        <span>${empty nomAffiche ? 'Utilisateur' : nomAffiche}</span>
-    </div>
+    <c:if test="${not empty roleCourant}">
+        <div class="account-summary">
+            <span class="avatar"><c:out value="${empty nomAffiche ? 'U' : nomAffiche.substring(0, 1)}"/></span>
+            <span><c:out value="${empty nomAffiche ? 'Utilisateur' : nomAffiche}"/></span>
+            <c:if test="${roleCourant == 'AGENT' || roleCourant == 'ADMIN'}">
+                <a href="${ctx}/profil">Mon profil</a>
+            </c:if>
+            <form method="post" action="${ctx}/deconnexion">
+                <button type="submit" class="button-reset">Déconnexion</button>
+            </form>
+        </div>
+    </c:if>
 </header>
 <main class="page-shell">
+<c:if test="${not empty sessionScope.flash}">
+    <p class="alert ${sessionScope.flash.erreur ? 'alert-error' : 'alert-success'}"><c:out value="${sessionScope.flash.message}"/></p>
+    <c:remove var="flash" scope="session"/>
+</c:if>

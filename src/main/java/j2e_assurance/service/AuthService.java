@@ -1,8 +1,8 @@
 package j2e_assurance.service;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
-import j2e_assurance.dao.RoleDAO;
-import j2e_assurance.dao.UtilisateurDAO;
+import j2e_assurance.dao.utilisateur.RoleDAO;
+import j2e_assurance.dao.utilisateur.UtilisateurDAO;
 import j2e_assurance.exceptions.AuthentificationException;
 import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.model.utilisateur.Role;

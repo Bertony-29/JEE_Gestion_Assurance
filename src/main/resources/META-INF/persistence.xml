@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-
 <persistence
     xmlns="https://jakarta.ee/xml/ns/persistence"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -15,6 +14,9 @@
         <class>j2e_assurance.model.contrat.Contrat</class>
         <class>j2e_assurance.model.typeassurance.TypeAssurance</class>
         <class>j2e_assurance.model.typeassurance.Garantie</class>
+        <class>j2e_assurance.model.sinistre.Sinistre</class>
+        <class>j2e_assurance.model.sinistre.PieceJustificative</class>
+        <class>j2e_assurance.model.sinistre.CommentaireSinistre</class>
         <class>j2e_assurance.model.paiement.Paiement</class>
 
         <properties>

@@ -1,4 +1,4 @@
-package j2e_assurance.servlet;
+package j2e_assurance.servlet.auth;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;

@@ -1,6 +1,6 @@
-package j2e_assurance.servlet;
+package j2e_assurance.servlet.auth;
 
-import j2e_assurance.dao.UtilisateurDAO;
+import j2e_assurance.dao.utilisateur.UtilisateurDAO;
 import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.service.AuthService;

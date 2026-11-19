@@ -10,7 +10,6 @@
   <packaging>war</packaging>
 
   <name>j2e_assurance Maven Webapp</name>
-  <!-- FIXME change it to the project's website -->
   <url>https://www.j2e_Assurance.com</url>
 
   <properties>
@@ -52,13 +51,6 @@
 		<version>3.1.0</version>
 	</dependency>
 
-    <dependency>
-      <groupId>jakarta.servlet</groupId>
-      <artifactId>jakarta.servlet-api</artifactId>
-      <version>6.0.0</version>
-      <scope>provided</scope>
-    </dependency>
-	
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>

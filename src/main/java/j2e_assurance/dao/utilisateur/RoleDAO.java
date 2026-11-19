@@ -1,5 +1,6 @@
-package j2e_assurance.dao;
+package j2e_assurance.dao.utilisateur;
 
+import j2e_assurance.dao.GenericDAO;
 import j2e_assurance.model.utilisateur.Role;
 import jakarta.persistence.EntityManager;
 

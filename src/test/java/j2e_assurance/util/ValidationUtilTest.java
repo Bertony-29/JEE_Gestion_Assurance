@@ -1,0 +1,122 @@
+package j2e_assurance.util;
+
+import j2e_assurance.model.contrat.StatutContrat;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Contrôle commun des saisies. */
+class ValidationUtilTest {
+
+    @Test
+    void texteObligatoireEtBorne() {
+        Map<String, String> erreurs = new HashMap<>();
+        assertEquals("Dupont", ValidationUtil.texte("  Dupont ", "nom", 10, erreurs));
+        assertTrue(erreurs.isEmpty());
+
+        assertNull(ValidationUtil.texte("   ", "nom", 10, erreurs));
+        assertEquals(ValidationUtil.MESSAGE_OBLIGATOIRE, erreurs.get("nom"));
+
+        assertNull(ValidationUtil.texte("abcdefghijk", "prenom", 10, erreurs));
+        assertTrue(erreurs.containsKey("prenom"));
+    }
+
+    @Test
+    void texteFacultatifVideSansErreur() {
+        Map<String, String> erreurs = new HashMap<>();
+        assertNull(ValidationUtil.texteFacultatif(null, "adresse", 5, erreurs));
+        assertNull(ValidationUtil.texteFacultatif("  ", "adresse", 5, erreurs));
+        assertTrue(erreurs.isEmpty());
+        assertNull(ValidationUtil.texteFacultatif("trop long", "adresse", 5, erreurs));
+        assertTrue(erreurs.containsKey("adresse"));
+    }
+
+    @Test
+    void entierDansSesBornes() {
+        Map<String, String> erreurs = new HashMap<>();
+        assertEquals(12, ValidationUtil.entier(" 12 ", "duree", 1, 60, erreurs));
+        assertTrue(erreurs.isEmpty());
+        assertNull(ValidationUtil.entier("0", "a", 1, 60, erreurs));
+        assertNull(ValidationUtil.entier("61", "b", 1, 60, erreurs));
+        assertNull(ValidationUtil.entier("douze", "c", 1, 60, erreurs));
+        assertNull(ValidationUtil.entier("", "d", 1, 60, erreurs));
+        assertEquals(4, erreurs.size());
+    }
+
+    @Test
+    void decimalStrictementPositifADeuxDecimales() {
+        Map<String, String> erreurs = new HashMap<>();
+        assertEquals(new BigDecimal("45.08"), ValidationUtil.decimalPositif("45,08", "montant", erreurs));
+        assertEquals(new BigDecimal("10.50"), ValidationUtil.decimalPositif("10.50", "prime", erreurs));
+        assertTrue(erreurs.isEmpty());
+        assertNull(ValidationUtil.decimalPositif("0", "a", erreurs));
+        assertNull(ValidationUtil.decimalPositif("-3", "b", erreurs));
+        assertNull(ValidationUtil.decimalPositif("1.234", "c", erreurs));
+        assertNull(ValidationUtil.decimalPositif("abc", "d", erreurs));
+        assertEquals(4, erreurs.size());
+    }
+
+    @Test
+    void dateAuFormatIso() {
+        Map<String, String> erreurs = new HashMap<>();
+        assertEquals(LocalDate.of(2026, 11, 29), ValidationUtil.date("2026-11-29", "debut", erreurs));
+        assertTrue(erreurs.isEmpty());
+        assertNull(ValidationUtil.date("29/11/2026", "a", erreurs));
+        assertNull(ValidationUtil.date("2026-02-30", "b", erreurs));
+        assertNull(ValidationUtil.date(null, "c", erreurs));
+        assertEquals(3, erreurs.size());
+    }
+
+    @Test
+    void emailBienForme() {
+        Map<String, String> erreurs = new HashMap<>();
+        assertEquals("alice@exemple.fr", ValidationUtil.email(" alice@exemple.fr ", "email", erreurs));
+        assertTrue(erreurs.isEmpty());
+        assertNull(ValidationUtil.email("alice", "a", erreurs));
+        assertNull(ValidationUtil.email("alice@exemple", "b", erreurs));
+        assertNull(ValidationUtil.email("a b@exemple.fr", "c", erreurs));
+        assertNull(ValidationUtil.email("", "d", erreurs));
+        assertEquals(4, erreurs.size());
+    }
+
+    @Test
+    void valeurDEnumeration() {
+        Map<String, String> erreurs = new HashMap<>();
+        StatutContrat premier = StatutContrat.values()[0];
+        assertEquals(premier, ValidationUtil.enumeration(StatutContrat.class, premier.name(), "statut", erreurs));
+        assertTrue(erreurs.isEmpty());
+        assertNull(ValidationUtil.enumeration(StatutContrat.class, "INCONNU", "statut", erreurs));
+        assertTrue(erreurs.containsKey("statut"));
+    }
+
+    @Test
+    void identifiantStrictementPositif() {
+        Map<String, String> erreurs = new HashMap<>();
+        assertEquals(7L, ValidationUtil.identifiant("7", "id", erreurs));
+        assertTrue(erreurs.isEmpty());
+        assertNull(ValidationUtil.identifiant("0", "a", erreurs));
+        assertNull(ValidationUtil.identifiant("x", "b", erreurs));
+        assertNull(ValidationUtil.identifiant(null, "c", erreurs));
+        assertEquals(3, erreurs.size());
+
+        assertEquals(3L, ValidationUtil.identifiantOuNull(" 3 "));
+        assertNull(ValidationUtil.identifiantOuNull("-1"));
+        assertNull(ValidationUtil.identifiantOuNull("abc"));
+        assertNull(ValidationUtil.identifiantOuNull(null));
+    }
+
+    @Test
+    void accueilSelonLeRole() {
+        assertEquals("/admin", SessionUtil.accueil("ADMIN"));
+        assertEquals("/agent", SessionUtil.accueil("AGENT"));
+        assertEquals("/espace-client", SessionUtil.accueil("CLIENT"));
+        assertEquals("/connexion", SessionUtil.accueil(null));
+    }
+}

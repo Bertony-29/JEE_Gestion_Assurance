@@ -1,15 +1,14 @@
 package j2e_assurance.util.paiement;
 
-import j2e_assurance.dao.UtilisateurDAO;
+import j2e_assurance.dao.utilisateur.UtilisateurDAO;
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.util.JPAUtil;
+import j2e_assurance.util.SessionUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import java.util.Arrays;
 
 /**
  * Lecture de la session HTTP pour le module P5 (paiements et statistiques).
@@ -18,6 +17,7 @@ import java.util.Arrays;
  * {@code utilisateurId} (un {@code Long}) et {@code role} (un {@code String} : CLIENT, AGENT ou ADMIN).
  * Cette classe ne lit que ces deux clés. Elle gère aussi le message « flash », affiché une seule
  * fois après une redirection (POST puis redirection puis GET).
+ * Elle délègue à l'aide commune {@link SessionUtil}.
  */
 public final class SessionP5 {
 
@@ -40,11 +40,7 @@ public final class SessionP5 {
      * @return l'identifiant, ou {@code null} si personne n'est connecté
      */
     public static Long utilisateurId(HttpServletRequest req) {
-        HttpSession session = req.getSession(false);
-        if (session == null) {
-            return null;
-        }
-        return (Long) session.getAttribute(ATTRIBUT_UTILISATEUR_ID);
+        return SessionUtil.utilisateurId(req);
     }
 
     /**
@@ -54,11 +50,7 @@ public final class SessionP5 {
      * @return CLIENT, AGENT ou ADMIN, ou {@code null} si personne n'est connecté
      */
     public static String role(HttpServletRequest req) {
-        HttpSession session = req.getSession(false);
-        if (session == null) {
-            return null;
-        }
-        return (String) session.getAttribute(ATTRIBUT_ROLE);
+        return SessionUtil.role(req);
     }
 
     /**
@@ -74,16 +66,7 @@ public final class SessionP5 {
      */
     public static boolean exiger(HttpServletRequest req, HttpServletResponse resp, String... roles)
             throws IOException {
-        if (utilisateurId(req) == null) {
-            resp.sendRedirect(req.getContextPath() + "/connexion");
-            return false;
-        }
-        String role = role(req);
-        boolean autorise = roles.length == 0 || Arrays.asList(roles).contains(role);
-        if (!autorise) {
-            resp.sendError(HttpServletResponse.SC_FORBIDDEN);
-        }
-        return autorise;
+        return SessionUtil.exiger(req, resp, roles);
     }
 
     /**
@@ -93,7 +76,7 @@ public final class SessionP5 {
      * @param message texte du message
      */
     public static void flash(HttpServletRequest req, String message) {
-        req.getSession().setAttribute(ATTRIBUT_FLASH, message);
+        SessionUtil.flash(req, SessionUtil.SUCCES, message);
     }
 
     /**
@@ -103,13 +86,8 @@ public final class SessionP5 {
      * @return le message, ou {@code null} s'il n'y en a pas
      */
     public static String prendreFlash(HttpServletRequest req) {
-        HttpSession session = req.getSession(false);
-        if (session == null) {
-            return null;
-        }
-        String message = (String) session.getAttribute(ATTRIBUT_FLASH);
-        session.removeAttribute(ATTRIBUT_FLASH);
-        return message;
+        SessionUtil.Flash flash = SessionUtil.prendreFlash(req);
+        return flash == null ? null : flash.getMessage();
     }
 
     /**

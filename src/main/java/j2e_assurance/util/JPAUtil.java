@@ -1,41 +1,34 @@
 package j2e_assurance.util;
 
+import j2e_assurance.persistence.JpaManager;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.EntityNotFoundException;
-import jakarta.persistence.Persistence;
 
-import java.util.HashMap;
-import java.util.Map;
+/**
+ * Point d'accès unique à JPA pour tout le code de l'application.
+ * Façade de {@link JpaManager}, qui porte l'unique EntityManagerFactory.
+ * Usage : un EntityManager par requête, fermé en {@code finally} (ou try-with-resources).
+ */
+public final class JPAUtil {
 
-public class JPAUtil {
-    private static String motDePasse = System.getenv("SUPABASE_MOT_DE_PASSE");
-    private static EntityManagerFactory entityManagerFactory;
-
-    private JPAUtil(){}
-
-    public static EntityManagerFactory getEntityManagerFactory() {
-        if(motDePasse == null || motDePasse.isBlank()){
-            throw new IllegalStateException("La variable SUPABASE_MOT_DE_PASSE n'est pas définie.");
-        }
-        Map<String, Object> proprietes = new HashMap<>();
-        proprietes.put("jakarta.persistence.jdbc.password",motDePasse);
-        if(entityManagerFactory == null || !entityManagerFactory.isOpen()){
-            entityManagerFactory = Persistence.createEntityManagerFactory("connexionSupabase",proprietes);
-        }
-        return entityManagerFactory;
+    private JPAUtil() {
     }
 
-    public static void fermerEntityManagerFactory() {
-        if (entityManagerFactory != null) {
-            entityManagerFactory.close();
-        }
-        return;
-    }
-
+    /**
+     * Crée un EntityManager neuf, à fermer par l'appelant.
+     *
+     * @return un EntityManager neuf
+     * @throws j2e_assurance.persistence.BaseIndisponibleException si la base n'est pas joignable
+     */
     public static EntityManager getEntityManager() {
-        return getEntityManagerFactory().createEntityManager();
+        return JpaManager.creerEntityManager();
     }
 
-
+    /**
+     * Indique si la base est actuellement utilisable.
+     *
+     * @return vrai si l'EntityManagerFactory est ouverte
+     */
+    public static boolean estDisponible() {
+        return JpaManager.estDisponible();
+    }
 }

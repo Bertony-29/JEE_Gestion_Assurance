@@ -7,29 +7,36 @@ import jakarta.servlet.annotation.WebListener;
 
 import java.util.Optional;
 
-/** Initialise et ferme proprement JPA avec le cycle de vie de Tomcat. */
+/**
+ * Ouvre l'unique EntityManagerFactory au démarrage de l'application et la ferme à l'arrêt.
+ * Si la base n'est pas joignable, l'application démarre quand même : les pages qui ont besoin
+ * de la base répondent 503 jusqu'à ce qu'elle le redevienne.
+ */
 @WebListener
 public final class JpaContextListener implements ServletContextListener {
-    public static final String ATTRIBUT_CONNEXION_ACTIVE = "connexionBaseActive";
 
     @Override
     public void contextInitialized(ServletContextEvent event) {
         ServletContext contexte = event.getServletContext();
-        Optional<DatabaseConfig> configuration = DatabaseConfig.depuisEnvironnement();
+        Optional<DatabaseConfig> configuration;
+        try {
+            configuration = DatabaseConfig.depuisEnvironnement();
+        } catch (IllegalArgumentException exception) {
+            contexte.log("Configuration de la base invalide : " + exception.getMessage());
+            return;
+        }
         if (configuration.isEmpty()) {
-            contexte.setAttribute(ATTRIBUT_CONNEXION_ACTIVE, false);
-            contexte.log("Base Supabase non configurée : mode démonstration conservé.");
+            contexte.log("Base de données non configurée (SUPABASE_DB_PASSWORD absente) : "
+                    + "les pages qui en dépendent répondront 503.");
             return;
         }
 
         try {
             JpaManager.initialiser(configuration.orElseThrow());
-            contexte.setAttribute(ATTRIBUT_CONNEXION_ACTIVE, true);
-            contexte.log("Connexion Supabase active : "
-                    + configuration.orElseThrow().descriptionSecurisee());
+            contexte.log("Connexion PostgreSQL active : " + configuration.orElseThrow().descriptionSecurisee());
         } catch (RuntimeException exception) {
-            contexte.setAttribute(ATTRIBUT_CONNEXION_ACTIVE, false);
-            contexte.log("Connexion Supabase indisponible : mode démonstration conservé.", exception);
+            contexte.log("Connexion PostgreSQL indisponible : les pages qui en dépendent répondront 503.",
+                    exception);
         }
     }
 

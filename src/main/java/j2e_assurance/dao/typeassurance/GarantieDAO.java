@@ -1,5 +1,6 @@
-package j2e_assurance.dao;
+package j2e_assurance.dao.typeassurance;
 
+import j2e_assurance.dao.GenericDAO;
 import j2e_assurance.model.typeassurance.Garantie;
 import jakarta.persistence.EntityManager;
 

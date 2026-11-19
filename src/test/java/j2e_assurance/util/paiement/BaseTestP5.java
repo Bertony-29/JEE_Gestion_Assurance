@@ -1,16 +1,13 @@
 package j2e_assurance.util.paiement;
 
+import j2e_assurance.persistence.BaseDeTest;
 import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.Persistence;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
- * Ouvre la base des tests P5 : l'unité de persistance du groupe ({@code connexionSupabase}), dont
- * l'adresse, l'utilisateur et le mot de passe sont remplacés par ceux des variables
- * {@code P5_TESTS_BASE_URL}, {@code P5_TESTS_BASE_UTILISATEUR} et {@code P5_TESTS_BASE_MOT_DE_PASSE}
- * (une base PostgreSQL locale, jamais Supabase).
+ * Ouvre la base des tests P5 en déléguant à la classe de base commune {@link BaseDeTest} :
+ * variables {@code ASSURANCE_TESTS_BASE_*}, avec repli sur {@code P5_TESTS_BASE_URL},
+ * {@code P5_TESTS_BASE_UTILISATEUR} et {@code P5_TESTS_BASE_MOT_DE_PASSE} (une base PostgreSQL
+ * locale, jamais Supabase).
  *
  * Les tests qui l'utilisent portent
  * {@code @EnabledIfEnvironmentVariable(named = "P5_TESTS_BASE_URL", matches = ".+")} :
@@ -27,10 +24,6 @@ public final class BaseTestP5 {
      * @return la fabrique, prête à l'emploi
      */
     public static EntityManagerFactory ouvrir() {
-        Map<String, Object> proprietes = new HashMap<>();
-        proprietes.put("jakarta.persistence.jdbc.url", System.getenv("P5_TESTS_BASE_URL"));
-        proprietes.put("jakarta.persistence.jdbc.user", System.getenv("P5_TESTS_BASE_UTILISATEUR"));
-        proprietes.put("jakarta.persistence.jdbc.password", System.getenv("P5_TESTS_BASE_MOT_DE_PASSE"));
-        return Persistence.createEntityManagerFactory("connexionSupabase", proprietes);
+        return BaseDeTest.ouvrirFabrique();
     }
 }
