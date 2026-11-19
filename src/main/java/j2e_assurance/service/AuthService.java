@@ -15,6 +15,7 @@ import jakarta.persistence.PersistenceException;
 
 import java.sql.SQLException;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -123,6 +124,23 @@ public class AuthService {
                 throw new AuthentificationException("Identifiants incorrects.");
             }
             return utilisateur;
+        } finally {
+            entityManager.close();
+        }
+    }
+
+    /**
+     * Relit en base le rôle d'un utilisateur s'il est encore actif. Appelé par le filtre commun à chaque
+     * requête d'un utilisateur connecté, pour qu'un compte désactivé ou un rôle changé prenne effet
+     * sans attendre la fin de la session.
+     *
+     * @param utilisateurId identifiant pris en session
+     * @return le libellé du rôle, ou vide si le compte est introuvable ou désactivé
+     */
+    public Optional<String> roleSiActif(Long utilisateurId) {
+        EntityManager entityManager = JPAUtil.getEntityManager();
+        try {
+            return new UtilisateurDAO(entityManager).roleSiActif(utilisateurId);
         } finally {
             entityManager.close();
         }

@@ -12,6 +12,8 @@ import jakarta.persistence.EntityTransaction;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -105,6 +107,28 @@ class AuthServiceBaseTest extends BaseDeTest {
 
         new UtilisateurService().changerEtat(adminId, id, true);
         assertTrue(auth.authentifier(email, MOT_DE_PASSE).isActif());
+    }
+
+    @Test
+    void leRoleReluEnBaseSuitLEtatEtLeChangementDeRole() {
+        Long id = inscrire(emailUnique());
+        Long adminId = new UtilisateurService().rechercher(null, "ADMIN").get(0).getId();
+        assertEquals(Optional.of("CLIENT"), auth.roleSiActif(id));
+
+        EntityManager em = JPAUtil.getEntityManager();
+        Long roleAgent;
+        try {
+            roleAgent = em.createQuery("select r.id from Role r where r.libelle = 'AGENT'", Long.class)
+                    .getSingleResult();
+        } finally {
+            em.close();
+        }
+        new UtilisateurService().changerRole(adminId, id, roleAgent);
+        assertEquals(Optional.of("AGENT"), auth.roleSiActif(id));
+
+        new UtilisateurService().changerEtat(adminId, id, false);
+        assertEquals(Optional.empty(), auth.roleSiActif(id));
+        assertEquals(Optional.empty(), auth.roleSiActif(-1L));
     }
 
     @Test

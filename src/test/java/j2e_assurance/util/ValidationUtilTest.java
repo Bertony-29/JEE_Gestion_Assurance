@@ -75,6 +75,33 @@ class ValidationUtilTest {
     }
 
     @Test
+    void decimalBorneParLaColonneNumeric12Virgule2() {
+        Map<String, String> erreurs = new HashMap<>();
+        assertEquals(new BigDecimal("9999999999.99"),
+                ValidationUtil.decimalPositif("9999999999,99", "montant", erreurs));
+        assertTrue(erreurs.isEmpty());
+        assertNull(ValidationUtil.decimalPositif("10000000000", "a", erreurs));
+        assertNull(ValidationUtil.decimalPositif("100000000000", "b", erreurs));
+        assertNull(ValidationUtil.decimalPositif("1E+20", "c", erreurs));
+        assertNull(ValidationUtil.decimalPositif("1e2", "d", erreurs));
+        assertEquals(4, erreurs.size());
+        assertTrue(erreurs.get("a").contains("9 999 999 999,99"), erreurs.get("a"));
+    }
+
+    @Test
+    void dateDontLAnneeEstHorsBornesRefusee() {
+        Map<String, String> erreurs = new HashMap<>();
+        assertEquals(LocalDate.of(1900, 1, 1), ValidationUtil.date("1900-01-01", "a", erreurs));
+        assertEquals(LocalDate.of(2200, 12, 31), ValidationUtil.date("2200-12-31", "b", erreurs));
+        assertTrue(erreurs.isEmpty());
+        assertNull(ValidationUtil.date("+10000000-01-01", "c", erreurs));
+        assertNull(ValidationUtil.date("1899-12-31", "d", erreurs));
+        assertNull(ValidationUtil.date("2201-01-01", "e", erreurs));
+        assertEquals(3, erreurs.size());
+        assertTrue(erreurs.get("c").contains("1900") && erreurs.get("c").contains("2200"), erreurs.get("c"));
+    }
+
+    @Test
     void emailBienForme() {
         Map<String, String> erreurs = new HashMap<>();
         assertEquals("alice@exemple.fr", ValidationUtil.email(" alice@exemple.fr ", "email", erreurs));

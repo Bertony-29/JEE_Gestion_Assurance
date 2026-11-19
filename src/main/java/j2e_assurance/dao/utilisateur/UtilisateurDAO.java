@@ -44,6 +44,20 @@ public class UtilisateurDAO extends GenericDAO<Utilisateur> {
     }
 
     /**
+     * Libellé du rôle d'un utilisateur actif (requête légère, sans charger l'entité).
+     *
+     * @param id identifiant de l'utilisateur
+     * @return le libellé du rôle, ou vide si l'utilisateur est introuvable ou désactivé
+     */
+    public Optional<String> roleSiActif(Long id) {
+        return entityManager.createQuery("select r.libelle from Utilisateur u join u.role r"
+                        + " where u.id = :id and u.actif = true", String.class)
+                .setParameter("id", id)
+                .getResultStream()
+                .findFirst();
+    }
+
+    /**
      * Indique si une adresse email est déjà prise (sans tenir compte de la casse).
      *
      * @param email adresse email
