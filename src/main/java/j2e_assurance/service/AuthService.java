@@ -92,14 +92,57 @@ public class AuthService {
         }
     }
 
-    public void changerMotDePasse(String motDePasse){
-        if(motDePasse == null || motDePasse.isBlank())
-            throw new IllegalArgumentException("Le mot de passe est obligatoire !!");
+    public void modifierMotDePasse(long utilisateurId,
+    String ancienMotDePasse, String nouveauMotDePasse) {
 
-        EntityManager entityManager = JPAUtil.getEntityManager();
-        /*try{
-            UtilisateurDAO udao = new UtilisateurDAO(entityManager);
+            if (ancienMotDePasse == null || ancienMotDePasse.isBlank()
+                    || nouveauMotDePasse == null || nouveauMotDePasse.isBlank()) {
+                throw new IllegalArgumentException("Tous les champs sont obligatoires.");
+            }
 
-        }*/
+            if (nouveauMotDePasse.length() < 8) {
+                throw new IllegalArgumentException(
+                        "Le nouveau mot de passe doit contenir au moins 8 caractères."
+                );
+            }
+
+            EntityManager em = JPAUtil.getEntityManager();
+            EntityTransaction transaction = em.getTransaction();
+
+            try {
+                transaction.begin();
+
+                UtilisateurDAO utilisateurDAO = new UtilisateurDAO(em);
+                Utilisateur utilisateur = utilisateurDAO.trouver(utilisateurId);
+
+                if (utilisateur == null) {
+                    throw new IllegalArgumentException("Utilisateur introuvable.");
+                }
+
+                BCrypt.Result resultat = BCrypt.verifyer().verify(
+                        ancienMotDePasse.toCharArray(),
+                        utilisateur.getMotDePasseHash()
+                );
+
+                if (!resultat.verified) {
+                    throw new IllegalArgumentException("Ancien mot de passe incorrect.");
+                }
+
+                String nouveauHash = BCrypt.withDefaults()
+                        .hashToString(12, nouveauMotDePasse.toCharArray());
+
+                utilisateur.setMotDePasseHash(nouveauHash);
+
+                transaction.commit();
+
+            } catch (RuntimeException e) {
+                if (transaction.isActive()) {
+                    transaction.rollback();
+                }
+                throw e;
+
+            } finally {
+                em.close();
+            }
     }
 }
