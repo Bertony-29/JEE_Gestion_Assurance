@@ -15,6 +15,7 @@
         <class>j2e_assurance.model.contrat.Contrat</class>
         <class>j2e_assurance.model.typeassurance.TypeAssurance</class>
         <class>j2e_assurance.model.typeassurance.Garantie</class>
+        <class>j2e_assurance.model.paiement.Paiement</class>
 
         <properties>
             <property name="jakarta.persistence.jdbc.driver"

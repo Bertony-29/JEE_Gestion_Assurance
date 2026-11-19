@@ -1,0 +1,61 @@
+package j2e_assurance.servlet.paiement;
+
+import j2e_assurance.dao.paiement.PaiementDAO;
+import j2e_assurance.model.paiement.ModePaiement;
+import j2e_assurance.util.paiement.SessionP5;
+import j2e_assurance.util.paiement.Validateur;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Enregistrement d'un règlement par un agent : {@code POST /paiements/enregistrer}
+ * avec {@code id}, {@code mode} et {@code date} (date du règlement, pas dans le futur).
+ *
+ * Réservé aux rôles AGENT et ADMIN. En cas d'erreur, la liste est réaffichée (statut 400) avec les
+ * messages et la saisie ; sinon le paiement passe PAYE, un message flash est posé et le navigateur
+ * est redirigé vers la liste d'origine (POST-redirect-GET).
+ * Pas de {@code doGet} : un GET reçoit 405, réponse par défaut de {@link HttpServlet}.
+ */
+@WebServlet("/paiements/enregistrer")
+public class AgentEnregistrerServlet extends HttpServlet {
+
+    private final PaiementDAO paiementDAO = new PaiementDAO();
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        if (!SessionP5.exiger(req, resp, "AGENT", "ADMIN")) {
+            return;
+        }
+        Map<String, String> erreurs = new LinkedHashMap<>();
+        Long id = Validateur.entierPositif(req.getParameter("id"), "Paiement", erreurs);
+        ModePaiement mode = Validateur.enumValeur(ModePaiement.class, req.getParameter("mode"),
+                "Mode de paiement", erreurs);
+        LocalDate date = Validateur.date(req.getParameter("date"), "Date de paiement", erreurs);
+        if (date != null && date.isAfter(LocalDate.now())) {
+            erreurs.put("Date de paiement", "La date de paiement ne peut pas être dans le futur.");
+        }
+
+        if (erreurs.isEmpty()) {
+            try {
+                paiementDAO.payer(id, mode, date);
+                SessionP5.flash(req, "Le paiement n° " + id + " a été enregistré.");
+                resp.sendRedirect(AgentPaiementsServlet.urlListe(req));
+                return;
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                erreurs.put("", e.getMessage());
+            }
+        }
+
+        req.setAttribute("ligneEnErreur", id);
+        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        AgentPaiementsServlet.afficher(req, resp, paiementDAO, erreurs);
+    }
+}

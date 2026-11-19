@@ -1,0 +1,69 @@
+package j2e_assurance.servlet.paiement;
+
+import j2e_assurance.dao.paiement.PaiementDAO;
+import j2e_assurance.model.contrat.Contrat;
+import j2e_assurance.model.paiement.Paiement;
+import j2e_assurance.util.paiement.SessionP5;
+import j2e_assurance.util.paiement.Validateur;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Génération de l'échéancier d'un contrat par un agent : {@code POST /paiements/generer}
+ * avec {@code contratId}.
+ *
+ * Réservée aux rôles AGENT et ADMIN. Crée les 12 mensualités du contrat, puis redirige vers son
+ * échéancier avec un message de réussite (POST-redirect-GET). Contrat inconnu : 404.
+ * Deux refus, affichés comme une erreur (liste réaffichée, statut 400) : le contrat a déjà une
+ * échéance due (garde anti-doublon du DAO), ou il est résilié ou expiré (garde de statut du DAO).
+ * Pas de {@code doGet} : un GET reçoit 405, réponse par défaut de {@link HttpServlet}.
+ */
+@WebServlet("/paiements/generer")
+public class AgentGenererServlet extends HttpServlet {
+
+    private final PaiementDAO paiementDAO = new PaiementDAO();
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        if (!SessionP5.exiger(req, resp, "AGENT", "ADMIN")) {
+            return;
+        }
+        Map<String, String> erreurs = new LinkedHashMap<>();
+        Long contratId = Validateur.entierPositif(req.getParameter("contratId"), "Contrat", erreurs);
+        if (!erreurs.isEmpty()) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            AgentPaiementsServlet.afficher(req, resp, paiementDAO, erreurs);
+            return;
+        }
+
+        Contrat contrat = paiementDAO.chargerContrat(contratId);
+        if (contrat == null) {
+            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        try {
+            List<Paiement> crees = paiementDAO.genererEcheances(contrat);
+            if (!crees.isEmpty()) {
+                SessionP5.flash(req, crees.size() + " échéances ont été générées pour le contrat "
+                        + contrat.getNumero() + ".");
+                resp.sendRedirect(AgentPaiementsServlet.urlListe(req));
+                return;
+            }
+            erreurs.put("", "Le contrat " + contrat.getNumero()
+                    + " a déjà des échéances dues : rien n'a été généré.");
+        } catch (IllegalStateException e) {
+            erreurs.put("", e.getMessage());
+        }
+
+        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        AgentPaiementsServlet.afficher(req, resp, paiementDAO, erreurs);
+    }
+}

@@ -1,0 +1,203 @@
+package j2e_assurance.dao.paiement;
+
+import j2e_assurance.model.contrat.Contrat;
+import j2e_assurance.model.paiement.ModePaiement;
+import j2e_assurance.model.paiement.Paiement;
+import j2e_assurance.model.paiement.StatutPaiement;
+import j2e_assurance.model.utilisateur.Utilisateur;
+import j2e_assurance.util.paiement.BaseTestP5;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.EntityTransaction;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Tests de {@link PaiementDAO} contre la base PostgreSQL de test.
+ *
+ * Chaque test travaille sur un contrat de test dédié (prime 541,00, début il y a trois mois), créé
+ * avant le test et supprimé après avec ses paiements : le jeu de démo n'est pas touché, sauf par
+ * {@code marquerRetards}, qui fait sur toute la table ce que fait chaque chargement de liste.
+ * Ignoré si la variable {@code P5_TESTS_BASE_URL} n'est pas définie (voir {@link BaseTestP5}).
+ */
+@EnabledIfEnvironmentVariable(named = "P5_TESTS_BASE_URL", matches = ".+")
+class PaiementDAOTest {
+
+    private static final BigDecimal PRIME = new BigDecimal("541.00");
+
+    private static EntityManagerFactory emf;
+    private static PaiementDAO dao;
+    private Contrat contrat;
+
+    @BeforeAll
+    static void ouvrirBase() {
+        emf = BaseTestP5.ouvrir();
+        dao = new PaiementDAO(emf);
+    }
+
+    @AfterAll
+    static void fermerBase() {
+        emf.close();
+    }
+
+    @BeforeEach
+    void creerContratDeTest() {
+        EntityManager em = emf.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            Utilisateur client = em.createQuery(
+                            "SELECT u FROM Utilisateur u WHERE u.role.libelle = 'CLIENT' ORDER BY u.id", Utilisateur.class)
+                    .setMaxResults(1).getSingleResult();
+            Long typeId = ((Number) em.createNativeQuery("SELECT id FROM types_assurance ORDER BY id")
+                    .setMaxResults(1).getSingleResult()).longValue();
+            contrat = new Contrat("TEST-M2-" + System.nanoTime() % 1_000_000_000L,
+                    LocalDate.now().minusMonths(3), LocalDate.now().plusMonths(9), PRIME, client, typeId);
+            contrat.activer();
+            em.persist(contrat);
+            tx.commit();
+        } finally {
+            em.close();
+        }
+    }
+
+    @AfterEach
+    void supprimerContratDeTest() {
+        EntityManager em = emf.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            em.createQuery("DELETE FROM Paiement p WHERE p.contrat.id = :id")
+                    .setParameter("id", contrat.getId()).executeUpdate();
+            em.createQuery("DELETE FROM Contrat c WHERE c.id = :id")
+                    .setParameter("id", contrat.getId()).executeUpdate();
+            tx.commit();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Test
+    void genererCreeDouzeEcheancesDontLaSommeVautLaPrimeSansDoublon() {
+        List<Paiement> crees = dao.genererEcheances(contrat);
+
+        assertEquals(12, crees.size());
+        List<Paiement> echeancier = dao.findByContrat(contrat.getId());
+        assertEquals(12, echeancier.size());
+        BigDecimal somme = echeancier.stream().map(Paiement::getMontant).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertEquals(0, PRIME.compareTo(somme), "la somme des mensualités doit valoir la prime");
+        assertEquals(0, new BigDecimal("45.12").compareTo(echeancier.get(11).getMontant()), "12e mensualité ajustée");
+        for (int k = 0; k < 12; k++) {
+            assertEquals(contrat.getDateDebut().plusMonths(k), echeancier.get(k).getDateEcheance());
+            assertEquals(StatutPaiement.EN_ATTENTE, echeancier.get(k).getStatut());
+        }
+
+        assertTrue(dao.genererEcheances(contrat).isEmpty(), "second appel : rien ne doit être créé");
+        assertEquals(12, dao.findByContrat(contrat.getId()).size());
+    }
+
+    @Test
+    void genererRefuseUnContratResilie() {
+        EntityManager em = emf.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            em.find(Contrat.class, contrat.getId()).resilier();
+            tx.commit();
+        } finally {
+            em.close();
+        }
+
+        assertThrows(IllegalStateException.class, () -> dao.genererEcheances(contrat));
+        assertTrue(dao.findByContrat(contrat.getId()).isEmpty(), "aucune échéance ne doit être créée");
+    }
+
+    @Test
+    void marquerRetardsPasseEnRetardLesEcheancesDepassees() {
+        dao.genererEcheances(contrat);
+        LocalDate aujourdHui = LocalDate.now();
+        long attendus = dao.findByContrat(contrat.getId()).stream()
+                .filter(p -> p.getDateEcheance().isBefore(aujourdHui)).count();
+
+        int modifies = dao.marquerRetards(aujourdHui);
+
+        assertTrue(attendus >= 2, "le contrat de test commence il y a trois mois");
+        assertTrue(modifies >= attendus);
+        for (Paiement p : dao.findByContrat(contrat.getId())) {
+            StatutPaiement attendu = p.getDateEcheance().isBefore(aujourdHui)
+                    ? StatutPaiement.EN_RETARD : StatutPaiement.EN_ATTENTE;
+            assertEquals(attendu, p.getStatut(), "échéance du " + p.getDateEcheance());
+        }
+        assertEquals(0, dao.marquerRetards(aujourdHui), "second passage : plus rien à marquer");
+    }
+
+    @Test
+    void payerUnPaiementDejaPayeEstRefuse() {
+        Paiement premier = dao.genererEcheances(contrat).get(0);
+
+        Paiement paye = dao.payer(premier.getId(), ModePaiement.CB, LocalDate.now());
+        assertEquals(StatutPaiement.PAYE, paye.getStatut());
+        assertEquals(ModePaiement.CB, paye.getMode());
+
+        IllegalStateException refus = assertThrows(IllegalStateException.class,
+                () -> dao.payer(premier.getId(), ModePaiement.VIREMENT, LocalDate.now()));
+        assertEquals("Ce paiement a déjà été enregistré ou annulé.", refus.getMessage());
+        assertEquals(ModePaiement.CB, dao.trouverParId(premier.getId()).getMode(), "le premier règlement reste");
+
+        Map<String, BigDecimal> totaux = PaiementDAO.totaux(dao.findByContrat(contrat.getId()));
+        assertEquals(0, premier.getMontant().compareTo(totaux.get("paye")));
+        assertEquals(0, PRIME.compareTo(totaux.get("total")));
+    }
+
+    @Test
+    void annulerNonPayesAnnuleLesDusEtGardeLesPayes() {
+        Paiement premier = dao.genererEcheances(contrat).get(0);
+        dao.payer(premier.getId(), ModePaiement.PRELEVEMENT, LocalDate.now());
+
+        EntityManager em = emf.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        int annules;
+        try {
+            tx.begin();
+            annules = dao.annulerNonPayes(em, contrat.getId());
+            tx.commit();
+        } finally {
+            em.close();
+        }
+
+        assertEquals(11, annules);
+        for (Paiement p : dao.findByContrat(contrat.getId())) {
+            StatutPaiement attendu = p.getId().equals(premier.getId()) ? StatutPaiement.PAYE : StatutPaiement.ANNULE;
+            assertEquals(attendu, p.getStatut());
+        }
+        assertEquals(12, dao.genererEcheances(contrat).size(),
+                "plus aucune échéance due : une nouvelle génération est permise");
+    }
+
+    @Test
+    void unClientNeVoitQueSesPaiements() {
+        Paiement premier = dao.genererEcheances(contrat).get(0);
+        Long clientId = contrat.getClient().getId();
+
+        assertTrue(dao.appartientAuClient(premier.getId(), clientId));
+        assertTrue(dao.findByClient(clientId, PaiementDAO.FILTRE_TOUT).stream()
+                .allMatch(p -> p.getContrat().getClient().getId().equals(clientId)));
+        Long autreClient = clientId + 1;
+        assertTrue(!dao.appartientAuClient(premier.getId(), autreClient));
+        assertTrue(dao.findByClient(autreClient, PaiementDAO.FILTRE_TOUT).stream()
+                .noneMatch(p -> p.getContrat().getId().equals(contrat.getId())));
+    }
+}
