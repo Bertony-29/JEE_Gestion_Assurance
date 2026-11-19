@@ -1,96 +1,154 @@
 package j2e_assurance.dto.contrat;
 
+import j2e_assurance.util.ValidationUtil;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
-/** Données d'un formulaire contrat et validation indépendante de la servlet. */
+/**
+ * Saisie d'un formulaire de contrat (création, modification, renouvellement). Garde les valeurs
+ * brutes pour le réaffichage et donne, après validation, les valeurs converties.
+ * Clés d'erreur : {@code clientId}, {@code typeId}, {@code dateDebut}, {@code dateFin},
+ * {@code prime}, {@code garantieIds}.
+ */
 public class ContratForm {
-    private final String numero;
-    private final String clientNom;
-    private final String typeAssurance;
+
+    private final String clientId;
+    private final String typeId;
     private final String dateDebut;
     private final String dateFin;
     private final String prime;
-    private final String garanties;
+    private final List<String> garantieIds;
 
-    public ContratForm(String numero, String clientNom, String typeAssurance,
-                       String dateDebut, String dateFin, String prime, String garanties) {
-        this.numero = nettoyer(numero);
-        this.clientNom = nettoyer(clientNom);
-        this.typeAssurance = nettoyer(typeAssurance);
+    private Long clientIdValeur;
+    private Long typeIdValeur;
+    private LocalDate dateDebutValeur;
+    private LocalDate dateFinValeur;
+    private BigDecimal primeValeur;
+    private final Set<Long> garantieIdsValeur = new LinkedHashSet<>();
+
+    /**
+     * @param clientId    identifiant du client (création seulement)
+     * @param typeId      identifiant du type (création seulement)
+     * @param dateDebut   date de début AAAA-MM-JJ
+     * @param dateFin     date de fin AAAA-MM-JJ
+     * @param prime       prime annuelle
+     * @param garantieIds identifiants des garanties cochées (peut être null)
+     */
+    public ContratForm(String clientId, String typeId, String dateDebut, String dateFin,
+                       String prime, String[] garantieIds) {
+        this.clientId = nettoyer(clientId);
+        this.typeId = nettoyer(typeId);
         this.dateDebut = nettoyer(dateDebut);
         this.dateFin = nettoyer(dateFin);
         this.prime = nettoyer(prime);
-        this.garanties = nettoyer(garanties);
+        List<String> ids = new ArrayList<>();
+        if (garantieIds != null) {
+            for (String id : garantieIds) {
+                ids.add(nettoyer(id));
+            }
+        }
+        this.garantieIds = Collections.unmodifiableList(ids);
     }
 
-    public Map<String, String> valider() {
+    /**
+     * Valide une création : client, type, période, prime et garanties.
+     *
+     * @return les erreurs par champ, vide si tout est valide
+     */
+    public Map<String, String> validerCreation() {
         Map<String, String> erreurs = new LinkedHashMap<>();
-        if (!numero.matches("[A-Za-z0-9/_-]{3,50}")) {
-            erreurs.put("numero", "Utilisez 3 à 50 lettres, chiffres, tirets, / ou _.");
-        }
-        if (clientNom.length() < 2 || clientNom.length() > 100) {
-            erreurs.put("clientNom", "Le nom du client doit contenir entre 2 et 100 caractères.");
-        }
-        if (typeAssurance.length() < 2 || typeAssurance.length() > 80) {
-            erreurs.put("typeAssurance", "Le type d'assurance est obligatoire.");
-        }
-
-        LocalDate debut = lireDate(dateDebut, "dateDebut", erreurs);
-        LocalDate fin = lireDate(dateFin, "dateFin", erreurs);
-        if (debut != null && fin != null && !fin.isAfter(debut)) {
-            erreurs.put("dateFin", "La date de fin doit être postérieure à la date de début.");
-        }
-
-        try {
-            BigDecimal valeur = getPrimeValeur();
-            if (valeur.signum() <= 0 || valeur.scale() > 2) {
-                erreurs.put("prime", "La prime doit être positive avec au maximum 2 décimales.");
+        clientIdValeur = ValidationUtil.identifiant(clientId, "clientId", erreurs);
+        typeIdValeur = ValidationUtil.identifiant(typeId, "typeId", erreurs);
+        validerPeriodeEtPrime(erreurs);
+        for (String id : garantieIds) {
+            Long valeur = ValidationUtil.identifiant(id, "garantieIds", erreurs);
+            if (valeur != null) {
+                garantieIdsValeur.add(valeur);
             }
-        } catch (NumberFormatException exception) {
-            erreurs.put("prime", "Saisissez un montant valide, par exemple 750,00.");
         }
         return erreurs;
     }
 
-    public String getNumero() { return numero; }
-    public String getClientNom() { return clientNom; }
-    public String getTypeAssurance() { return typeAssurance; }
-    public String getDateDebut() { return dateDebut; }
-    public String getDateFin() { return dateFin; }
-    public String getPrime() { return prime; }
-    public String getGaranties() { return garanties; }
-    public LocalDate getDateDebutValeur() { return LocalDate.parse(dateDebut); }
-    public LocalDate getDateFinValeur() { return LocalDate.parse(dateFin); }
-    public BigDecimal getPrimeValeur() { return new BigDecimal(prime.replace(',', '.')); }
-
-    public List<String> getGarantiesValeurs() {
-        if (garanties.isBlank()) return List.of();
-        List<String> resultat = new ArrayList<>();
-        for (String garantie : garanties.split(",")) {
-            String valeur = garantie.trim();
-            if (!valeur.isBlank() && resultat.stream().noneMatch(valeur::equalsIgnoreCase)) {
-                resultat.add(valeur);
-            }
-        }
-        return List.copyOf(resultat);
+    /**
+     * Valide une modification ou un renouvellement : période et prime.
+     *
+     * @return les erreurs par champ, vide si tout est valide
+     */
+    public Map<String, String> validerPeriodeEtPrime() {
+        Map<String, String> erreurs = new LinkedHashMap<>();
+        validerPeriodeEtPrime(erreurs);
+        return erreurs;
     }
 
-    private static LocalDate lireDate(String valeur, String champ, Map<String, String> erreurs) {
-        try {
-            return LocalDate.parse(valeur);
-        } catch (DateTimeParseException exception) {
-            erreurs.put(champ, "Saisissez une date valide.");
-            return null;
+    private void validerPeriodeEtPrime(Map<String, String> erreurs) {
+        dateDebutValeur = ValidationUtil.date(dateDebut, "dateDebut", erreurs);
+        dateFinValeur = ValidationUtil.date(dateFin, "dateFin", erreurs);
+        if (dateDebutValeur != null && dateFinValeur != null && !dateFinValeur.isAfter(dateDebutValeur)) {
+            erreurs.put("dateFin", "La date de fin doit être postérieure à la date de début.");
+            dateFinValeur = null;
         }
+        primeValeur = ValidationUtil.decimalPositif(prime, "prime", erreurs);
+        if (primeValeur != null && primeValeur.compareTo(new BigDecimal("9999999999.99")) > 0) {
+            erreurs.put("prime", "La prime est trop élevée.");
+            primeValeur = null;
+        }
+    }
+
+    /**
+     * Vrai si la garantie d'identifiant donné est cochée (réaffichage du formulaire).
+     *
+     * @param id identifiant de garantie
+     * @return vrai si cochée
+     */
+    public boolean estCochee(Long id) {
+        return id != null && garantieIds.contains(String.valueOf(id));
     }
 
     private static String nettoyer(String valeur) {
         return valeur == null ? "" : valeur.trim();
     }
+
+    /** @return saisie brute du client */
+    public String getClientId() { return clientId; }
+
+    /** @return saisie brute du type */
+    public String getTypeId() { return typeId; }
+
+    /** @return saisie brute de la date de début */
+    public String getDateDebut() { return dateDebut; }
+
+    /** @return saisie brute de la date de fin */
+    public String getDateFin() { return dateFin; }
+
+    /** @return saisie brute de la prime */
+    public String getPrime() { return prime; }
+
+    /** @return identifiants bruts des garanties cochées */
+    public List<String> getGarantieIds() { return garantieIds; }
+
+    /** @return client converti (après validation) */
+    public Long getClientIdValeur() { return clientIdValeur; }
+
+    /** @return type converti (après validation) */
+    public Long getTypeIdValeur() { return typeIdValeur; }
+
+    /** @return date de début convertie (après validation) */
+    public LocalDate getDateDebutValeur() { return dateDebutValeur; }
+
+    /** @return date de fin convertie (après validation) */
+    public LocalDate getDateFinValeur() { return dateFinValeur; }
+
+    /** @return prime convertie (après validation) */
+    public BigDecimal getPrimeValeur() { return primeValeur; }
+
+    /** @return garanties converties, sans doublon (après validation) */
+    public Set<Long> getGarantieIdsValeur() { return garantieIdsValeur; }
 }
