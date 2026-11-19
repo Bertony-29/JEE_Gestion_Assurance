@@ -39,6 +39,13 @@ public class TypeAssurance {
     @Column(name = "prix_base", nullable = false, precision = 10, scale = 2)
     private BigDecimal prixBase;
 
+    /**
+     * Code stable du type (ex : AUTO). Il choisit le calcul de prime indicative
+     * (voir RegistreCalculsPrime) ; facultatif : sans code, le calcul par défaut s'applique.
+     */
+    @Column(name = "code", unique = true, length = 30)
+    private String code;
+
     /** Un type désactivé n'est plus proposé, mais les anciens contrats restent valides. */
     @Column(name = "actif", nullable = false)
     private boolean actif = true;
@@ -102,6 +109,16 @@ public class TypeAssurance {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    /** @return le code stable du type, ou null */
+    public String getCode() {
+        return code;
+    }
+
+    /** @param code code stable du type, ou null */
+    public void setCode(String code) {
+        this.code = code;
     }
 
     public BigDecimal getPrixBase() {
