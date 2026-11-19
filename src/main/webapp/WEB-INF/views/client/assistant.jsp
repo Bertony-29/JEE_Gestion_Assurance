@@ -16,6 +16,7 @@
             <c:if test="${not empty historique}">
                 <form method="post" action="${pageContext.request.contextPath}/espace-client/assistant">
                     <input type="hidden" name="action" value="effacer">
+                    <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
                     <button class="secondary-button" type="submit">Nouvelle conversation</button>
                 </form>
             </c:if>
@@ -31,6 +32,7 @@
                     <p>Choisissez une suggestion ou écrivez votre propre question.</p>
                     <div class="question-suggestions">
                         <form method="post" action="${pageContext.request.contextPath}/espace-client/assistant">
+                            <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
                             <button name="question" value="Quelles garanties possède mon contrat automobile ?">Mes garanties</button>
                             <button name="question" value="Comment déclarer un sinistre ?">Déclarer un sinistre</button>
                             <button name="question" value="Quelle est ma prochaine échéance de paiement ?">Prochaine échéance</button>
@@ -50,9 +52,13 @@
         <c:if test="${not empty erreurAssistant}">
             <p class="form-error" role="alert"><c:out value="${erreurAssistant}" /></p>
         </c:if>
+        <c:if test="${not empty avertissementAssistant}">
+            <p class="form-warning" role="status"><c:out value="${avertissementAssistant}" /></p>
+        </c:if>
 
         <form id="assistant-question-form" class="chat-form" method="post"
               action="${pageContext.request.contextPath}/espace-client/assistant">
+            <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
             <label for="question" class="visually-hidden">Votre question</label>
             <textarea id="question" name="question" rows="2" maxlength="500"
                       placeholder="Écrivez votre question..." required></textarea>

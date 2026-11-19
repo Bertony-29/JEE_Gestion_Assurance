@@ -24,7 +24,11 @@ enregistrée dans le dépôt Git.
 - Le niveau gratuit de `openai/gpt-oss-20b` est actuellement limité à 30 requêtes
   par minute, 1 000 par jour, 8 000 jetons par minute et 200 000 jetons par jour.
 - Aucune donnée personnelle de contrat n'est encore envoyée à l'IA.
+- Seule la question saisie par l'utilisateur est envoyée à Groq. L'historique
+  de la conversation et les données Supabase restent côté serveur.
 - Tant que les DAO des autres modules ne sont pas disponibles, l'assistant répond
   aux questions générales et signale qu'il ne connaît pas les données du compte.
-- Si l'appel distant échoue, l'utilisateur reçoit un message neutre et le détail
-  technique est écrit dans les journaux Tomcat.
+- Si l'appel distant échoue, une réponse locale de secours est affichée et le
+  détail technique est écrit dans les journaux Tomcat.
+- Les formulaires sont protégés par un jeton CSRF et une session ne peut pas
+  envoyer plus de 12 questions par minute.
