@@ -27,6 +27,15 @@ public final class ValidationUtil {
     /** Message d'un champ obligatoire laissé vide. */
     public static final String MESSAGE_OBLIGATOIRE = "Ce champ est obligatoire.";
 
+    /** Plus grand montant accepté : celui des colonnes {@code NUMERIC(12,2)}. */
+    public static final BigDecimal DECIMAL_MAX = new BigDecimal("9999999999.99");
+
+    /** Plus petite année acceptée dans une date. */
+    public static final int ANNEE_MIN = 1900;
+
+    /** Plus grande année acceptée dans une date. */
+    public static final int ANNEE_MAX = 2200;
+
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private static final int LONGUEUR_MAX_EMAIL = 255;
@@ -97,28 +106,38 @@ public final class ValidationUtil {
     }
 
     /**
-     * Décimal obligatoire strictement positif, au plus 2 décimales (montant). La virgule est
-     * acceptée comme séparateur décimal (« 45,08 » vaut « 45.08 »).
+     * Décimal obligatoire strictement positif, au plus 2 décimales et au plus {@link #DECIMAL_MAX}
+     * (montant). La virgule est acceptée comme séparateur décimal (« 45,08 » vaut « 45.08 ») ;
+     * la notation exponentielle ({@code 1E+20}) est refusée.
      *
      * @param valeur  saisie brute
      * @param champ   nom du champ (clé de l'erreur)
      * @param erreurs erreurs du formulaire
-     * @return le nombre, ou {@code null} si la saisie est vide, invalide, nulle, négative
-     *         ou a plus de 2 décimales
+     * @return le nombre, ou {@code null} si la saisie est vide, invalide, nulle, négative,
+     *         trop grande ou a plus de 2 décimales
      */
     public static BigDecimal decimalPositif(String valeur, String champ, Map<String, String> erreurs) {
         if (estVide(valeur)) {
             erreurs.put(champ, MESSAGE_OBLIGATOIRE);
             return null;
         }
+        String texte = valeur.trim().replace(',', '.');
+        if (texte.indexOf('e') >= 0 || texte.indexOf('E') >= 0) {
+            erreurs.put(champ, "La valeur doit être un nombre écrit en chiffres (exemple : 45,08).");
+            return null;
+        }
         try {
-            BigDecimal nombre = new BigDecimal(valeur.trim().replace(',', '.'));
+            BigDecimal nombre = new BigDecimal(texte);
             if (nombre.signum() <= 0) {
                 erreurs.put(champ, "La valeur doit être strictement positive.");
                 return null;
             }
             if (nombre.stripTrailingZeros().scale() > 2) {
                 erreurs.put(champ, "La valeur accepte au plus 2 décimales.");
+                return null;
+            }
+            if (nombre.compareTo(DECIMAL_MAX) > 0) {
+                erreurs.put(champ, "La valeur ne peut pas dépasser 9 999 999 999,99.");
                 return null;
             }
             return nombre;
@@ -130,12 +149,13 @@ public final class ValidationUtil {
 
     /**
      * Date obligatoire au format ISO {@code AAAA-MM-JJ} (format envoyé par un champ HTML de type date).
-     * Ne contrôle pas si la date est passée ou future : c'est une règle métier de la servlet.
+     * L'année doit être comprise entre {@link #ANNEE_MIN} et {@link #ANNEE_MAX}. Ne contrôle pas si
+     * la date est passée ou future : c'est une règle métier de la servlet.
      *
      * @param valeur  saisie brute
      * @param champ   nom du champ (clé de l'erreur)
      * @param erreurs erreurs du formulaire
-     * @return la date, ou {@code null} si la saisie est vide ou mal formée
+     * @return la date, ou {@code null} si la saisie est vide, mal formée ou hors bornes
      */
     public static LocalDate date(String valeur, String champ, Map<String, String> erreurs) {
         if (estVide(valeur)) {
@@ -143,7 +163,12 @@ public final class ValidationUtil {
             return null;
         }
         try {
-            return LocalDate.parse(valeur.trim());
+            LocalDate date = LocalDate.parse(valeur.trim());
+            if (date.getYear() < ANNEE_MIN || date.getYear() > ANNEE_MAX) {
+                erreurs.put(champ, "L'année doit être comprise entre " + ANNEE_MIN + " et " + ANNEE_MAX + ".");
+                return null;
+            }
+            return date;
         } catch (DateTimeParseException e) {
             erreurs.put(champ, "La date doit être au format AAAA-MM-JJ.");
             return null;

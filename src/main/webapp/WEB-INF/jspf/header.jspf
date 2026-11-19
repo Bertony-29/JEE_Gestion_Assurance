@@ -5,15 +5,15 @@
      de session (SessionUtil.flash). Attributs de requête : pageTitle, activePage. --%>
 <c:set var="roleCourant" value="${not empty sessionScope.role ? sessionScope.role : roleUtilisateur}" />
 <c:set var="nomAffiche" value="${not empty sessionScope.prenom ? sessionScope.prenom : prenomClient}" />
-<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<c:set var="ctx"><c:out value="${pageContext.request.contextPath}"/></c:set>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${empty pageTitle ? 'Gestion Assurance' : pageTitle}</title>
-    <link rel="icon" href="${pageContext.request.contextPath}/assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
+    <title><c:out value="${empty pageTitle ? 'Gestion Assurance' : pageTitle}"/></title>
+    <link rel="icon" href="${ctx}/assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="${ctx}/assets/css/app.css">
 </head>
 <body>
 <header class="site-header">

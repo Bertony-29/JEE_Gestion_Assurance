@@ -5,6 +5,7 @@ import j2e_assurance.persistence.BaseIndisponibleException;
 import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -81,6 +82,36 @@ class FiltreAccesTest {
         assertSame(cause, FiltreAcces.trouverBaseIndisponible(
                 new RuntimeException(new IllegalStateException(cause))));
         assertNull(FiltreAcces.trouverBaseIndisponible(new IllegalStateException("autre")));
+    }
+
+    @Test
+    void leCheminEstCeluiQueTomcatAResolu() {
+        assertEquals("/admin/utilisateurs", FiltreAcces.cheminResolu("/admin", "/utilisateurs"));
+        assertEquals("/admin", FiltreAcces.cheminResolu("/admin", null));
+        assertEquals("/", FiltreAcces.cheminResolu("", "/"));
+        assertEquals("/", FiltreAcces.cheminResolu("", null));
+        assertEquals(Decision.INTERDIT, FiltreAcces.decider("GET",
+                FiltreAcces.cheminResolu("/admin", null), "CLIENT", true));
+    }
+
+    @Test
+    void lesAdressesAvecPointVirguleOuRemonteeSontRefusees() {
+        assertTrue(FiltreAcces.adresseSuspecte("/admin;x"));
+        assertTrue(FiltreAcces.adresseSuspecte("/assets/..;/admin"));
+        assertTrue(FiltreAcces.adresseSuspecte("/assets/../admin"));
+        assertTrue(FiltreAcces.adresseSuspecte("/assets/%2e%2e/admin"));
+        assertTrue(FiltreAcces.adresseSuspecte("/assets/%2E%2e/admin"));
+        assertFalse(FiltreAcces.adresseSuspecte("/admin/utilisateurs"));
+        assertFalse(FiltreAcces.adresseSuspecte("/assets/css/app.css"));
+        assertFalse(FiltreAcces.adresseSuspecte("/espace-client/sinistres/piece"));
+    }
+
+    @Test
+    void leRoleEstReluEnBaseACHaqueRequete() {
+        assertEquals("AGENT", FiltreAcces.roleAJour(Optional.of("AGENT")));
+        assertEquals("CLIENT", FiltreAcces.roleAJour(Optional.of("CLIENT")));
+        assertNull(FiltreAcces.roleAJour(Optional.empty()), "compte désactivé ou introuvable");
+        assertNull(FiltreAcces.roleAJour(Optional.of("STAGIAIRE")), "rôle hors CLIENT, AGENT, ADMIN");
     }
 
     private static void verifier(String chemin, String... autorises) {
