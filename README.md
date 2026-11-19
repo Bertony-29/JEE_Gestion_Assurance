@@ -14,6 +14,13 @@ mvn package
 
 Le WAR généré se trouve dans `target/j2e_assurance.war`.
 
+## Base de données Supabase
+
+La connexion PostgreSQL utilise le Session pooler Supabase et une variable
+d'environnement locale. Suivre
+[`docs/connexion-supabase.md`](docs/connexion-supabase.md). Le mot de passe ne
+doit jamais être ajouté au dépôt.
+
 ## Assistant client
 
 L'assistant fonctionne sans configuration en mode démonstration. Pour activer
