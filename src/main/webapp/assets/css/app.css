@@ -999,6 +999,8 @@
     .page-erreur p:not(.page-erreur-code) { max-width: 46ch; color: var(--texte-doux); font-size: var(--t-moyen); }
     .page-erreur .bouton { margin-top: var(--e-3); }
 
+    /* ---- Tableaux de bord et listes (accueils, contrats) : compléments propres à ces pages ---- */
+
     /* ---- Connexion et inscription : une carte blanche dans un puits, au centre de l'écran. */
     .acces { display: grid; place-items: center; min-height: calc(100dvh - 220px); padding-block: var(--e-6); }
     .acces-puits {
@@ -1030,6 +1032,8 @@
     .acces-pied a:hover { text-decoration: underline; }
     /* Identifiants refusés : la carte fait « non » de la tête. */
     .acces-carte:has(.alerte-erreur) { animation: secouer var(--d-4) var(--sortie); }
+
+    /* ---- Statistiques (graphiques) : compléments propres à cette page ---- */
 }
 
 /* ------------------------------------------------------------- structure */
