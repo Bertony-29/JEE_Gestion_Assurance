@@ -29,6 +29,12 @@
   <listener>
     <listener-class>j2e_assurance.filter.FiltreCsrf</listener-class>
   </listener>
+  <!-- Session suivie par le cookie seulement : Tomcat n'ajoute jamais ;jsessionid=... aux adresses
+       (FiltreAcces refuse toute adresse qui contient un point-virgule, et un identifiant de session
+       n'a rien à faire dans une adresse, l'historique ou les journaux). -->
+  <session-config>
+    <tracking-mode>COOKIE</tracking-mode>
+  </session-config>
   <error-page>
     <error-code>403</error-code>
     <location>/WEB-INF/views/erreur/403.jsp</location>
