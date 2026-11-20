@@ -74,6 +74,9 @@ public class ContratForm {
                 garantieIdsValeur.add(valeur);
             }
         }
+        if (garantieIdsValeur.isEmpty()) {
+            erreurs.putIfAbsent("garantieIds", "Choisissez au moins une garantie.");
+        }
         return erreurs;
     }
 

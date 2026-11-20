@@ -40,7 +40,6 @@ INSERT INTO garanties (nom, description) VALUES
     ('Assistance 24h/24',     'Dépannage, remorquage, rapatriement'),
     ('Hospitalisation',       'Prise en charge des frais d''hospitalisation'),
     ('Soins courants',        'Consultations, pharmacie, analyses'),
-    ('Décès',                 'Versement d''un capital aux bénéficiaires'),
     ('Accident',              'Dommages corporels ou matériels liés à un accident')
 ON CONFLICT (nom) DO NOTHING;
 
@@ -48,7 +47,6 @@ INSERT INTO types_assurance (nom, description, prix_base) VALUES
     ('Auto',       'Assurance des véhicules terrestres à moteur', 450.00),
     ('Habitation', 'Assurance du logement et de son contenu',     220.00),
     ('Santé',      'Complémentaire santé',                         600.00),
-    ('Vie',        'Épargne et prévoyance décès',                  300.00),
     ('Voyage',          'Assistance et annulation pour vos déplacements',           120.00),
     ('Professionnelle', 'Assurance des locaux et de l''activité d''une entreprise', 900.00)
 ON CONFLICT (nom) DO NOTHING;
@@ -82,7 +80,6 @@ JOIN garanties g ON (t.nom, g.nom) IN (
     ('Habitation', 'Bris de glace'),
     ('Santé',      'Hospitalisation'),
     ('Santé',      'Soins courants'),
-    ('Vie',        'Décès'),
     ('Auto',       'Accident'),
     ('Santé',      'Accident'),
     ('Voyage',     'Assistance 24h/24'),

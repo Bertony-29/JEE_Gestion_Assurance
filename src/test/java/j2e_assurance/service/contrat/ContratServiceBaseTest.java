@@ -205,10 +205,22 @@ class ContratServiceBaseTest extends BaseDeTest {
     }
 
     @Test
-    void creerSansGarantieEstPossible() {
-        Contrat contrat = service.creer(clientId, typeId, debut, fin, PRIME, List.of());
-        contratsCrees.add(contrat.getId());
-        assertTrue(garantiesEnBase(contrat.getId()).isEmpty());
+    void creerSansGarantieEstRefuseEtRienNEstEcrit() {
+        long avant = enBase(ContratServiceBaseTest::compterContrats);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> service.creer(clientId, typeId, debut, fin, PRIME, List.of()));
+        assertEquals("Choisissez au moins une garantie.", e.getMessage());
+        assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
+    }
+
+    @Test
+    void creerAvecUnTypeSansGarantieEstRefuse() {
+        Long sansGarantie = creerType(true);
+        long avant = enBase(ContratServiceBaseTest::compterContrats);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> service.creer(clientId, sansGarantie, debut, fin, PRIME, List.of(garantie1)));
+        assertTrue(e.getMessage().contains("ne propose aucune garantie"), e.getMessage());
+        assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
     }
 
     @Test
@@ -236,7 +248,7 @@ class ContratServiceBaseTest extends BaseDeTest {
     void creerAvecUnClientInexistantEstRefuse() {
         long avant = enBase(ContratServiceBaseTest::compterContrats);
         assertThrows(IllegalArgumentException.class,
-                () -> service.creer(ID_INCONNU, typeId, debut, fin, PRIME, List.of()));
+                () -> service.creer(ID_INCONNU, typeId, debut, fin, PRIME, List.of(garantie1)));
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
     }
 
@@ -244,14 +256,14 @@ class ContratServiceBaseTest extends BaseDeTest {
     void creerAvecUnCompteAgentEstRefuse() {
         long avant = enBase(ContratServiceBaseTest::compterContrats);
         assertThrows(IllegalArgumentException.class,
-                () -> service.creer(agentId, typeId, debut, fin, PRIME, List.of()));
+                () -> service.creer(agentId, typeId, debut, fin, PRIME, List.of(garantie1)));
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
     }
 
     @Test
     void creerAvecUnTypeInconnuEstRefuse() {
         assertThrows(IllegalArgumentException.class,
-                () -> service.creer(clientId, ID_INCONNU, debut, fin, PRIME, List.of()));
+                () -> service.creer(clientId, ID_INCONNU, debut, fin, PRIME, List.of(garantie1)));
     }
 
     @Test
@@ -259,7 +271,7 @@ class ContratServiceBaseTest extends BaseDeTest {
         Long inactif = creerTypeInactif();
         long avant = enBase(ContratServiceBaseTest::compterContrats);
         assertThrows(IllegalArgumentException.class,
-                () -> service.creer(clientId, inactif, debut, fin, PRIME, List.of()));
+                () -> service.creer(clientId, inactif, debut, fin, PRIME, List.of(garantie1)));
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
     }
 
@@ -267,16 +279,21 @@ class ContratServiceBaseTest extends BaseDeTest {
     void creerAvecUnePeriodeOuUnePrimeInvalideEstRefuseEtRienNEstEcrit() {
         long avant = enBase(ContratServiceBaseTest::compterContrats);
         assertThrows(IllegalArgumentException.class,
-                () -> service.creer(clientId, typeId, fin, debut, PRIME, List.of()));
+                () -> service.creer(clientId, typeId, fin, debut, PRIME, List.of(garantie1)));
         assertThrows(IllegalArgumentException.class,
-                () -> service.creer(clientId, typeId, debut, fin, BigDecimal.ZERO, List.of()));
+                () -> service.creer(clientId, typeId, debut, fin, BigDecimal.ZERO, List.of(garantie1)));
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
     }
 
     private Long creerTypeInactif() {
-        TypeAssurance type = new TypeAssurance("Test inactif " + System.nanoTime() % 1_000_000_000L,
-                "Type de test", new BigDecimal("100.00"));
-        type.setActif(false);
+        return creerType(false);
+    }
+
+    /** Crée un type de test sans aucune garantie, supprimé après le test. */
+    private Long creerType(boolean actif) {
+        TypeAssurance type = new TypeAssurance("Test " + (actif ? "actif " : "inactif ")
+                + System.nanoTime() % 1_000_000_000L, "Type de test", new BigDecimal("100.00"));
+        type.setActif(actif);
         EntityManager base = nouvelEntityManager();
         try {
             base.getTransaction().begin();
@@ -304,6 +321,24 @@ class ContratServiceBaseTest extends BaseDeTest {
                         "SELECT SUM(p.montant) FROM Paiement p WHERE p.contrat.id = :id", BigDecimal.class)
                 .setParameter("id", contrat.getId()).getSingleResult());
         assertEquals(0, PRIME.compareTo(somme));
+    }
+
+    @Test
+    void activerUnContratDeTroisMoisCreeTroisEcheancesDontLaSommeVautLeQuartDeLaPrime() {
+        Contrat contrat = service.creer(clientId, typeId, debut, debut.plusMonths(3), PRIME, List.of(garantie1));
+        contratsCrees.add(contrat.getId());
+        service.activer(contrat.getId(), contrat.getVersion());
+        List<Object[]> echeances = enBase(base -> base.createQuery(
+                        "SELECT p.dateEcheance, p.montant FROM Paiement p WHERE p.contrat.id = :id"
+                                + " ORDER BY p.dateEcheance", Object[].class)
+                .setParameter("id", contrat.getId()).getResultList());
+        assertEquals(3, echeances.size());
+        BigDecimal somme = BigDecimal.ZERO;
+        for (int k = 0; k < 3; k++) {
+            assertEquals(debut.plusMonths(k), echeances.get(k)[0]);
+            somme = somme.add((BigDecimal) echeances.get(k)[1]);
+        }
+        assertEquals(0, new BigDecimal("120.00").compareTo(somme), "480 / 4 = 120");
     }
 
     @Test
@@ -554,6 +589,15 @@ class ContratServiceBaseTest extends BaseDeTest {
         assertEquals(Set.of(garantie1, garantie2), garantiesEnBase(contrat.getId()));
         service.retirerGarantie(contrat.getId(), avecDeux.getVersion(), garantie1);
         assertEquals(Set.of(garantie2), garantiesEnBase(contrat.getId()));
+    }
+
+    @Test
+    void retirerLaDerniereGarantieEstRefuseEtLaGarantieReste() {
+        Contrat contrat = creer(garantie1);
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> service.retirerGarantie(contrat.getId(), contrat.getVersion(), garantie1));
+        assertTrue(e.getMessage().contains("dernière garantie"), e.getMessage());
+        assertEquals(Set.of(garantie1), garantiesEnBase(contrat.getId()));
     }
 
     @Test

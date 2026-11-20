@@ -4,9 +4,11 @@
 --
 -- Hibernate crée la table paiements au démarrage (hbm2ddl.auto=update).
 -- Ce script, rejouable, ajoute ce qu'Hibernate ne pose pas : les règles
--- CHECK, les index et le jeu de démo. Si la table n'existe pas encore
+-- CHECK et les index. Si la table n'existe pas encore
 -- (script lancé avant le premier démarrage), il la crée.
 -- contrats.prime est une prime ANNUELLE.
+-- Les échéances sont créées par l'application à l'activation d'un
+-- contrat ; les données de démonstration sont chargées à part.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -55,48 +57,7 @@ COMMENT ON COLUMN paiements.date_paiement IS 'Date du règlement effectif, rense
 COMMENT ON COLUMN paiements.statut        IS 'EN_ATTENTE, PAYE, EN_RETARD ou ANNULE';
 
 -- ---------------------------------------------------------------------
--- 2. Jeu de démo
---    12 échéances mensuelles (prime / 12) par contrat ACTIF, SUSPENDU ou
---    EXPIRE, à partir de date_debut. Le statut dépend de la date :
---      - échue depuis plus de 15 jours : PAYE (sauf une sur sept, EN_RETARD)
---      - échue depuis moins de 15 jours : EN_RETARD
---      - à venir : EN_ATTENTE
---    Rejouable : ne touche pas un contrat qui a déjà des paiements.
--- ---------------------------------------------------------------------
-WITH echeances AS (
-    SELECT
-        c.id                                          AS contrat_id,
-        -- la dernière mensualité absorbe l'écart d'arrondi (comme Paiement.calculerMensualites)
-        CASE WHEN s.n = 11 THEN c.prime - 11 * ROUND(c.prime / 12.0, 2)
-             ELSE ROUND(c.prime / 12.0, 2) END        AS montant,
-        (c.date_debut + make_interval(months => s.n))::date AS date_echeance,
-        s.n
-    FROM contrats c
-    CROSS JOIN generate_series(0, 11) AS s(n)
-    WHERE c.statut IN ('ACTIF', 'SUSPENDU', 'EXPIRE')
-      AND NOT EXISTS (SELECT 1 FROM paiements p WHERE p.contrat_id = c.id)
-)
-INSERT INTO paiements (montant, date_echeance, date_paiement, mode, statut, contrat_id)
-SELECT
-    e.montant,
-    e.date_echeance,
-    CASE WHEN e.date_echeance <= CURRENT_DATE - 15 AND e.n % 7 <> 3
-         THEN e.date_echeance + (e.n % 5)
-         ELSE NULL END                                               AS date_paiement,
-    CASE WHEN e.date_echeance <= CURRENT_DATE - 15 AND e.n % 7 <> 3
-         THEN (ARRAY['CB', 'VIREMENT', 'PRELEVEMENT'])[1 + e.n % 3]
-         ELSE NULL END                                               AS mode,
-    CASE
-        WHEN e.date_echeance <= CURRENT_DATE - 15 AND e.n % 7 <> 3 THEN 'PAYE'
-        WHEN e.date_echeance <  CURRENT_DATE                        THEN 'EN_RETARD'
-        ELSE 'EN_ATTENTE'
-    END                                                              AS statut,
-    e.contrat_id
-FROM echeances e
-ORDER BY e.contrat_id, e.n;
-
--- ---------------------------------------------------------------------
--- 3. Contrôle après exécution
+-- 2. Contrôle après exécution
 -- ---------------------------------------------------------------------
 -- SELECT statut, COUNT(*) AS nb, SUM(montant) AS total
 -- FROM paiements GROUP BY statut ORDER BY statut;

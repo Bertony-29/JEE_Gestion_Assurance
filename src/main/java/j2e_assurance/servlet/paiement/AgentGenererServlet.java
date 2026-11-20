@@ -20,7 +20,7 @@ import java.util.Map;
  * Génération de l'échéancier d'un contrat par un agent : {@code POST /paiements/generer}
  * avec {@code contratId}.
  *
- * Réservée aux rôles AGENT et ADMIN. Crée les 12 mensualités du contrat, puis redirige vers son
+ * Réservée aux rôles AGENT et ADMIN. Crée les mensualités du contrat (une par mois couvert), puis redirige vers son
  * échéancier avec un message de réussite (POST-redirect-GET). Contrat inconnu : 404.
  * Deux refus, affichés comme une erreur (liste réaffichée, statut 400) : le contrat a déjà un
  * échéancier, payé ou dû (garde anti-doublon du DAO), ou il n'est pas ACTIF (garde de statut du DAO).

@@ -183,9 +183,9 @@ prime propre à chaque type (pattern Strategy, voir `docs/architecture.md`).
 **P3 (Ryan)** : les contrats sont enregistrés en base. `service/contrat/demo/ContratDemoService` (service en
 mémoire) et `dto/contrat/ContratVue` sont supprimés, remplacés par `service/contrat/ContratService` et
 `dao/contrat/ContratDAO`. Nouvelle table `contrat_garanties` (garanties souscrites) et colonne `version` (deux
-modifications simultanées ne s'écrasent pas). L'activation crée les 12 échéances de paiement et la résiliation
-annule les impayés, dans une seule transaction. Le jeton de formulaire propre aux contrats est remplacé par le jeton
-commun (section 7).
+modifications simultanées ne s'écrasent pas). L'activation crée les échéances de paiement (une par mois couvert, 12
+pour un contrat d'un an) et la résiliation annule les impayés, dans une seule transaction. Le jeton de formulaire
+propre aux contrats est remplacé par le jeton commun (section 7).
 
 **P4 (billly117)** : servlets et pages ajoutées (déclaration avec pièces, suivi client, traitement par l'agent
 jusqu'à l'indemnisation). Les pièces sont contrôlées (type, taille, contenu) et rangées dans le dossier

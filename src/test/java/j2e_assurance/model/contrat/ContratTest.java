@@ -192,9 +192,19 @@ class ContratTest {
     void retirerGarantiePresenteReussitEtAbsenteEstRefusee() {
         Contrat contrat = nouveau();
         contrat.ajouterGarantie(vol);
+        contrat.ajouterGarantie(incendie);
         contrat.retirerGarantie(vol);
-        assertTrue(contrat.getGaranties().isEmpty());
+        assertEquals(java.util.Set.of(incendie), contrat.getGaranties());
         assertThrows(IllegalStateException.class, () -> contrat.retirerGarantie(vol));
+    }
+
+    @Test
+    void retirerLaDerniereGarantieEstRefuse() {
+        Contrat contrat = nouveau();
+        contrat.ajouterGarantie(vol);
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> contrat.retirerGarantie(vol));
+        assertTrue(e.getMessage().contains("dernière garantie"), e.getMessage());
+        assertEquals(java.util.Set.of(vol), contrat.getGaranties());
     }
 
     @Test
@@ -271,7 +281,9 @@ class ContratTest {
 
     @Test
     void resilierUnRenouvellementEnAttenteLeDetacheDeLAncienContrat() {
-        Contrat suite = actif().renouveler("CTR-S", NOUVEAU_DEBUT, NOUVELLE_FIN, NOUVELLE_PRIME);
+        Contrat precedent = actif();
+        precedent.ajouterGarantie(vol);
+        Contrat suite = precedent.renouveler("CTR-S", NOUVEAU_DEBUT, NOUVELLE_FIN, NOUVELLE_PRIME);
         suite.resilier();
         assertEquals(StatutContrat.RESILIE, suite.getStatut());
         assertNull(suite.getContratPrecedent());
@@ -280,6 +292,7 @@ class ContratTest {
     @Test
     void resilierUnRenouvellementActiveGardeLeLien() {
         Contrat precedent = actif();
+        precedent.ajouterGarantie(vol);
         Contrat suite = precedent.renouveler("CTR-S", NOUVEAU_DEBUT, NOUVELLE_FIN, NOUVELLE_PRIME);
         suite.activer();
         suite.resilier();
@@ -351,6 +364,17 @@ class ContratTest {
     }
 
     @Test
+    void renouvelerEstRefuseSiAucuneGarantieNEstEncoreProposee() {
+        Contrat contrat = actif();
+        contrat.ajouterGarantie(vol);
+        type.retirerGarantie(vol);
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> contrat.renouveler("CTR-SUITE", NOUVEAU_DEBUT, NOUVELLE_FIN, NOUVELLE_PRIME));
+        assertTrue(e.getMessage().contains("créez un nouveau contrat"), e.getMessage());
+        assertNull(contrat.getContratPrecedent());
+    }
+
+    @Test
     void renouvelerNeDonnePasLeMemeEnsembleDeGaranties() {
         Contrat contrat = actif();
         contrat.ajouterGarantie(vol);
@@ -363,6 +387,7 @@ class ContratTest {
     @Test
     void renouvelerDepuisExpireReussit() {
         Contrat contrat = actif();
+        contrat.ajouterGarantie(vol);
         contrat.expirer(FIN.plusDays(1));
         Contrat suite = contrat.renouveler("CTR-SUITE", NOUVEAU_DEBUT, NOUVELLE_FIN, NOUVELLE_PRIME);
         assertSame(contrat, suite.getContratPrecedent());

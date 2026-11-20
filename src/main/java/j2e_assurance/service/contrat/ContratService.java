@@ -135,8 +135,10 @@ public class ContratService {
      * @param debut       date de début
      * @param fin         date de fin
      * @param prime       prime annuelle
-     * @param garantieIds garanties choisies parmi celles du type (peut être vide)
+     * @param garantieIds garanties choisies parmi celles du type, au moins une
      * @return le contrat créé
+     * @throws IllegalArgumentException si le client ou le type est invalide, si le type ne propose
+     *                                  aucune garantie ou si aucune garantie n'est choisie
      */
     public Contrat creer(Long clientId, Long typeId, LocalDate debut, LocalDate fin,
                          BigDecimal prime, Collection<Long> garantieIds) {
@@ -146,6 +148,13 @@ public class ContratService {
             TypeAssurance type = em.find(TypeAssurance.class, typeId);
             if (type == null || !type.isActif()) {
                 throw new IllegalArgumentException("Le type d'assurance choisi n'existe pas ou n'est plus proposé.");
+            }
+            if (type.getGaranties().isEmpty()) {
+                throw new IllegalArgumentException("Le type « " + type.getNom() + " » ne propose aucune garantie :"
+                        + " ajoutez-lui une garantie avant de créer un contrat.");
+            }
+            if (garantieIds == null || garantieIds.isEmpty()) {
+                throw new IllegalArgumentException("Choisissez au moins une garantie.");
             }
             Contrat contrat = new Contrat(genererNumero(), debut, fin, prime, client, type);
             for (Long garantieId : garantieIds) {
@@ -167,7 +176,8 @@ public class ContratService {
     }
 
     /**
-     * Active un contrat EN_ATTENTE et génère ses 12 échéances dans la même transaction.
+     * Active un contrat EN_ATTENTE et génère ses échéances (une par mois couvert, 12 pour un an)
+     * dans la même transaction.
      *
      * @return le contrat activé
      */

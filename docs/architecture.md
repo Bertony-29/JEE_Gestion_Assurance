@@ -58,7 +58,7 @@ sequenceDiagram
    `ValidationUtil`. L'identifiant de l'utilisateur vient toujours de la session, jamais d'un paramètre.
 3. **Service.** Il applique les règles métier (par exemple « une garantie n'entre dans un contrat que si son type la
    propose ») et ouvre une transaction quand plusieurs tables changent ensemble (activation d'un contrat et création
-   de ses 12 échéances, résiliation et annulation des impayés).
+   de ses échéances, une par mois couvert, résiliation et annulation des impayés).
 4. **DAO.** Il lance la requête avec un `EntityManager` obtenu par `JPAUtil` (un par requête HTTP, refermé
    ensuite ; c'est le service qui l'ouvre quand une même transaction couvre plusieurs DAO).
 5. **Vue.** Après un POST réussi, la servlet redirige (une actualisation de la page ne renvoie pas le formulaire) ;
