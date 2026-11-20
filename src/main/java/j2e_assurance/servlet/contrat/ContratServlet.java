@@ -265,7 +265,8 @@ public class ContratServlet extends HttpServlet {
                 }
                 case "resilier" -> {
                     service.resilier(id, version);
-                    yield "Contrat résilié : les échéances non payées sont annulées.";
+                    yield "Contrat résilié : les échéances non payées sont annulées"
+                            + " (aucune pour un contrat encore en attente).";
                 }
                 default -> {
                     service.expirer(id, version, LocalDate.now());

@@ -70,7 +70,7 @@
                         <button class="primary-button button-reset" type="submit">Reprendre</button>
                     </form>
                 </c:if>
-                <c:if test="${contrat.statut == 'ACTIF' or contrat.statut == 'SUSPENDU'}">
+                <c:if test="${contrat.statut == 'EN_ATTENTE' or contrat.statut == 'ACTIF' or contrat.statut == 'SUSPENDU'}">
                     <form method="post" action="${ctx}/contrats/${contrat.id}/resilier">
                         <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                         <input type="hidden" name="version" value="${contrat.version}">
