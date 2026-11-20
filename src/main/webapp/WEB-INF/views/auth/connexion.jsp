@@ -7,33 +7,33 @@
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 
-<section class="contract-page contract-form-page">
-    <div class="contract-heading">
-        <div>
-            <p class="eyebrow">ESPACE PERSONNEL</p>
-            <h1>Connexion</h1>
-            <p>Saisissez votre adresse e-mail et votre mot de passe.</p>
+<section class="acces">
+    <div class="acces-puits">
+        <div class="carte acces-carte">
+            <header>
+                <span class="acces-sceau" aria-hidden="true">GA</span>
+                <p class="surtitre">ESPACE PERSONNEL</p>
+                <h1>Connexion</h1>
+                <p class="texte-doux">Saisissez votre adresse e-mail et votre mot de passe.</p>
+            </header>
+
+            <c:if test="${not empty erreur}"><p class="alerte alerte-erreur" role="alert"><c:out value="${erreur}"/></p></c:if>
+
+            <form method="post" action="${pageContext.request.contextPath}/connexion">
+                <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
+                <div class="champ">
+                    <label class="champ-libelle" for="email">Adresse e-mail *</label>
+                    <input id="email" type="email" name="email" maxlength="150" required autocomplete="username"
+                           value="<c:out value='${email}'/>">
+                </div>
+                <div class="champ">
+                    <label class="champ-libelle" for="motDePasse">Mot de passe *</label>
+                    <input id="motDePasse" type="password" name="motDePasse" autocomplete="current-password" required>
+                </div>
+                <button class="bouton bouton-principal bouton-grand bouton-bloc" type="submit">Se connecter</button>
+            </form>
         </div>
+        <p class="acces-pied">Pas encore de compte ? <a href="${pageContext.request.contextPath}/inscription">Créer un compte</a></p>
     </div>
-
-    <c:if test="${not empty erreur}"><p class="alert alert-error"><c:out value="${erreur}"/></p></c:if>
-
-    <form class="contract-panel contract-form" method="post" action="${pageContext.request.contextPath}/connexion">
-        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
-        <div class="form-grid">
-            <label>
-                <span>Adresse e-mail *</span>
-                <input type="email" name="email" maxlength="150" required value="<c:out value='${email}'/>">
-            </label>
-            <label>
-                <span>Mot de passe *</span>
-                <input type="password" name="motDePasse" autocomplete="current-password" required>
-            </label>
-        </div>
-        <div class="form-actions">
-            <a class="table-link" href="${pageContext.request.contextPath}/inscription">Créer un compte</a>
-            <button class="primary-button button-reset" type="submit">Se connecter</button>
-        </div>
-    </form>
 </section>
 <%@ include file="/WEB-INF/jspf/footer.jspf" %>

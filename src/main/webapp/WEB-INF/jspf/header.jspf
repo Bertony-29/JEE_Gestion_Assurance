@@ -2,7 +2,11 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%-- En-tête commun. Lit sessionScope.role et sessionScope.prenom (posés par /connexion), avec repli
      sur les attributs de requête roleUtilisateur et prenomClient. Affiche puis retire le message flash
-     de session (SessionUtil.flash). Attributs de requête : pageTitle, activePage. --%>
+     de session (SessionUtil.flash). Attributs de requête : pageTitle, activePage.
+
+     Un seul balisage pour tous les écrans : la feuille de style en fait une barre latérale sur
+     ordinateur et, sur téléphone, une barre en haut dont le bouton « Menu » ouvre le panneau
+     (attribut popover du HTML : aucun script n'est nécessaire). --%>
 <c:set var="roleCourant" value="${not empty sessionScope.role ? sessionScope.role : roleUtilisateur}" />
 <c:set var="nomAffiche" value="${not empty sessionScope.prenom ? sessionScope.prenom : prenomClient}" />
 <c:set var="ctx"><c:out value="${pageContext.request.contextPath}"/></c:set>
@@ -11,90 +15,134 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <title><c:out value="${empty pageTitle ? 'Gestion Assurance' : pageTitle}"/></title>
     <link rel="icon" href="${ctx}/assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="${ctx}/assets/css/app.css">
+    <%-- Chargé ici, sans attendre la fin de la page, pour appliquer le thème choisi avant le premier affichage. --%>
+    <script src="${ctx}/assets/js/app.js"></script>
 </head>
 <body>
-<header class="site-header">
-    <a class="brand" href="${ctx}/" aria-label="Accueil Gestion Assurance">
-        <span class="brand-mark">GA</span>
-        <span>Gestion Assurance</span>
-    </a>
-    <nav class="main-nav" aria-label="Navigation principale">
-        <c:choose>
-            <c:when test="${roleCourant == 'ADMIN'}">
-                <a class="${activePage == 'admin' ? 'active' : ''}" href="${ctx}/admin"
-                   aria-current="${activePage == 'admin' ? 'page' : 'false'}">Tableau de bord</a>
-                <a class="${activePage == 'utilisateurs' ? 'active' : ''}" href="${ctx}/admin/utilisateurs"
-                   aria-current="${activePage == 'utilisateurs' ? 'page' : 'false'}">Utilisateurs</a>
-                <a class="${activePage == 'roles' ? 'active' : ''}" href="${ctx}/admin/roles"
-                   aria-current="${activePage == 'roles' ? 'page' : 'false'}">Rôles</a>
-                <a class="${activePage == 'types-assurance' ? 'active' : ''}" href="${ctx}/admin/types-assurance"
-                   aria-current="${activePage == 'types-assurance' ? 'page' : 'false'}">Types d'assurance</a>
-                <a class="${activePage == 'garanties' ? 'active' : ''}" href="${ctx}/garanties"
-                   aria-current="${activePage == 'garanties' ? 'page' : 'false'}">Garanties</a>
-                <a class="${activePage == 'contrats' ? 'active' : ''}" href="${ctx}/contrats"
-                   aria-current="${activePage == 'contrats' ? 'page' : 'false'}">Contrats</a>
-                <a class="${activePage == 'sinistres' ? 'active' : ''}" href="${ctx}/sinistres"
-                   aria-current="${activePage == 'sinistres' ? 'page' : 'false'}">Sinistres</a>
-                <a class="${activePage == 'paiements' ? 'active' : ''}" href="${ctx}/paiements"
-                   aria-current="${activePage == 'paiements' ? 'page' : 'false'}">Paiements</a>
-                <a class="${activePage == 'statistiques' ? 'active' : ''}" href="${ctx}/statistiques"
-                   aria-current="${activePage == 'statistiques' ? 'page' : 'false'}">Statistiques</a>
-            </c:when>
-            <c:when test="${roleCourant == 'AGENT'}">
-                <a class="${activePage == 'agent' ? 'active' : ''}" href="${ctx}/agent"
-                   aria-current="${activePage == 'agent' ? 'page' : 'false'}">Tableau de bord</a>
-                <a class="${activePage == 'clients' ? 'active' : ''}" href="${ctx}/agent/clients"
-                   aria-current="${activePage == 'clients' ? 'page' : 'false'}">Clients</a>
-                <a class="${activePage == 'contrats' ? 'active' : ''}" href="${ctx}/contrats"
-                   aria-current="${activePage == 'contrats' ? 'page' : 'false'}">Contrats</a>
-                <a class="${activePage == 'sinistres' ? 'active' : ''}" href="${ctx}/sinistres"
-                   aria-current="${activePage == 'sinistres' ? 'page' : 'false'}">Sinistres</a>
-                <a class="${activePage == 'garanties' ? 'active' : ''}" href="${ctx}/garanties"
-                   aria-current="${activePage == 'garanties' ? 'page' : 'false'}">Garanties</a>
-                <a class="${activePage == 'paiements' ? 'active' : ''}" href="${ctx}/paiements"
-                   aria-current="${activePage == 'paiements' ? 'page' : 'false'}">Paiements</a>
-                <a class="${activePage == 'statistiques' ? 'active' : ''}" href="${ctx}/statistiques"
-                   aria-current="${activePage == 'statistiques' ? 'page' : 'false'}">Statistiques</a>
-            </c:when>
-            <c:when test="${roleCourant == 'CLIENT'}">
-                <a class="${activePage == 'accueil' ? 'active' : ''}" href="${ctx}/espace-client"
-                   aria-current="${activePage == 'accueil' ? 'page' : 'false'}">Accueil</a>
-                <a class="${activePage == 'contrats' ? 'active' : ''}" href="${ctx}/espace-client/contrats"
-                   aria-current="${activePage == 'contrats' ? 'page' : 'false'}">Mes contrats</a>
-                <a class="${activePage == 'sinistres' ? 'active' : ''}" href="${ctx}/espace-client/sinistres"
-                   aria-current="${activePage == 'sinistres' ? 'page' : 'false'}">Mes sinistres</a>
-                <a class="${activePage == 'paiements' ? 'active' : ''}" href="${ctx}/espace-client/paiements"
-                   aria-current="${activePage == 'paiements' ? 'page' : 'false'}">Mes paiements</a>
-                <a class="${activePage == 'assistant' ? 'active' : ''}" href="${ctx}/espace-client/assistant"
-                   aria-current="${activePage == 'assistant' ? 'page' : 'false'}">Assistant</a>
-                <a class="${activePage == 'profil' ? 'active' : ''}" href="${ctx}/profil"
-                   aria-current="${activePage == 'profil' ? 'page' : 'false'}">Mon profil</a>
-            </c:when>
-            <c:otherwise>
-                <a href="${ctx}/connexion">Connexion</a>
-                <a href="${ctx}/inscription">Inscription</a>
-            </c:otherwise>
-        </c:choose>
-    </nav>
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<%-- Icônes du menu : dessinées une fois ici, appelées ensuite par <use href="#i-nom">. --%>
+<svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-tableau" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/></symbol>
+    <symbol id="i-utilisateurs" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.4 14.9c1.7.8 2.8 2.4 3.1 5.1"/></symbol>
+    <symbol id="i-roles" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3 8.2-7.5 9.5-4.5-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15 10.4"/></symbol>
+    <symbol id="i-types" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/></symbol>
+    <symbol id="i-garanties" viewBox="0 0 24 24"><path d="M12 3.5a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9z"/><path d="M12 12.5v6a2.5 2.5 0 0 0 5 0"/></symbol>
+    <symbol id="i-contrats" viewBox="0 0 24 24"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-sinistres" viewBox="0 0 24 24"><path d="M12 4l9 15.5H3z"/><path d="M12 10v4.5M12 17.2v.2"/></symbol>
+    <symbol id="i-paiements" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 14.5h3"/></symbol>
+    <symbol id="i-statistiques" viewBox="0 0 24 24"><path d="M5 20v-8M11 20V5M17 20v-6M21 20H3"/></symbol>
+    <symbol id="i-clients" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></symbol>
+    <symbol id="i-accueil" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14v-6h-4v6H5.5A1.5 1.5 0 0 1 4 19z"/></symbol>
+    <symbol id="i-assistant" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></symbol>
+    <symbol id="i-profil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2.1 3.1-3.2 5.4-3.2s4.2 1.1 5.4 3.2"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+<div class="app ${empty roleCourant ? 'app-publique' : 'app-connectee'}">
+<header class="cote">
+    <div class="entete">
+        <a class="marque" href="${ctx}/" aria-label="Accueil Gestion Assurance">
+            <span class="marque-sceau">GA</span>
+            <span>Gestion Assurance</span>
+        </a>
+        <c:if test="${empty roleCourant}">
+            <nav class="menu-public" aria-label="Navigation principale">
+                <a class="bouton bouton-petit bouton-discret" href="${ctx}/connexion">Connexion</a>
+                <a class="bouton bouton-petit" href="${ctx}/inscription">Inscription</a>
+            </nav>
+        </c:if>
+        <%-- Interrupteur clair ou sombre : affiché par app.js, qui retire l'attribut hidden. --%>
+        <button type="button" class="interrupteur interrupteur-theme" role="switch" aria-checked="false"
+                aria-label="Thème sombre" title="Thème clair ou sombre" data-bascule-theme hidden></button>
+        <c:if test="${not empty roleCourant}">
+            <button type="button" class="bouton bouton-icone bouton-discret menu-bouton" popovertarget="menu" aria-label="Menu">
+                <svg class="icone" aria-hidden="true"><use href="#i-menu"/></svg>
+            </button>
+        </c:if>
+    </div>
     <c:if test="${not empty roleCourant}">
-        <div class="account-summary">
-            <span class="avatar"><c:out value="${empty nomAffiche ? 'U' : nomAffiche.substring(0, 1)}"/></span>
-            <span><c:out value="${empty nomAffiche ? 'Utilisateur' : nomAffiche}"/></span>
-            <c:if test="${roleCourant == 'AGENT' || roleCourant == 'ADMIN'}">
-                <a href="${ctx}/profil">Mon profil</a>
-            </c:if>
-            <form method="post" action="${ctx}/deconnexion">
-                <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
-                <button type="submit" class="button-reset">Déconnexion</button>
-            </form>
+    <div id="menu" class="menu" popover>
+        <nav class="menu-nav" aria-label="Navigation principale">
+            <c:choose>
+                <c:when test="${roleCourant == 'ADMIN'}">
+                    <a class="${activePage == 'admin' ? 'active' : ''}" href="${ctx}/admin"
+                       aria-current="${activePage == 'admin' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-tableau"/></svg><span>Tableau de bord</span></a>
+                    <a class="${activePage == 'utilisateurs' ? 'active' : ''}" href="${ctx}/admin/utilisateurs"
+                       aria-current="${activePage == 'utilisateurs' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-utilisateurs"/></svg><span>Utilisateurs</span></a>
+                    <a class="${activePage == 'roles' ? 'active' : ''}" href="${ctx}/admin/roles"
+                       aria-current="${activePage == 'roles' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-roles"/></svg><span>Rôles</span></a>
+                    <a class="${activePage == 'types-assurance' ? 'active' : ''}" href="${ctx}/admin/types-assurance"
+                       aria-current="${activePage == 'types-assurance' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-types"/></svg><span>Types d'assurance</span></a>
+                    <a class="${activePage == 'garanties' ? 'active' : ''}" href="${ctx}/garanties"
+                       aria-current="${activePage == 'garanties' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-garanties"/></svg><span>Garanties</span></a>
+                    <a class="${activePage == 'contrats' ? 'active' : ''}" href="${ctx}/contrats"
+                       aria-current="${activePage == 'contrats' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-contrats"/></svg><span>Contrats</span></a>
+                    <a class="${activePage == 'sinistres' ? 'active' : ''}" href="${ctx}/sinistres"
+                       aria-current="${activePage == 'sinistres' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-sinistres"/></svg><span>Sinistres</span></a>
+                    <a class="${activePage == 'paiements' ? 'active' : ''}" href="${ctx}/paiements"
+                       aria-current="${activePage == 'paiements' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-paiements"/></svg><span>Paiements</span></a>
+                    <a class="${activePage == 'statistiques' ? 'active' : ''}" href="${ctx}/statistiques"
+                       aria-current="${activePage == 'statistiques' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-statistiques"/></svg><span>Statistiques</span></a>
+                </c:when>
+                <c:when test="${roleCourant == 'AGENT'}">
+                    <a class="${activePage == 'agent' ? 'active' : ''}" href="${ctx}/agent"
+                       aria-current="${activePage == 'agent' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-tableau"/></svg><span>Tableau de bord</span></a>
+                    <a class="${activePage == 'clients' ? 'active' : ''}" href="${ctx}/agent/clients"
+                       aria-current="${activePage == 'clients' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-clients"/></svg><span>Clients</span></a>
+                    <a class="${activePage == 'contrats' ? 'active' : ''}" href="${ctx}/contrats"
+                       aria-current="${activePage == 'contrats' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-contrats"/></svg><span>Contrats</span></a>
+                    <a class="${activePage == 'sinistres' ? 'active' : ''}" href="${ctx}/sinistres"
+                       aria-current="${activePage == 'sinistres' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-sinistres"/></svg><span>Sinistres</span></a>
+                    <a class="${activePage == 'garanties' ? 'active' : ''}" href="${ctx}/garanties"
+                       aria-current="${activePage == 'garanties' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-garanties"/></svg><span>Garanties</span></a>
+                    <a class="${activePage == 'paiements' ? 'active' : ''}" href="${ctx}/paiements"
+                       aria-current="${activePage == 'paiements' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-paiements"/></svg><span>Paiements</span></a>
+                    <a class="${activePage == 'statistiques' ? 'active' : ''}" href="${ctx}/statistiques"
+                       aria-current="${activePage == 'statistiques' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-statistiques"/></svg><span>Statistiques</span></a>
+                </c:when>
+                <c:otherwise>
+                    <a class="${activePage == 'accueil' ? 'active' : ''}" href="${ctx}/espace-client"
+                       aria-current="${activePage == 'accueil' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-accueil"/></svg><span>Accueil</span></a>
+                    <a class="${activePage == 'contrats' ? 'active' : ''}" href="${ctx}/espace-client/contrats"
+                       aria-current="${activePage == 'contrats' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-contrats"/></svg><span>Mes contrats</span></a>
+                    <a class="${activePage == 'sinistres' ? 'active' : ''}" href="${ctx}/espace-client/sinistres"
+                       aria-current="${activePage == 'sinistres' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-sinistres"/></svg><span>Mes sinistres</span></a>
+                    <a class="${activePage == 'paiements' ? 'active' : ''}" href="${ctx}/espace-client/paiements"
+                       aria-current="${activePage == 'paiements' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-paiements"/></svg><span>Mes paiements</span></a>
+                    <a class="${activePage == 'assistant' ? 'active' : ''}" href="${ctx}/espace-client/assistant"
+                       aria-current="${activePage == 'assistant' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-assistant"/></svg><span>Assistant</span></a>
+                    <a class="${activePage == 'profil' ? 'active' : ''}" href="${ctx}/profil"
+                       aria-current="${activePage == 'profil' ? 'page' : 'false'}"><svg class="icone" aria-hidden="true"><use href="#i-profil"/></svg><span>Mon profil</span></a>
+                </c:otherwise>
+            </c:choose>
+        </nav>
+        <div class="compte">
+            <div class="compte-identite">
+                <span class="avatar" aria-hidden="true"><c:out value="${empty nomAffiche ? 'U' : nomAffiche.substring(0, 1)}"/></span>
+                <span class="compte-nom">
+                    <strong><c:out value="${empty nomAffiche ? 'Utilisateur' : nomAffiche}"/></strong>
+                    <small><c:choose><c:when test="${roleCourant == 'ADMIN'}">Administrateur</c:when><c:when test="${roleCourant == 'AGENT'}">Agent</c:when><c:otherwise>Espace client</c:otherwise></c:choose></small>
+                </span>
+            </div>
+            <div class="compte-actions">
+                <c:if test="${roleCourant == 'AGENT' || roleCourant == 'ADMIN'}">
+                    <a class="bouton bouton-petit" href="${ctx}/profil">Mon profil</a>
+                </c:if>
+                <form method="post" action="${ctx}/deconnexion">
+                    <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
+                    <button type="submit" class="bouton bouton-petit bouton-discret">Déconnexion</button>
+                </form>
+            </div>
         </div>
+    </div>
     </c:if>
 </header>
-<main class="page-shell">
+<div class="scene">
+<main class="page page-shell" id="contenu">
 <c:if test="${not empty sessionScope.flash}">
-    <p class="alert ${sessionScope.flash.erreur ? 'alert-error' : 'alert-success'}"><c:out value="${sessionScope.flash.message}"/></p>
+    <p class="alerte alerte-flash ${sessionScope.flash.erreur ? 'alerte-erreur' : 'alerte-succes'}" role="status"><c:out value="${sessionScope.flash.message}"/></p>
     <c:remove var="flash" scope="session"/>
 </c:if>

@@ -1,7 +1,19 @@
 </main>
-<footer class="site-footer">
+<footer class="pied">
     <span>Gestion Assurance</span>
     <span>Besoin d'aide ? Consultez l'assistant ou contactez votre agent.</span>
 </footer>
+</div>
+</div>
+<%-- Fenêtre de confirmation, ouverte par app.js pour un formulaire qui porte data-confirmer="question".
+     Sans script, le formulaire s'envoie directement : rien ne dépend de cette fenêtre. --%>
+<dialog class="dialogue" id="confirmation" aria-labelledby="confirmation-titre">
+    <h2 id="confirmation-titre">Confirmer cette action</h2>
+    <p data-confirmation-texte></p>
+    <div class="barre-actions">
+        <button type="button" class="bouton" data-confirmation-non>Annuler</button>
+        <button type="button" class="bouton bouton-principal" data-confirmation-oui>Confirmer</button>
+    </div>
+</dialog>
 </body>
 </html>
