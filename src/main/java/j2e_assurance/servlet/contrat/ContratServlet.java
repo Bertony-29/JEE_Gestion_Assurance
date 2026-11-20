@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import j2e_assurance.dto.contrat.ContratForm;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.contrat.StatutContrat;
+import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.service.contrat.ContratIntrouvableException;
 import j2e_assurance.service.contrat.ContratService;
 import j2e_assurance.util.JPAUtil;
@@ -252,8 +253,10 @@ public class ContratServlet extends HttpServlet {
         try {
             String message = switch (action) {
                 case "activer" -> {
-                    service.activer(id, version);
-                    yield "Contrat activé : échéancier de 12 mensualités créé.";
+                    Contrat active = service.activer(id, version);
+                    int nb = Paiement.nombreMensualites(active.getDateDebut(), active.getDateFin());
+                    yield "Contrat activé : échéancier de " + nb + (nb > 1 ? " mensualités" : " mensualité")
+                            + " créé.";
                 }
                 case "suspendre" -> {
                     service.suspendre(id, version);

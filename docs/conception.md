@@ -315,17 +315,20 @@ erDiagram
   d'assurance** ; un client peut avoir zéro ou plusieurs contrats, un type peut servir à zéro ou plusieurs contrats.
 - Un **type d'assurance** propose zéro ou plusieurs **garanties** ; une garantie peut être proposée par plusieurs
   types (table `type_assurance_garanties`).
-- Un **contrat** inclut zéro ou plusieurs **garanties**, et une garantie peut figurer dans plusieurs contrats (table
-  `contrat_garanties`). Règle métier : une garantie n'entre dans un contrat que si le type du contrat la propose
-  (`Contrat.ajouterGarantie`, qui appelle `TypeAssurance.proposeGarantie`).
+- Un **contrat** inclut une ou plusieurs **garanties**, et une garantie peut figurer dans plusieurs contrats (table
+  `contrat_garanties`). Règles métier : une garantie n'entre dans un contrat que si le type du contrat la propose
+  (`Contrat.ajouterGarantie`, qui appelle `TypeAssurance.proposeGarantie`) ; un contrat garde toujours au moins une
+  garantie (création sans garantie refusée, dernière garantie impossible à retirer, renouvellement refusé si aucune
+  garantie de l'ancien contrat n'est encore proposée).
 - Un **contrat** peut renouveler au plus un contrat précédent, et un contrat n'est renouvelé qu'une fois au plus
   (colonne `contrat_precedent_id` facultative et `UNIQUE`). Le renouvellement crée un nouveau contrat : l'ancien
   reste comme historique.
 - Un **sinistre** concerne exactement un **contrat** ; un contrat a zéro ou plusieurs sinistres.
 - Une **pièce justificative** et un **commentaire** concernent exactement un **sinistre** ; un sinistre en a zéro ou
   plusieurs. Un commentaire a exactement un **auteur** (un utilisateur).
-- Un **paiement** concerne exactement un **contrat** ; un contrat a zéro ou plusieurs paiements (12 échéances
-  mensuelles sont créées à l'activation).
+- Un **paiement** concerne exactement un **contrat** ; un contrat a zéro ou plusieurs paiements (à l'activation,
+  une échéance mensuelle par mois couvert, un mois commencé comptant entier : 12 pour un an, 3 pour trois mois ; la
+  prime étant annuelle, leur somme vaut prime x nombre de mois / 12).
 
 ### Contraintes posées par les scripts SQL
 

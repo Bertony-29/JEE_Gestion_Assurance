@@ -60,7 +60,7 @@
                     <div><dt>Statut du contrat</dt><dd><span class="status-badge status-<c:out value='${contrat.statut}'/>"><c:out value="${contrat.statut}"/></span></dd></div>
                 </dl>
                 <c:if test="${peutGenerer}">
-                    <p class="muted-text">Ce contrat n'a aucune échéance, hors échéances annulées : 12 mensualités seront créées à partir de sa date de début.</p>
+                    <p class="muted-text">Ce contrat n'a aucune échéance, hors échéances annulées : une mensualité par mois couvert sera créée à partir de sa date de début.</p>
                 </c:if>
             </section>
         </c:otherwise>

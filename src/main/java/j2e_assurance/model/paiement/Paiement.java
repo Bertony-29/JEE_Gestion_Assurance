@@ -75,30 +75,84 @@ public class Paiement {
 
     // ----- Règles métier -----
 
+    /** Nombre de mois d'une année : la prime d'un contrat est annuelle. */
+    public static final int MOIS_PAR_AN = 12;
+
     /**
-     * Découpe une prime annuelle en mensualités : les premières valent {@code prime / nbMois}
-     * arrondi au centime (HALF_UP), la dernière absorbe l'écart pour que la somme fasse
-     * exactement la prime. Exemple : 541,00 sur 12 mois donne 11 fois 45,08 puis 45,12.
+     * Compte les mensualités d'un contrat : une par mois couvert, un mois commencé étant dû entier.
+     * L'échéance k (k = 0, 1, ...) tombe le {@code debut.plusMonths(k)} ; on en crée tant que cette
+     * date est strictement avant {@code fin}. Exemples : du 01/01 au 31/12, 12 ; du 15/01 au 15/04, 3 ;
+     * du 15/01 au 20/04, 4 (le quatrième mois est commencé) ; 10 jours, 1 ; deux ans, 24.
      *
-     * @param prime  prime à répartir, strictement positive
-     * @param nbMois nombre de mensualités, au moins 1
-     * @return les montants dans l'ordre des échéances
+     * @param debut date de début du contrat, obligatoire
+     * @param fin   date de fin du contrat, strictement après {@code debut}
+     * @return le nombre de mensualités, au moins 1
+     * @throws IllegalArgumentException si une date manque ou si la fin n'est pas après le début
+     */
+    public static int nombreMensualites(LocalDate debut, LocalDate fin) {
+        if (debut == null || fin == null || !fin.isAfter(debut)) {
+            throw new IllegalArgumentException("La date de fin doit être postérieure à la date de début.");
+        }
+        int nbMois = 0;
+        while (debut.plusMonths(nbMois).isBefore(fin)) {
+            nbMois++;
+        }
+        return nbMois;
+    }
+
+    /**
+     * Calcule ce que le client doit sur toute la période : {@code primeAnnuelle x nbMois / 12},
+     * arrondi au centime (HALF_UP). Un contrat d'un an paie exactement sa prime, un contrat de deux
+     * ans le double, un contrat de trois mois le quart.
+     *
+     * @param primeAnnuelle prime annuelle du contrat, strictement positive
+     * @param nbMois        nombre de mois couverts, au moins 1
+     * @return le montant dû sur la période
      * @throws IllegalArgumentException si la prime ou le nombre de mois est invalide
      */
-    public static List<BigDecimal> calculerMensualites(BigDecimal prime, int nbMois) {
-        if (prime == null || prime.signum() <= 0) {
+    public static BigDecimal montantDu(BigDecimal primeAnnuelle, int nbMois) {
+        if (primeAnnuelle == null || primeAnnuelle.signum() <= 0) {
             throw new IllegalArgumentException("La prime doit être strictement positive.");
         }
         if (nbMois < 1) {
             throw new IllegalArgumentException("Le nombre de mensualités doit être au moins 1.");
         }
-        BigDecimal mensualite = prime.divide(BigDecimal.valueOf(nbMois), 2, RoundingMode.HALF_UP);
+        return primeAnnuelle.multiply(BigDecimal.valueOf(nbMois))
+                .divide(BigDecimal.valueOf(MOIS_PAR_AN), 2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Découpe un montant en mensualités : les premières valent {@code montant / nbMois} arrondi
+     * au centime inférieur, la dernière reçoit le reste pour que la somme fasse exactement le
+     * montant. Arrondir vers le bas garantit que la dernière n'est jamais plus petite que les
+     * autres, donc jamais nulle. Exemple : 541,00 sur 12 mois donne 11 fois 45,08 puis 45,12.
+     *
+     * @param montant montant à répartir, au moins 1 centime par mensualité
+     * @param nbMois  nombre de mensualités, au moins 1
+     * @return les montants dans l'ordre des échéances
+     * @throws IllegalArgumentException si le montant ou le nombre de mois est invalide
+     */
+    public static List<BigDecimal> calculerMensualites(BigDecimal montant, int nbMois) {
+        if (montant == null || montant.signum() <= 0) {
+            throw new IllegalArgumentException("La prime doit être strictement positive.");
+        }
+        if (nbMois < 1) {
+            throw new IllegalArgumentException("Le nombre de mensualités doit être au moins 1.");
+        }
+        BigDecimal minimum = new BigDecimal("0.01").multiply(BigDecimal.valueOf(nbMois));
+        if (montant.compareTo(minimum) < 0) {
+            throw new IllegalArgumentException("Le montant dû (" + montant.toPlainString()
+                    + ") est trop faible pour être réparti sur " + nbMois
+                    + (nbMois > 1 ? " mensualités" : " mensualité")
+                    + " : il faut au moins 1 centime par mois.");
+        }
+        BigDecimal mensualite = montant.divide(BigDecimal.valueOf(nbMois), 2, RoundingMode.DOWN);
         List<BigDecimal> montants = new ArrayList<>();
         for (int i = 1; i < nbMois; i++) {
             montants.add(mensualite);
         }
         BigDecimal dejaReparti = mensualite.multiply(BigDecimal.valueOf(nbMois - 1));
-        montants.add(prime.subtract(dejaReparti).setScale(2, RoundingMode.HALF_UP));
+        montants.add(montant.subtract(dejaReparti).setScale(2, RoundingMode.HALF_UP));
         return montants;
     }
 

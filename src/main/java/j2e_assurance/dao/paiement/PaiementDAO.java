@@ -47,8 +47,6 @@ public class PaiementDAO {
     /** Liste blanche des filtres acceptés par les écrans. */
     public static final String[] FILTRES = {FILTRE_TOUT, FILTRE_EFFECTUES, FILTRE_ATTENTE, FILTRE_ECHEANCES};
 
-    /** Nombre de mensualités d'un échéancier (prime annuelle). */
-    public static final int NB_MENSUALITES = 12;
     /** Horizon du filtre « échéances », en jours. */
     public static final int JOURS_ECHEANCES = 30;
 
@@ -287,7 +285,7 @@ public class PaiementDAO {
     }
 
     /**
-     * Génère les 12 mensualités EN_ATTENTE d'un contrat, dans sa propre transaction.
+     * Génère les mensualités EN_ATTENTE d'un contrat (une par mois couvert), dans sa propre transaction.
      *
      * @param contrat contrat concerné (seul son identifiant est utilisé, le reste est relu en base)
      * @return les paiements créés, ou une liste vide si le contrat a déjà un échéancier
@@ -300,9 +298,12 @@ public class PaiementDAO {
     }
 
     /**
-     * Génère les 12 mensualités EN_ATTENTE d'un contrat dans la transaction de l'appelant
-     * (utilisable par P3 à l'activation). Montants : {@link Paiement#calculerMensualites}, la somme
-     * vaut exactement la prime. Échéance k (de 0 à 11) : date de début du contrat plus k mois.
+     * Génère les mensualités EN_ATTENTE d'un contrat dans la transaction de l'appelant
+     * (utilisable par P3 à l'activation). Nombre : une par mois couvert
+     * ({@link Paiement#nombreMensualites}), 12 pour un contrat d'un an, 3 pour trois mois.
+     * Montants : la prime est annuelle, le client doit {@link Paiement#montantDu} sur la période,
+     * découpé par {@link Paiement#calculerMensualites} ; la somme vaut exactement ce montant.
+     * Échéance k (k = 0, 1, ...) : date de début du contrat plus k mois.
      * Garde anti-doublon : si le contrat a déjà une échéance qui n'est pas ANNULE (due ou payée),
      * rien n'est créé : les dates seraient les mêmes et la période facturée deux fois.
      * Garde de statut : seul un contrat ACTIF reçoit des échéances (voir
@@ -334,8 +335,10 @@ public class PaiementDAO {
         if (existantes > 0) {
             return crees;
         }
-        List<BigDecimal> montants = Paiement.calculerMensualites(attache.getPrime(), NB_MENSUALITES);
-        for (int k = 0; k < NB_MENSUALITES; k++) {
+        int nbMois = Paiement.nombreMensualites(attache.getDateDebut(), attache.getDateFin());
+        BigDecimal du = Paiement.montantDu(attache.getPrime(), nbMois);
+        List<BigDecimal> montants = Paiement.calculerMensualites(du, nbMois);
+        for (int k = 0; k < nbMois; k++) {
             Paiement echeance = new Paiement(montants.get(k), attache.getDateDebut().plusMonths(k), attache);
             em.persist(echeance);
             crees.add(echeance);

@@ -44,7 +44,7 @@ class ContratFormTest {
 
     @Test
     void creationAccepteLaVirguleDecimaleEtLesEspaces() {
-        ContratForm form = formulaire(" 3 ", " 2 ", " 2026-01-01 ", " 2026-12-31 ", " 45,08 ");
+        ContratForm form = formulaire(" 3 ", " 2 ", " 2026-01-01 ", " 2026-12-31 ", " 45,08 ", " 5 ");
         assertTrue(form.validerCreation().isEmpty());
         assertEquals(new BigDecimal("45.08"), form.getPrimeValeur());
         assertEquals("3", form.getClientId());
@@ -52,9 +52,11 @@ class ContratFormTest {
     }
 
     @Test
-    void creationSansGarantieEstValide() {
+    void creationSansGarantieEstRefusee() {
         ContratForm form = new ContratForm("3", "2", "2026-01-01", "2026-12-31", "480", null);
-        assertTrue(form.validerCreation().isEmpty());
+        Map<String, String> erreurs = form.validerCreation();
+        assertEquals(1, erreurs.size());
+        assertEquals("Choisissez au moins une garantie.", erreurs.get("garantieIds"));
         assertTrue(form.getGarantieIdsValeur().isEmpty());
         assertTrue(form.getGarantieIds().isEmpty());
     }
@@ -76,13 +78,14 @@ class ContratFormTest {
         for (String champ : List.of("clientId", "typeId", "dateDebut", "dateFin", "prime")) {
             assertEquals(ValidationUtil.MESSAGE_OBLIGATOIRE, erreurs.get(champ), champ);
         }
-        assertEquals(5, erreurs.size());
+        assertEquals("Choisissez au moins une garantie.", erreurs.get("garantieIds"));
+        assertEquals(6, erreurs.size());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "-3", "abc", "1.5", "99999999999999999999"})
     void identifiantsInvalidesSontRefuses(String valeur) {
-        ContratForm form = formulaire(valeur, valeur, "2026-01-01", "2026-12-31", "480");
+        ContratForm form = formulaire(valeur, valeur, "2026-01-01", "2026-12-31", "480", "5");
         Map<String, String> erreurs = form.validerCreation();
         assertTrue(erreurs.containsKey("clientId"), "clientId pour " + valeur);
         assertTrue(erreurs.containsKey("typeId"), "typeId pour " + valeur);
@@ -102,7 +105,7 @@ class ContratFormTest {
     @ParameterizedTest
     @ValueSource(strings = {"2026-13-01", "2026-02-30", "01/01/2026", "demain", "2026-1-1"})
     void datesMalFormeesSontRefusees(String valeur) {
-        ContratForm form = formulaire("3", "2", valeur, valeur, "480");
+        ContratForm form = formulaire("3", "2", valeur, valeur, "480", "5");
         Map<String, String> erreurs = form.validerCreation();
         assertTrue(erreurs.containsKey("dateDebut"), "dateDebut pour " + valeur);
         assertTrue(erreurs.containsKey("dateFin"), "dateFin pour " + valeur);
@@ -112,7 +115,7 @@ class ContratFormTest {
 
     @Test
     void finAvantDebutEstRefuseeSurDateFin() {
-        ContratForm form = formulaire("3", "2", "2026-12-31", "2026-01-01", "480");
+        ContratForm form = formulaire("3", "2", "2026-12-31", "2026-01-01", "480", "5");
         Map<String, String> erreurs = form.validerCreation();
         assertEquals(1, erreurs.size());
         assertTrue(erreurs.containsKey("dateFin"));
@@ -122,14 +125,14 @@ class ContratFormTest {
 
     @Test
     void finEgaleAuDebutEstRefusee() {
-        ContratForm form = formulaire("3", "2", "2026-06-01", "2026-06-01", "480");
+        ContratForm form = formulaire("3", "2", "2026-06-01", "2026-06-01", "480", "5");
         assertTrue(form.validerCreation().containsKey("dateFin"));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "0.00", "-1", "-45,08", "12.345", "12,345", "abc", "1e2x", "10000000000.00"})
     void primesInvalidesSontRefusees(String valeur) {
-        ContratForm form = formulaire("3", "2", "2026-01-01", "2026-12-31", valeur);
+        ContratForm form = formulaire("3", "2", "2026-01-01", "2026-12-31", valeur, "5");
         Map<String, String> erreurs = form.validerCreation();
         assertEquals(1, erreurs.size(), "erreurs pour " + valeur);
         assertTrue(erreurs.containsKey("prime"), "prime pour " + valeur);
@@ -138,14 +141,14 @@ class ContratFormTest {
 
     @Test
     void primeAuMaximumEstAcceptee() {
-        ContratForm form = formulaire("3", "2", "2026-01-01", "2026-12-31", "9999999999.99");
+        ContratForm form = formulaire("3", "2", "2026-01-01", "2026-12-31", "9999999999.99", "5");
         assertTrue(form.validerCreation().isEmpty());
         assertEquals(new BigDecimal("9999999999.99"), form.getPrimeValeur());
     }
 
     @Test
     void primeAvecZerosFinauxEstAcceptee() {
-        ContratForm form = formulaire("3", "2", "2026-01-01", "2026-12-31", "12.500");
+        ContratForm form = formulaire("3", "2", "2026-01-01", "2026-12-31", "12.500", "5");
         assertTrue(form.validerCreation().isEmpty());
     }
 
