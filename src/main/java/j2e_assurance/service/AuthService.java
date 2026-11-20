@@ -8,11 +8,13 @@ import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.model.utilisateur.Role;
 import j2e_assurance.model.utilisateur.Utilisateur;
+import j2e_assurance.service.utilisateur.SaisieUtilisateur;
 import j2e_assurance.util.JPAUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.PersistenceException;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.Locale;
 import java.util.Optional;
@@ -215,7 +217,15 @@ public class AuthService {
         return BCrypt.withDefaults().hashToString(COUT_BCRYPT, motDePasse.toCharArray());
     }
 
+    /**
+     * Compare un mot de passe saisi à un haché. Au-delà de 72 octets, BCrypt refuse le mot de passe par une
+     * exception ; or aucun haché n'a pu être fait d'un tel mot de passe (limite contrôlée à la saisie) : il
+     * est donc simplement faux, comme n'importe quel mot de passe erroné.
+     */
     private static boolean verifier(String motDePasse, String hache) {
+        if (motDePasse.getBytes(StandardCharsets.UTF_8).length > SaisieUtilisateur.MOT_DE_PASSE_MAX_OCTETS) {
+            return false;
+        }
         return BCrypt.verifyer().verify(motDePasse.toCharArray(), hache).verified;
     }
 

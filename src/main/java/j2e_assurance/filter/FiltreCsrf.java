@@ -1,5 +1,6 @@
 package j2e_assurance.filter;
 
+import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpFilter;
@@ -15,6 +16,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -27,7 +29,11 @@ import java.util.Set;
  *       (fragment {@code /WEB-INF/jspf/csrf.jspf}) ; un appel JavaScript peut aussi l'envoyer par
  *       l'en-tête {@value #ENTETE} ;</li>
  *   <li>toute requête qui modifie (POST, PUT, DELETE...) sans jeton, ou avec un jeton différent de celui
- *       de la session, reçoit l'erreur 403 ; GET, HEAD et OPTIONS passent sans contrôle.</li>
+ *       de la session, reçoit l'erreur 403 ; GET, HEAD et OPTIONS passent sans contrôle ;</li>
+ *   <li>exception : un envoi sur {@code /connexion}, {@code /inscription} ou {@code /deconnexion} au jeton
+ *       manquant ou faux (page restée ouverte après la fin de la session) est renvoyé (303) vers son
+ *       formulaire avec le message « Votre session a expiré, veuillez recommencer », sans exécuter
+ *       l'action.</li>
  * </ul>
  * Un site tiers ne peut pas lire nos pages, il ne connaît donc pas le jeton. Le filtre est déclaré dans
  * {@code web.xml} après {@link FiltreAcces}, qui pose l'encodage UTF-8 et renvoie d'abord vers
@@ -53,6 +59,15 @@ public class FiltreCsrf extends HttpFilter implements HttpSessionIdListener {
     private static final int TAILLE_JETON = 32;
 
     private static final SecureRandom ALEATOIRE = new SecureRandom();
+
+    /** Message affiché quand un formulaire public est envoyé avec un jeton périmé. */
+    static final String MESSAGE_SESSION_EXPIREE = "Votre session a expiré, veuillez recommencer.";
+
+    /** Envois publics au jeton périmé : adresse visée, formulaire à recommencer. */
+    private static final Map<String, String> FORMULAIRES_PUBLICS = Map.of(
+            "/connexion", "/connexion",
+            "/inscription", "/inscription",
+            "/deconnexion", "/connexion");
 
     /**
      * Rend le jeton de la session, en le créant s'il n'existe pas encore.
@@ -139,10 +154,30 @@ public class FiltreCsrf extends HttpFilter implements HttpSessionIdListener {
             return;
         }
         if (!jetonValide(req.getSession(false), jetonFourni(req))) {
+            String formulaire = formulaireARecommencer(req.getServletPath());
+            if (formulaire != null) {
+                SessionUtil.flash(req, SessionUtil.ERREUR, MESSAGE_SESSION_EXPIREE);
+                resp.setStatus(HttpServletResponse.SC_SEE_OTHER);
+                resp.setHeader("Location", req.getContextPath() + formulaire);
+                return;
+            }
             resp.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
         chain.doFilter(req, resp);
+    }
+
+    /**
+     * Formulaire vers lequel renvoyer un envoi public au jeton manquant ou faux. Sur {@code /connexion},
+     * {@code /inscription} et {@code /deconnexion}, un tel envoi vient presque toujours d'une page restée
+     * ouverte au-delà de la durée de la session : un 403 serait trompeur, l'action n'est pas exécutée et
+     * le visiteur recommence. Les autres adresses gardent le 403.
+     *
+     * @param chemin adresse visée, sans le chemin de contexte
+     * @return {@code /connexion} ou {@code /inscription}, ou {@code null} pour un refus 403
+     */
+    static String formulaireARecommencer(String chemin) {
+        return chemin == null ? null : FORMULAIRES_PUBLICS.get(chemin);
     }
 
     /**

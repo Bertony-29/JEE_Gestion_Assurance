@@ -1,5 +1,6 @@
 package j2e_assurance.filter;
 
+import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -56,6 +57,7 @@ class FiltreCsrfTest {
                     new Class<?>[]{HttpServletRequest.class}, (proxy, m, arguments) -> switch (m.getName()) {
                         case "getMethod" -> methode;
                         case "getServletPath" -> chemin;
+                        case "getContextPath" -> "/j2e_assurance";
                         case "getParameter" -> parametres.get((String) arguments[0]);
                         case "getHeader" -> entetes.get((String) arguments[0]);
                         case "getSession" -> {
@@ -70,15 +72,20 @@ class FiltreCsrfTest {
         }
     }
 
-    /** Réponse simulée : retient le code d'erreur envoyé. */
+    /** Réponse simulée : retient le code d'erreur envoyé, le statut posé et les en-têtes. */
     private static final class Reponse {
         Integer erreur;
+        Integer statut;
+        final Map<String, String> entetes = new HashMap<>();
 
         HttpServletResponse proxy() {
             return (HttpServletResponse) Proxy.newProxyInstance(FiltreCsrfTest.class.getClassLoader(),
                     new Class<?>[]{HttpServletResponse.class}, (proxy, m, arguments) -> {
-                        if ("sendError".equals(m.getName())) {
-                            erreur = (Integer) arguments[0];
+                        switch (m.getName()) {
+                            case "sendError" -> erreur = (Integer) arguments[0];
+                            case "setStatus" -> statut = (Integer) arguments[0];
+                            case "setHeader" -> entetes.put((String) arguments[0], (String) arguments[1]);
+                            default -> { }
                         }
                         return null;
                     });
@@ -166,11 +173,39 @@ class FiltreCsrfTest {
 
     @Test
     void unPostSansSessionRecoit403() throws Exception {
-        Requete requete = new Requete("POST", "/connexion", null);
+        Requete requete = new Requete("POST", "/profil", null);
         requete.parametres.put(FiltreCsrf.PARAMETRE, "nimporte");
         Reponse reponse = new Reponse();
         assertFalse(filtrer(requete, reponse));
         assertEquals(HttpServletResponse.SC_FORBIDDEN, reponse.erreur);
+    }
+
+    @Test
+    void unFormulairePublicAuJetonPerimeRepartVersSonFormulaireAvecUnMessage() throws Exception {
+        String[][] cas = {{"/connexion", "/connexion"}, {"/inscription", "/inscription"},
+                {"/deconnexion", "/connexion"}};
+        for (String[] unCas : cas) {
+            for (HttpSession session : new HttpSession[]{null, session()}) {
+                Requete requete = new Requete("POST", unCas[0], session);
+                requete.parametres.put(FiltreCsrf.PARAMETRE, "jeton-d-une-session-expiree");
+                Reponse reponse = new Reponse();
+                assertFalse(filtrer(requete, reponse), "l'action n'est pas exécutée : " + unCas[0]);
+                assertNull(reponse.erreur, unCas[0]);
+                assertEquals(HttpServletResponse.SC_SEE_OTHER, reponse.statut, unCas[0]);
+                assertEquals("/j2e_assurance" + unCas[1], reponse.entetes.get("Location"), unCas[0]);
+                SessionUtil.Flash flash = (SessionUtil.Flash) requete.session.getAttribute(SessionUtil.FLASH);
+                assertTrue(flash.isErreur());
+                assertEquals(FiltreCsrf.MESSAGE_SESSION_EXPIREE, flash.getMessage());
+            }
+        }
+    }
+
+    @Test
+    void lesAutresAdressesGardentLe403() {
+        assertNull(FiltreCsrf.formulaireARecommencer("/profil"));
+        assertNull(FiltreCsrf.formulaireARecommencer("/connexion/autre"));
+        assertNull(FiltreCsrf.formulaireARecommencer(null));
+        assertEquals("/connexion", FiltreCsrf.formulaireARecommencer("/deconnexion"));
     }
 
     @Test
