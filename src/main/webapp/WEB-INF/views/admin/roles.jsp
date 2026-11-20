@@ -19,6 +19,7 @@
     </div>
 
     <form class="contract-panel contract-form" method="post" action="${pageContext.request.contextPath}/admin/roles/creer">
+        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
         <div class="form-grid">
             <label>
                 <span>Nouveau rôle *</span>
@@ -51,6 +52,7 @@
                             <c:choose>
                                 <c:when test="${not r.protege}">
                                     <form class="contract-actions" method="post" action="${pageContext.request.contextPath}/admin/roles/renommer">
+                                        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                                         <input type="hidden" name="id" value="<c:out value='${r.id}'/>">
                                         <input name="libelle" maxlength="50" required aria-label="Nouveau libellé"
                                                value="<c:out value='${renommerId == r.id ? renommerLibelle : r.libelle}'/>">
@@ -66,6 +68,7 @@
                         <td>
                             <c:if test="${r.supprimable}">
                                 <form method="post" action="${pageContext.request.contextPath}/admin/roles/supprimer">
+                                    <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                                     <input type="hidden" name="id" value="<c:out value='${r.id}'/>">
                                     <button class="danger-button" type="submit">Supprimer</button>
                                 </form>

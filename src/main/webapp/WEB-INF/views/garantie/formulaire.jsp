@@ -30,6 +30,7 @@
     </c:if>
 
     <form class="contract-panel contract-form" method="post" action="${formAction}">
+        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
         <c:if test="${not empty garantieId}">
             <input type="hidden" name="id" value="<c:out value='${garantieId}'/>">
         </c:if>

@@ -64,6 +64,7 @@
             <section class="contract-panel">
                 <h2>Changer le statut</h2>
                 <form class="contract-form" method="post" action="${ctx}/sinistres/<c:out value='${sinistre.id}'/>/statut">
+                    <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                     <label>
                         <span>Nouveau statut *</span>
                         <select name="statut" required>
@@ -89,6 +90,7 @@
             <section class="contract-panel">
                 <h2>Indemnisation</h2>
                 <form class="contract-form" method="post" action="${ctx}/sinistres/<c:out value='${sinistre.id}'/>/indemnisation">
+                    <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                     <label>
                         <span>Montant d'indemnisation (€) *</span>
                         <input type="text" name="montant" inputmode="decimal" required placeholder="350,00" value="<c:out value='${param.montant}'/>">
@@ -123,6 +125,7 @@
 
         <c:if test="${peutEcrire}">
             <form class="contract-form" method="post" action="${ctx}/sinistres/<c:out value='${sinistre.id}'/>/commentaires">
+                <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                 <label>
                     <span>Ajouter un commentaire *</span>
                     <textarea name="contenu" rows="4" maxlength="2000" required><c:out value="${param.contenu}"/></textarea>

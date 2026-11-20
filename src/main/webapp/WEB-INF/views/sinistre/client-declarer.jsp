@@ -28,8 +28,10 @@
             </section>
         </c:when>
         <c:otherwise>
+            <%-- Envoi multipart : le jeton CSRF est aussi dans l'adresse, pour qu'un fichier trop gros reçoive le message de taille et non une erreur 403. --%>
             <form class="contract-panel contract-form" method="post" enctype="multipart/form-data"
-                  action="${ctx}/espace-client/sinistres/declarer">
+                  action="${ctx}/espace-client/sinistres/declarer?_csrf=<c:out value='${sessionScope.jetonCsrf}'/>">
+                <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                 <div class="form-grid">
                     <label>
                         <span>Contrat *</span>

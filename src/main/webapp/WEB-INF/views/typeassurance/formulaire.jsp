@@ -33,6 +33,7 @@
     </c:if>
 
     <form class="contract-panel contract-form" method="post" action="${formAction}">
+        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
         <c:if test="${not empty typeId}">
             <input type="hidden" name="id" value="<c:out value='${typeId}'/>">
         </c:if>

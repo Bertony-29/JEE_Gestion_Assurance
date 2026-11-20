@@ -81,6 +81,7 @@
                         <td>
                             <c:if test="${p.statut.estDu()}">
                                 <form class="contract-actions" method="post" action="${ctx}/espace-client/paiements/payer">
+                                    <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                                     <input type="hidden" name="id" value="<c:out value='${p.id}'/>">
                                     <input type="hidden" name="filtre" value="<c:out value='${filtre}'/>">
                                     <select name="mode" aria-label="Mode de paiement">

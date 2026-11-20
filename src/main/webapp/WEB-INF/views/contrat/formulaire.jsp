@@ -34,6 +34,7 @@
     </c:choose>
 
     <form class="contract-form contract-panel" method="post" action="${actionForm}">
+        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
         <c:if test="${mode == 'modification'}">
             <input type="hidden" name="version" value="${contrat.version}">
         </c:if>

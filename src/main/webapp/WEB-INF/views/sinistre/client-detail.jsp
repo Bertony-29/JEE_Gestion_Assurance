@@ -57,8 +57,10 @@
         </c:choose>
 
         <c:if test="${peutAjouterPieces}">
+            <%-- Envoi multipart : le jeton CSRF est aussi dans l'adresse, pour qu'un fichier trop gros reçoive le message de taille et non une erreur 403. --%>
             <form class="contract-form" method="post" enctype="multipart/form-data"
-                  action="${ctx}/espace-client/sinistres/<c:out value='${sinistre.id}'/>/pieces">
+                  action="${ctx}/espace-client/sinistres/<c:out value='${sinistre.id}'/>/pieces?_csrf=<c:out value='${sessionScope.jetonCsrf}'/>">
+                <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                 <label>
                     <span>Ajouter des pièces</span>
                     <input type="file" name="pieces" multiple accept=".pdf,.jpg,.jpeg,.png">

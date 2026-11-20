@@ -44,6 +44,7 @@
                 </div>
                 <c:if test="${peutGenerer}">
                     <form class="contract-heading-actions" method="post" action="${ctx}/paiements/generer">
+                        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                         <input type="hidden" name="contratId" value="<c:out value='${contrat.id}'/>">
                         <button class="primary-button button-reset" type="submit">Générer les échéances</button>
                     </form>
@@ -125,6 +126,7 @@
                             <c:if test="${p.statut.estDu()}">
                                 <div class="contract-actions">
                                     <form method="post" action="${ctx}/paiements/enregistrer">
+                                        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                                         <input type="hidden" name="id" value="<c:out value='${p.id}'/>">
                                         <input type="hidden" name="filtre" value="<c:out value='${filtre}'/>">
                                         <c:if test="${not empty contrat}">
@@ -142,6 +144,7 @@
                                     </form>
                                     <form method="post" action="${ctx}/paiements/annuler"
                                           onsubmit="return confirm('Annuler cette échéance ?');">
+                                        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                                         <input type="hidden" name="id" value="<c:out value='${p.id}'/>">
                                         <input type="hidden" name="filtre" value="<c:out value='${filtre}'/>">
                                         <c:if test="${not empty contrat}">

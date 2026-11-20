@@ -31,6 +31,7 @@
     <c:if test="${not empty erreurs}"><p class="alert alert-error">Le formulaire contient des erreurs.</p></c:if>
 
     <form class="contract-panel contract-form" method="post" action="${pageContext.request.contextPath}/profil">
+        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
         <div class="form-grid">
             <label>
                 <span>Nom *</span>

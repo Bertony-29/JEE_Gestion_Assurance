@@ -87,6 +87,7 @@
                 <a href="${ctx}/profil">Mon profil</a>
             </c:if>
             <form method="post" action="${ctx}/deconnexion">
+                <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                 <button type="submit" class="button-reset">Déconnexion</button>
             </form>
         </div>

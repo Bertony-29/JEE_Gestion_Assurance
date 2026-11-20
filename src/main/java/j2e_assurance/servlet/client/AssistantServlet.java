@@ -16,13 +16,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,20 +27,19 @@ import java.util.concurrent.ConcurrentHashMap;
  * Assistant du client : affiche la conversation et traite les questions.
  * La question est validée côté serveur ; les données du client connecté (identifiant pris dans la
  * session) sont jointes à chaque appel. En cas de panne ou de délai de l'API, la réponse vient de
- * l'assistant simulé. L'historique, borné, est gardé en session.
+ * l'assistant simulé. L'historique, borné, est gardé en session. Le jeton anti-CSRF des formulaires
+ * est contrôlé par {@link j2e_assurance.filter.FiltreCsrf}, commun à toute l'application.
  */
 @WebServlet("/espace-client/assistant")
 public class AssistantServlet extends HttpServlet {
     private static final String HISTORIQUE_SESSION = "historiqueAssistant";
     private static final String AVERTISSEMENT_SESSION = "avertissementAssistant";
-    private static final String CSRF_SESSION = "csrfAssistant";
     private static final String VUE = "/WEB-INF/views/client/assistant.jsp";
     /** Nombre maximal de messages gardés dans l'historique (questions et réponses). */
     static final int NOMBRE_MAX_MESSAGES = 20;
     private static final int NOMBRE_MAX_REQUETES_PAR_MINUTE = 12;
     private static final long FENETRE_REQUETES_MS = 60_000L;
     private static final int STATUT_TROP_DE_REQUETES = 429;
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     /**
      * Heures des dernières questions de chaque client, rangées par identifiant d'utilisateur dans la mémoire
      * de l'application : se reconnecter ou ouvrir plusieurs sessions ne remet pas la limite à zéro.
@@ -98,11 +93,6 @@ public class AssistantServlet extends HttpServlet {
             return;
         }
         HttpSession session = request.getSession();
-        if (!jetonCsrfValide(request)) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN,
-                    "La session du formulaire a expiré. Rechargez la page.");
-            return;
-        }
 
         if ("effacer".equals(request.getParameter("action"))) {
             session.removeAttribute(HISTORIQUE_SESSION);
@@ -176,7 +166,6 @@ public class AssistantServlet extends HttpServlet {
         request.setAttribute("avertissementAssistant", session.getAttribute(AVERTISSEMENT_SESSION));
         request.setAttribute("assistantIaActive", iaActive);
         request.setAttribute("longueurMax", QuestionAssistant.LONGUEUR_MAX);
-        request.setAttribute("csrfToken", obtenirJetonCsrf(session));
         session.removeAttribute(AVERTISSEMENT_SESSION);
         request.getRequestDispatcher(VUE).forward(request, response);
     }
@@ -197,29 +186,6 @@ public class AssistantServlet extends HttpServlet {
         synchronized (historique) {
             return List.copyOf(historique);
         }
-    }
-
-    private static String obtenirJetonCsrf(HttpSession session) {
-        Object existant = session.getAttribute(CSRF_SESSION);
-        if (existant instanceof String token) {
-            return token;
-        }
-        byte[] aleatoire = new byte[32];
-        SECURE_RANDOM.nextBytes(aleatoire);
-        String token = HexFormat.of().formatHex(aleatoire);
-        session.setAttribute(CSRF_SESSION, token);
-        return token;
-    }
-
-    private static boolean jetonCsrfValide(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        Object attendu = session == null ? null : session.getAttribute(CSRF_SESSION);
-        String fourni = request.getParameter("csrfToken");
-        if (!(attendu instanceof String token) || fourni == null) {
-            return false;
-        }
-        return MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),
-                fourni.getBytes(StandardCharsets.UTF_8));
     }
 
     /**
