@@ -239,8 +239,18 @@ public class Contrat {
         changerStatut(StatutContrat.ACTIF);
     }
 
-    /** Résilie un contrat ACTIF ou SUSPENDU. */
-    public void resilier() { changerStatut(StatutContrat.RESILIE); }
+    /**
+     * Résilie un contrat EN_ATTENTE, ACTIF ou SUSPENDU. Un renouvellement résilié avant son
+     * activation est détaché du contrat qu'il renouvelait : il ne compte plus comme renouvellement
+     * et l'ancien contrat peut de nouveau être renouvelé (contrat_precedent_id est unique).
+     */
+    public void resilier() {
+        boolean abandonneAvantActivation = statut == StatutContrat.EN_ATTENTE;
+        changerStatut(StatutContrat.RESILIE);
+        if (abandonneAvantActivation) {
+            contratPrecedent = null;
+        }
+    }
 
     /**
      * Fait expirer un contrat ACTIF dont la date de fin est passée.

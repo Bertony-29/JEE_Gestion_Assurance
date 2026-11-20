@@ -25,7 +25,8 @@ import java.util.Map;
  *
  * Réservée aux rôles AGENT et ADMIN. Sans {@code contratId} : tous les paiements selon le filtre
  * (par défaut {@code attente}). Avec {@code contratId} : l'échéancier complet du contrat, et le
- * bouton de génération s'il n'a aucune échéance due. Les retards sont mis à jour avant la lecture.
+ * bouton de génération s'il n'a aucune échéance due. La page ne fait que lire : les retards sont
+ * marqués en tâche de fond par {@link MarquageRetardsListener}.
  */
 @WebServlet("/paiements")
 public class AgentPaiementsServlet extends HttpServlet {
@@ -50,7 +51,6 @@ public class AgentPaiementsServlet extends HttpServlet {
      */
     static void afficher(HttpServletRequest req, HttpServletResponse resp, PaiementDAO paiementDAO,
                          Map<String, String> erreurs) throws ServletException, IOException {
-        paiementDAO.marquerRetards(LocalDate.now());
         String filtre = lireFiltre(req);
         Long contratId = lireContratId(req, erreurs);
 

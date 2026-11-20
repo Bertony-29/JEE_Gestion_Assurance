@@ -131,11 +131,15 @@ public class AssistantServlet extends HttpServlet {
         try {
             reponse = assistantService.repondre(question, contexte);
         } catch (RuntimeException exception) {
+            // Seuls les noms de classe sont journalisés : jamais la clé ni le message brut de l'API.
+            Throwable cause = exception.getCause() != null ? exception.getCause() : exception;
             getServletContext().log("Échec de l'appel à l'API de l'assistant : réponse locale utilisée ("
-                    + exception.getClass().getSimpleName() + ").");
+                    + exception.getClass().getSimpleName() + ", " + cause.getClass().getSimpleName() + ").");
             reponse = serviceSecours.repondre(question, contexte);
             session.setAttribute(AVERTISSEMENT_SESSION,
-                    "Le service distant est temporairement indisponible : une réponse locale a été utilisée.");
+                    exception instanceof j2e_assurance.service.assistant.AssistantIndisponibleException
+                            ? exception.getMessage() + " Une réponse locale a été utilisée."
+                            : "Le service distant est temporairement indisponible : une réponse locale a été utilisée.");
         }
 
         List<MessageConversation> historique = obtenirHistorique(session);

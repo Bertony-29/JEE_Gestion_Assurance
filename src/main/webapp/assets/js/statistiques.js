@@ -26,10 +26,10 @@ function tracer(idCanvas, idDonnees, type, libelle, options) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    tracer('graphNouveauxClients', 'donnees-nouveaux-clients', 'bar', 'Nouveaux clients');
+    tracer('graphNouveauxClients', 'donnees-nouveaux-clients', 'bar', 'Nouveaux clients', { scales: { y: { ticks: { precision: 0 } } } });
     tracer('graphClientsType', 'donnees-clients-type', 'pie', 'Clients');
-    tracer('graphContratsStatut', 'donnees-contrats-statut', 'bar', 'Contrats', { indexAxis: 'y' });
-    tracer('graphContratsMois', 'donnees-contrats-mois', 'line', 'Nouveaux contrats');
+    tracer('graphContratsStatut', 'donnees-contrats-statut', 'bar', 'Contrats', { indexAxis: 'y', scales: { x: { ticks: { precision: 0 } } } });
+    tracer('graphContratsMois', 'donnees-contrats-mois', 'line', 'Nouveaux contrats', { scales: { y: { ticks: { precision: 0 } } } });
     tracer('graphEncaisseMois', 'donnees-encaisse-mois', 'line', 'Encaissé (€)');
     tracer('graphPaiementsStatut', 'donnees-paiements-statut', 'bar', 'Montant (€)');
     tracer('graphPrimeType', 'donnees-prime-type', 'bar', 'Prime moyenne (€)');

@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * Chaque test travaille sur un contrat de test dédié (prime 541,00, début il y a trois mois), créé
  * avant le test et supprimé après avec ses paiements : le jeu de démo n'est pas touché, sauf par
- * {@code marquerRetards}, qui fait sur toute la table ce que fait chaque chargement de liste.
+ * {@code marquerRetards}, qui fait sur toute la table ce que fait la tâche de fond horaire.
  * Ignoré si la variable {@code P5_TESTS_BASE_URL} n'est pas définie (voir {@link BaseTestP5}).
  */
 @EnabledIfEnvironmentVariable(named = "P5_TESTS_BASE_URL", matches = ".+")

@@ -246,7 +246,6 @@ class ContratTest {
     @Test
     void transitionsInterditesLeveUneIllegalStateException() {
         assertThrows(IllegalStateException.class, () -> nouveau().suspendre());
-        assertThrows(IllegalStateException.class, () -> nouveau().resilier());
         Contrat actif = actif();
         assertThrows(IllegalStateException.class, actif::activer);
         Contrat resilie = actif();
@@ -260,6 +259,31 @@ class ContratTest {
         assertThrows(IllegalStateException.class, () -> nouveau().reprendre());
         Contrat actif = actif();
         assertThrows(IllegalStateException.class, actif::reprendre);
+    }
+
+    @Test
+    void resilierDepuisEnAttenteEstPossible() {
+        Contrat contrat = nouveau();
+        contrat.resilier();
+        assertEquals(StatutContrat.RESILIE, contrat.getStatut());
+        assertFalse(contrat.isEnCours());
+    }
+
+    @Test
+    void resilierUnRenouvellementEnAttenteLeDetacheDeLAncienContrat() {
+        Contrat suite = actif().renouveler("CTR-S", NOUVEAU_DEBUT, NOUVELLE_FIN, NOUVELLE_PRIME);
+        suite.resilier();
+        assertEquals(StatutContrat.RESILIE, suite.getStatut());
+        assertNull(suite.getContratPrecedent());
+    }
+
+    @Test
+    void resilierUnRenouvellementActiveGardeLeLien() {
+        Contrat precedent = actif();
+        Contrat suite = precedent.renouveler("CTR-S", NOUVEAU_DEBUT, NOUVELLE_FIN, NOUVELLE_PRIME);
+        suite.activer();
+        suite.resilier();
+        assertSame(precedent, suite.getContratPrecedent());
     }
 
     @Test

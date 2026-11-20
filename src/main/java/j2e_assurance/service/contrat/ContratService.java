@@ -189,7 +189,9 @@ public class ContratService {
     }
 
     /**
-     * Résilie un contrat et annule ses paiements non payés dans la même transaction.
+     * Résilie un contrat et annule ses paiements non payés dans la même transaction. Un contrat
+     * encore en attente n'a pas d'échéance (elles naissent à l'activation) : rien n'est annulé.
+     * S'il s'agissait d'un renouvellement, l'ancien contrat peut de nouveau être renouvelé.
      *
      * @return le contrat résilié
      */
@@ -229,7 +231,8 @@ public class ContratService {
 
     /**
      * Renouvelle un contrat ACTIF ou EXPIRE : nouveau contrat EN_ATTENTE lié, mêmes type et
-     * garanties. Un contrat ne se renouvelle qu'une fois. Deux renouvellements simultanés passent
+     * garanties. Un contrat ne se renouvelle qu'une fois, sauf si ce renouvellement a été résilié
+     * avant son activation (il est alors détaché, voir {@link Contrat#resilier()}). Deux renouvellements simultanés passent
      * tous deux le premier contrôle ; le second bute alors sur la contrainte d'unicité de
      * {@code contrat_precedent_id}, et ce refus est rendu comme le premier (même message).
      *

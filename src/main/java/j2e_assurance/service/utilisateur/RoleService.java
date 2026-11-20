@@ -26,6 +26,10 @@ public class RoleService {
     /** Rôles indispensables à l'application. */
     public static final Set<String> ROLES_PROTEGES = Set.of(SessionUtil.CLIENT, SessionUtil.AGENT, SessionUtil.ADMIN);
 
+    /** Avertissement ajouté au message de création d'un rôle : aucun espace n'est associé aux rôles créés. */
+    public static final String AVERTISSEMENT_ROLE_SANS_ESPACE =
+            "Un compte portant ce rôle ne pourra pas se connecter tant qu'aucun espace ne lui est associé.";
+
     private static final Pattern LIBELLE = Pattern.compile("[A-Z][A-Z0-9_]{1,49}");
 
     /**

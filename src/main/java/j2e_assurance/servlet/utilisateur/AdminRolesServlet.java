@@ -69,7 +69,8 @@ public class AdminRolesServlet extends HttpServlet {
         if (erreurs.isEmpty()) {
             try {
                 service.creer(libelle);
-                SessionUtil.flash(request, SessionUtil.SUCCES, "Le rôle " + libelle + " a été créé.");
+                SessionUtil.flash(request, SessionUtil.SUCCES, "Le rôle " + libelle + " a été créé. "
+                        + RoleService.AVERTISSEMENT_ROLE_SANS_ESPACE);
                 response.sendRedirect(request.getContextPath() + "/admin/roles");
                 return;
             } catch (RegleMetierException e) {
