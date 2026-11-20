@@ -27,7 +27,9 @@ Les variables `SUPABASE_DB_URL` et `SUPABASE_DB_USER` sont facultatives. Elles p
 
 ## Sécurité du schéma partagé
 
-Hibernate est configuré avec `hibernate.hbm2ddl.auto=none`. Il ne crée, ne modifie et ne supprime donc aucune table automatiquement. Les évolutions du schéma doivent être décidées par le groupe et appliquées avec une migration SQL commune.
+Hibernate est configuré avec `hibernate.hbm2ddl.auto=none`. Il ne crée, ne modifie et ne supprime donc aucune table automatiquement. Ne définissez jamais `ASSURANCE_HBM2DDL=update` sur Supabase : cette variable sert à la base locale (`validate` conseillé).
+
+Le schéma attendu par le code est celui des scripts `sql/01_utilisateurs.sql` à `sql/05_paiements.sql`, joués dans l'ordre des numéros. Ils sont rejouables, mais les appliquer sur Supabase est une décision du groupe : voyez avec Maikel avant de le faire.
 
 Le pool HikariCP conserve zéro connexion inutilisée et autorise au maximum deux connexions par application. Cette limite est adaptée aux six environnements de développement du groupe.
 
@@ -36,9 +38,9 @@ Le pool HikariCP conserve zéro connexion inutilisée et autorise au maximum deu
 La console Tomcat doit contenir une ligne semblable à :
 
 ```text
-Connexion Supabase active : postgres.ijhizlqsurnohxecfryg via aws-0-eu-west-1.pooler.supabase.com:5432
+Connexion PostgreSQL active : postgres.ijhizlqsurnohxecfryg via aws-0-eu-west-1.pooler.supabase.com:5432
 ```
 
-Si le mot de passe est absent ou si Supabase est inaccessible, l'application reste disponible en mode démonstration et une erreur est inscrite dans les journaux Tomcat.
+Si le mot de passe est absent, aucune connexion n'est ouverte : le journal contient « Base de données non configurée (SUPABASE_DB_PASSWORD absente) » et les pages qui lisent la base répondent 503. Si Supabase est injoignable au démarrage, le journal contient « Connexion PostgreSQL indisponible » ; les pages répondent 503 et l'application retente la connexion à la demande, sans redémarrer Tomcat.
 
-La P3 utilise encore `ContratDemoService`. Son branchement sur `ContratService` sera effectué lorsque la table `contrats` contiendra toutes les colonnes prévues par le modèle commun.
+Tous les modules, contrats compris, lisent et écrivent dans cette base par `ContratService` et les autres services : il n'y a plus de service de démonstration en mémoire.
