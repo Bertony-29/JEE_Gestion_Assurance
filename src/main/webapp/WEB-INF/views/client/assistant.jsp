@@ -15,8 +15,8 @@
             </span>
             <c:if test="${not empty historique}">
                 <form method="post" action="${pageContext.request.contextPath}/espace-client/assistant">
+                    <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                     <input type="hidden" name="action" value="effacer">
-                    <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
                     <button class="secondary-button" type="submit">Nouvelle conversation</button>
                 </form>
             </c:if>
@@ -50,7 +50,7 @@
 
         <div class="question-suggestions">
             <form method="post" action="${pageContext.request.contextPath}/espace-client/assistant">
-                <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
+                <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                 <button name="question" value="Quels sont mes contrats actifs ?">Quels sont mes contrats actifs ?</button>
                 <button name="question" value="Quelles garanties possède mon assurance automobile ?">Quelles garanties possède mon assurance automobile ?</button>
                 <button name="question" value="Comment déclarer un sinistre ?">Comment déclarer un sinistre ?</button>
@@ -62,7 +62,7 @@
 
         <form id="assistant-question-form" class="chat-form" method="post"
               action="${pageContext.request.contextPath}/espace-client/assistant">
-            <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
+            <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
             <label for="question" class="visually-hidden">Votre question</label>
             <textarea id="question" name="question" rows="2" maxlength="${longueurMax}"
                       placeholder="Écrivez votre question..."><c:out value="${questionSaisie}"/></textarea>

@@ -51,30 +51,35 @@
             <div class="contract-actions">
                 <c:if test="${contrat.statut == 'EN_ATTENTE'}">
                     <form method="post" action="${ctx}/contrats/${contrat.id}/activer">
+                        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                         <input type="hidden" name="version" value="${contrat.version}">
                         <button class="primary-button button-reset" type="submit">Activer</button>
                     </form>
                 </c:if>
                 <c:if test="${contrat.statut == 'ACTIF'}">
                     <form method="post" action="${ctx}/contrats/${contrat.id}/suspendre">
+                        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                         <input type="hidden" name="version" value="${contrat.version}">
                         <button class="secondary-button button-reset" type="submit">Suspendre</button>
                     </form>
                 </c:if>
                 <c:if test="${contrat.statut == 'SUSPENDU'}">
                     <form method="post" action="${ctx}/contrats/${contrat.id}/reprendre">
+                        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                         <input type="hidden" name="version" value="${contrat.version}">
                         <button class="primary-button button-reset" type="submit">Reprendre</button>
                     </form>
                 </c:if>
                 <c:if test="${contrat.statut == 'ACTIF' or contrat.statut == 'SUSPENDU'}">
                     <form method="post" action="${ctx}/contrats/${contrat.id}/resilier">
+                        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                         <input type="hidden" name="version" value="${contrat.version}">
                         <button class="danger-button" type="submit">Résilier</button>
                     </form>
                 </c:if>
                 <c:if test="${peutExpirer}">
                     <form method="post" action="${ctx}/contrats/${contrat.id}/expirer">
+                        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                         <input type="hidden" name="version" value="${contrat.version}">
                         <button class="secondary-button button-reset" type="submit">Marquer comme expiré</button>
                     </form>
@@ -108,6 +113,7 @@
                         <c:if test="${peutEcrire and contrat.enCours}">
                             <td>
                                 <form method="post" action="${ctx}/contrats/${contrat.id}/garanties/retirer">
+                                    <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                                     <input type="hidden" name="garantieId" value="${g.id}">
                                     <input type="hidden" name="version" value="${contrat.version}">
                                     <button class="danger-button" type="submit">Retirer</button>
@@ -124,6 +130,7 @@
         </div>
         <c:if test="${peutEcrire and contrat.enCours and not empty garantiesDisponibles}">
             <form class="contract-filters" method="post" action="${ctx}/contrats/${contrat.id}/garanties/ajouter">
+                <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                 <input type="hidden" name="version" value="${contrat.version}">
                 <label>
                     <span>Ajouter une garantie</span>

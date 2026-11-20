@@ -22,12 +22,14 @@
         <div class="contract-heading-actions">
             <a class="secondary-button" href="${ctx}/admin/types-assurance/modifier?id=${type.id}">Modifier</a>
             <form method="post" action="${ctx}/admin/types-assurance/activer">
+                <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                 <input type="hidden" name="id" value="<c:out value='${type.id}'/>">
                 <input type="hidden" name="actif" value="${type.actif ? 'false' : 'true'}">
                 <button class="secondary-button" type="submit">${type.actif ? 'Désactiver' : 'Activer'}</button>
             </form>
             <form method="post" action="${ctx}/admin/types-assurance/supprimer"
                   onsubmit="return confirm('Supprimer ce type ?')">
+                <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                 <input type="hidden" name="id" value="<c:out value='${type.id}'/>">
                 <button class="danger-button" type="submit">Supprimer</button>
             </form>

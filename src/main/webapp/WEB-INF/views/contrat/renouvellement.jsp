@@ -37,6 +37,7 @@
     </section>
 
     <form class="contract-form contract-panel" method="post" action="${ctx}/contrats/${contrat.id}/renouveler">
+        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
         <input type="hidden" name="version" value="${contrat.version}">
         <div class="form-grid">
             <label>

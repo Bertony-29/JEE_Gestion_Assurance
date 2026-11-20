@@ -1,0 +1,4 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%-- Jeton anti-CSRF (j2e_assurance.filter.FiltreCsrf) : une directive include de ce fragment juste après
+     la balise d'ouverture de chaque formulaire envoyé en POST. Sans lui, l'envoi reçoit une erreur 403. --%>
+<input type="hidden" name="_csrf" value="<c:out value='${sessionScope.jetonCsrf}'/>">

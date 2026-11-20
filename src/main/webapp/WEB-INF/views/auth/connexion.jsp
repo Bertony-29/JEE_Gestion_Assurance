@@ -19,6 +19,7 @@
     <c:if test="${not empty erreur}"><p class="alert alert-error"><c:out value="${erreur}"/></p></c:if>
 
     <form class="contract-panel contract-form" method="post" action="${pageContext.request.contextPath}/connexion">
+        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
         <div class="form-grid">
             <label>
                 <span>Adresse e-mail *</span>

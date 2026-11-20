@@ -28,6 +28,7 @@
     <c:if test="${not empty erreurs}"><p class="alert alert-error">Le formulaire contient des erreurs.</p></c:if>
 
     <form class="contract-panel contract-form" method="post" action="${pageContext.request.contextPath}/admin/utilisateurs/modifier">
+        <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
         <input type="hidden" name="id" value="<c:out value='${utilisateur.id}'/>">
         <div class="form-grid">
             <label>
@@ -63,6 +64,7 @@
 
     <c:if test="${not soiMeme}">
         <form class="contract-panel contract-form" method="post" action="${pageContext.request.contextPath}/admin/utilisateurs/role">
+            <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
         <input type="hidden" name="id" value="<c:out value='${utilisateur.id}'/>">
             <div class="form-grid">
                 <label>
@@ -82,6 +84,7 @@
         </form>
 
         <form class="contract-panel contract-form" method="post" action="${pageContext.request.contextPath}/admin/utilisateurs/etat">
+            <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
         <input type="hidden" name="id" value="<c:out value='${utilisateur.id}'/>">
             <input type="hidden" name="actif" value="${utilisateur.actif ? 'false' : 'true'}">
             <div class="form-actions">
