@@ -12,10 +12,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.sql.SQLException;
+import java.sql.SQLTransientConnectionException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Filtre commun appliqué à toutes les adresses de l'application.
@@ -27,7 +30,8 @@ import java.util.Set;
  *       session fermée ; rôle changé, session mise à jour avant le contrôle des droits ;</li>
  *   <li>applique la table des droits (section 6 du contrat commun) : adresse publique, ou utilisateur
  *       connecté exigé (sinon redirection vers {@code /connexion}), ou rôle exigé (sinon erreur 403) ;</li>
- *   <li>traduit une {@link BaseIndisponibleException} (directe ou en cause) en erreur 503.</li>
+ *   <li>traduit en erreur 503 une {@link BaseIndisponibleException} (directe ou en cause), ainsi qu'une
+ *       connexion à la base perdue en cours de route (base tombée après le démarrage).</li>
  * </ul>
  * Chaque servlet garde en plus son propre contrôle {@code SessionUtil.exiger(...)}.
  */
@@ -48,6 +52,26 @@ public class FiltreAcces extends HttpFilter {
     private static final Set<String> CLIENT = Set.of(SessionUtil.CLIENT);
     private static final Set<String> AGENT_ADMIN = Set.of(SessionUtil.AGENT, SessionUtil.ADMIN);
     private static final Set<String> ROLES_CONNUS = Set.of(SessionUtil.CLIENT, SessionUtil.AGENT, SessionUtil.ADMIN);
+
+    /** Classe des codes SQL d'erreur de connexion (norme SQL : 08001, 08006...). */
+    private static final String CLASSE_ERREUR_CONNEXION = "08";
+
+    /** Relecture en base du rôle d'un utilisateur s'il est actif. */
+    private final transient Function<Long, Optional<String>> lectureRole;
+
+    /** Crée le filtre, qui relit le rôle par {@link AuthService#roleSiActif(Long)}. */
+    public FiltreAcces() {
+        this(id -> new AuthService().roleSiActif(id));
+    }
+
+    /**
+     * Crée le filtre avec une autre relecture du rôle (tests : base qui tombe en cours de route).
+     *
+     * @param lectureRole relecture du rôle d'un utilisateur actif
+     */
+    FiltreAcces(Function<Long, Optional<String>> lectureRole) {
+        this.lectureRole = lectureRole;
+    }
 
     /**
      * Indique si une adresse est accessible sans être connecté.
@@ -205,12 +229,12 @@ public class FiltreAcces extends HttpFilter {
      * inactif ou introuvable : session invalidée, la requête continue comme anonyme (donc renvoi vers
      * {@code /connexion} sur une adresse protégée). Rôle changé : la session prend le nouveau rôle.
      */
-    private static void rafraichirSession(HttpServletRequest req, String chemin) {
+    private void rafraichirSession(HttpServletRequest req, String chemin) {
         Long utilisateurId = SessionUtil.utilisateurId(req);
         if (utilisateurId == null || correspond(chemin, "/assets")) {
             return;
         }
-        String role = roleAJour(new AuthService().roleSiActif(utilisateurId));
+        String role = roleAJour(lectureRole.apply(utilisateurId));
         HttpSession session = req.getSession(false);
         if (role == null) {
             session.invalidate();
@@ -220,10 +244,12 @@ public class FiltreAcces extends HttpFilter {
     }
 
     /**
-     * Cherche une {@link BaseIndisponibleException} dans une erreur et ses causes successives.
+     * Cherche une {@link BaseIndisponibleException} dans une erreur et ses causes successives. Une connexion
+     * perdue en cours de route (base tombée après le démarrage) ne lève pas cette exception mais une erreur
+     * SQL de connexion, enveloppée par Hibernate : elle est traduite en {@link BaseIndisponibleException}.
      *
      * @param erreur erreur levée par la chaîne
-     * @return l'exception trouvée, ou {@code null}
+     * @return l'exception trouvée (ou construite pour une connexion perdue), ou {@code null}
      */
     static BaseIndisponibleException trouverBaseIndisponible(Throwable erreur) {
         Throwable courante = erreur;
@@ -232,12 +258,30 @@ public class FiltreAcces extends HttpFilter {
             if (courante instanceof BaseIndisponibleException indisponible) {
                 return indisponible;
             }
+            if (connexionPerdue(courante)) {
+                return new BaseIndisponibleException("La connexion à la base de données a été perdue.", courante);
+            }
             Throwable suivante = courante instanceof ServletException servlet && servlet.getRootCause() != null
                     ? servlet.getRootCause() : courante.getCause();
             courante = suivante == courante ? null : suivante;
             profondeur++;
         }
         return null;
+    }
+
+    /**
+     * Indique si une erreur est une perte de connexion à la base : délai d'attente du réservoir de connexions
+     * dépassé ({@link SQLTransientConnectionException}) ou code SQL de la classe {@code 08}.
+     *
+     * @param erreur erreur à examiner (une seule, sans ses causes)
+     * @return vrai si la base n'est plus joignable
+     */
+    static boolean connexionPerdue(Throwable erreur) {
+        if (erreur instanceof SQLTransientConnectionException) {
+            return true;
+        }
+        return erreur instanceof SQLException sql && sql.getSQLState() != null
+                && sql.getSQLState().startsWith(CLASSE_ERREUR_CONNEXION);
     }
 
     private static boolean correspond(String chemin, String prefixe) {

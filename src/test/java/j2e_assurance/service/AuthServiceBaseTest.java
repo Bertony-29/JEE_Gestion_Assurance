@@ -148,4 +148,15 @@ class AuthServiceBaseTest extends BaseDeTest {
         assertThrows(RegleMetierException.class, () -> auth.modifierMotDePasse(id, "faux-ancien-mdp", "nouveau-mdp-p1"));
         assertEquals(id, auth.authentifier(email, MOT_DE_PASSE).getId());
     }
+
+    @Test
+    void unMotDePasseDePlusDe72OctetsEstSimplementFaux() throws AuthentificationException {
+        String email = emailUnique();
+        Long id = inscrire(email);
+        String tropLong = "é".repeat(37);
+        assertThrows(RegleMetierException.class, () -> auth.modifierMotDePasse(id, tropLong, "nouveau-mdp-p1"));
+        assertThrows(AuthentificationException.class, () -> auth.authentifier(email, tropLong));
+        assertThrows(AuthentificationException.class, () -> auth.authentifier(email, "a".repeat(200)));
+        assertEquals(id, auth.authentifier(email, MOT_DE_PASSE).getId());
+    }
 }
