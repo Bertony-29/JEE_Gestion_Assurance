@@ -208,17 +208,24 @@ public class Contrat {
     }
 
     /**
-     * Retire une garantie du contrat.
+     * Retire une garantie du contrat. Un contrat garde toujours au moins une garantie :
+     * la dernière ne peut pas être retirée.
      *
      * @param garantie garantie à retirer
-     * @throws IllegalStateException si le contrat est terminé ou n'a pas cette garantie
+     * @throws IllegalStateException si le contrat est terminé, n'a pas cette garantie
+     *                               ou si c'est sa dernière garantie
      */
     public void retirerGarantie(Garantie garantie) {
         Objects.requireNonNull(garantie, "La garantie est obligatoire.");
         verifierEnCours();
-        if (!garanties.remove(garantie)) {
+        if (!garanties.contains(garantie)) {
             throw new IllegalStateException("Le contrat n'a pas la garantie « " + garantie.getNom() + " ».");
         }
+        if (garanties.size() == 1) {
+            throw new IllegalStateException("« " + garantie.getNom() + " » est la dernière garantie du contrat :"
+                    + " un contrat garde au moins une garantie. Ajoutez-en une autre avant de la retirer.");
+        }
+        garanties.remove(garantie);
     }
 
     /** Passe le contrat de EN_ATTENTE à ACTIF. */
@@ -269,13 +276,16 @@ public class Contrat {
     /**
      * Prépare le renouvellement : nouveau contrat EN_ATTENTE, même client, même type et mêmes
      * garanties, lié à celui-ci. L'unicité du renouvellement est vérifiée par le service.
+     * Seules les garanties encore proposées par le type sont recopiées ; s'il n'en reste aucune,
+     * le renouvellement est refusé, car un contrat a toujours au moins une garantie.
      *
      * @param nouveauNumero     numéro du nouveau contrat
      * @param nouvelleDateDebut début, après la fin de ce contrat
      * @param nouvelleDateFin   fin du nouveau contrat
      * @param nouvellePrime     prime du nouveau contrat
      * @return le nouveau contrat, non encore persisté
-     * @throws IllegalStateException    si ce contrat n'est ni ACTIF ni EXPIRE
+     * @throws IllegalStateException    si ce contrat n'est ni ACTIF ni EXPIRE, ou si aucune de
+     *                                  ses garanties n'est encore proposée par le type
      * @throws IllegalArgumentException si les dates ou la prime sont invalides
      */
     public Contrat renouveler(String nouveauNumero, LocalDate nouvelleDateDebut,
@@ -291,6 +301,10 @@ public class Contrat {
         Contrat renouvellement = new Contrat(nouveauNumero, nouvelleDateDebut,
                 nouvelleDateFin, nouvellePrime, client, typeAssurance);
         garanties.stream().filter(typeAssurance::proposeGarantie).forEach(renouvellement.garanties::add);
+        if (renouvellement.garanties.isEmpty()) {
+            throw new IllegalStateException("Aucune garantie de l'ancien contrat n'est encore proposée par le type "
+                    + typeAssurance.getNom() + " : créez un nouveau contrat.");
+        }
         renouvellement.contratPrecedent = this;
         return renouvellement;
     }
