@@ -1113,6 +1113,57 @@
     .acces-carte:has(.alerte-erreur) { animation: secouer var(--d-4) var(--sortie); }
 
     /* ---- Statistiques (graphiques) : compléments propres à cette page ---- */
+    /* Palette des séries. statistiques.js la lit au moment du dessin : une sonde cachée (.stats-sonde) prend
+       chaque jeton pour couleur, le navigateur le résout (oklch, light-dark), le script le passe à Chart.js.
+       Même formule que les pastilles : une teinte d'état, plus lumineuse en sombre pour garder le contraste. */
+    .statistiques {
+        --serie-accent:  light-dark(var(--accent), oklch(0.7 0.15 var(--t-info)));
+        --serie-succes:  light-dark(oklch(0.63 0.15 var(--t-succes)), oklch(0.75 0.15 var(--t-succes)));
+        --serie-violet:  light-dark(oklch(0.58 0.17 var(--t-violet)), oklch(0.72 0.15 var(--t-violet)));
+        --serie-attente: light-dark(oklch(0.74 0.15 var(--t-attente)), oklch(0.8 0.14 var(--t-attente)));
+        --serie-alerte:  light-dark(oklch(0.67 0.17 var(--t-alerte)), oklch(0.76 0.15 var(--t-alerte)));
+        --serie-danger:  light-dark(oklch(0.6 0.19 var(--t-danger)), oklch(0.72 0.16 var(--t-danger)));
+        --serie-neutre:  light-dark(oklch(0.74 0.006 80), oklch(0.52 0.006 80));
+    }
+    .stats-sonde { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+
+    /* Intertitres des sections, alignés sur le bord des cartes. */
+    .stats-intertitre { padding-inline: var(--e-1); }
+
+    /* Chiffres clés : quatre colonnes sur grand écran, deux sur tablette, une sur téléphone ;
+       le résultat technique (carte inverse) occupe deux colonnes, à côté des deux montants dont il découle. */
+    @media (min-width: 560px) {
+        .stats-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .stats-vedette { grid-column: span 2; }
+    }
+    @media (min-width: 1080px) {
+        .stats-chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .stats-vedette {
+        align-content: space-between;
+        background:
+            radial-gradient(120% 160% at 100% 0%, color-mix(in oklch, var(--accent) 42%, transparent), transparent 62%),
+            var(--inverse-fond);
+    }
+    .stats-vedette .chiffre-valeur { font-size: clamp(2.25rem, 1.7rem + 1.8vw, 3.25rem); letter-spacing: -0.04em; }
+    /* « non calculable » à la place d'un taux : texte courant, pas un chiffre géant. */
+    .stats-indisponible { color: var(--texte-doux); font-family: var(--police); font-size: var(--t-moyen); font-weight: 500; letter-spacing: 0; }
+
+    /* Carte de graphique : titre, zone de hauteur fixe (Chart.js la remplit), note éventuelle.
+       La zone se cale en bas de la carte : sur une même rangée, les graphiques restent alignés
+       même quand un titre passe sur deux lignes. */
+    .stats-graphique { display: grid; grid-template-rows: auto 1fr auto; }
+    .stats-graphique .carte-titre { margin-bottom: var(--e-3); }
+    .stats-zone { position: relative; align-self: end; block-size: 260px; min-inline-size: 0; }
+    .stats-zone canvas { border-radius: var(--r-petit); }
+    .stats-graphique > p { margin-top: var(--e-3); }
+
+    /* Indicateurs de l'administrateur : les quatre taux en carré à gauche, le graphique à droite. */
+    .stats-performance { display: grid; gap: var(--e-4); }
+    @media (min-width: 960px) {
+        .stats-performance { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+        .stats-taux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
 }
 
 /* ------------------------------------------------------------- structure */
