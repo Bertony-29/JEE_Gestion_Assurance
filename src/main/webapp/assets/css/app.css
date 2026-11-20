@@ -1001,6 +1001,85 @@
 
     /* ---- Tableaux de bord et listes (accueils, contrats) : compléments propres à ces pages ---- */
 
+    /* Accueil : listes dans une colonne large, actions rapides dans une colonne étroite à droite
+       (sur grand écran seulement ; en dessous, les deux colonnes s'empilent). */
+    .tableau-bord { display: grid; gap: var(--e-8) var(--e-6); align-items: start; }
+    @media (min-width: 1280px) {
+        .tableau-bord { grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); }
+        .tableau-bord > aside { position: sticky; top: var(--e-6); }
+    }
+
+    /* Chiffres de l'accueil sur téléphone : la carte sombre sur toute la largeur, les deux autres côte à côte. */
+    @media (max-width: 719px) {
+        .chiffres-accueil { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .chiffres-accueil > .carte-inverse { grid-column: 1 / -1; }
+    }
+
+    /* Titre d'une section posée sur le fond : surtitre et titre à gauche, lien « Voir » aligné sur le titre.
+       <div class="section-titre"><div><p class="surtitre">Contrats</p><h2>Mes contrats</h2></div><a href="...">Voir</a></div> */
+    .section-titre { display: flex; align-items: end; justify-content: space-between; gap: var(--e-3); margin-bottom: var(--e-3); padding-inline: var(--e-5); }
+    .section-titre > div { display: grid; gap: 2px; min-width: 0; }
+    .section-titre h2 { font-size: var(--t-titre-3); }
+    .section-titre > a { padding-bottom: 2px; color: var(--accent-texte); font-size: var(--t-petit); font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .section-titre > a:hover { text-decoration: underline; }
+    .section-sous-titre { margin: var(--e-6) 0 var(--e-3); padding-inline: var(--e-5); font-size: var(--t-corps); font-weight: 600; }
+    .section-note { margin-top: var(--e-3); padding-inline: var(--e-5); }
+
+    /* Petite liste (date, montant, contrat) : sur téléphone, une ligne compacte au lieu d'une carte à
+       libellés ; le montant passe à droite, le contrat en gris sous la date. À poser avec tableau-cartes. */
+    @container tableau (max-width: 620px) {
+        .tableau-lignes tbody tr { grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--e-3); }
+        .tableau-lignes tbody td { display: block; text-align: left; }
+        .tableau-lignes tbody td::before { content: none; }
+        .tableau-lignes tbody td.num { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-weight: 600; }
+        .tableau-lignes tbody td:last-child { color: var(--texte-doux); font-size: var(--t-petit); }
+    }
+
+    /* Tableau dont la première colonne est le numéro et la dernière le statut : sur téléphone, le numéro
+       devient le titre de la carte et la pastille se place à sa droite. À poser avec tableau-cartes. */
+    @container tableau (max-width: 620px) {
+        .tableau-titree tbody tr { grid-template-columns: minmax(0, 1fr) auto; }
+        .tableau-titree tbody td { grid-column: 1 / -1; }
+        .tableau-titree tbody td:first-child { grid-column: 1; justify-content: flex-start; margin-bottom: 4px; font-size: var(--t-moyen); }
+        .tableau-titree tbody td:last-child { grid-column: 2; grid-row: 1; align-self: center; }
+        .tableau-titree tbody :is(td:first-child, td:last-child)::before { content: none; }
+        .tableau-titree tbody td.tableau-vide { grid-column: 1 / -1; grid-row: auto; margin: 0; }
+    }
+
+    /* État vide plus court, pour une liste parmi d'autres sur la même page. */
+    .vide-compact { padding-block: var(--e-8); }
+    .tableau-vide .vide-icone { margin: 0 auto var(--e-3); }
+
+    /* Chiffre clé dont la valeur est une phrase (aucune échéance) : plus petit qu'un nombre. */
+    .chiffre-valeur-texte { font-size: var(--t-titre-3); letter-spacing: -0.015em; }
+
+    /* Tuile d'action : pastille d'icône, libellé, puis un chevron dessiné en CSS.
+       <a class="tuile tuile-action" href="..."><span class="tuile-action-icone"><svg class="icone">...</svg></span><span>Libellé</span></a> */
+    a.tuile-action { display: flex; align-items: center; gap: var(--e-3); min-height: 60px; padding-block: 10px; }
+    a.tuile-action::after {
+        content: "";
+        flex: none;
+        inline-size: 8px;
+        block-size: 8px;
+        margin-left: auto;
+        margin-right: 4px;
+        border-top: 2px solid var(--texte-pale);
+        border-right: 2px solid var(--texte-pale);
+        rotate: 45deg;
+        transition: translate var(--d-2) var(--sortie);
+    }
+    a.tuile-action:hover::after { translate: 2px 0; }
+    .tuile-action-icone {
+        display: grid;
+        place-content: center;
+        flex: none;
+        inline-size: 38px;
+        block-size: 38px;
+        border-radius: 11px;
+        background: var(--accent-pale);
+        color: var(--accent-texte);
+    }
+
     /* ---- Connexion et inscription : une carte blanche dans un puits, au centre de l'écran. */
     .acces { display: grid; place-items: center; min-height: calc(100dvh - 220px); padding-block: var(--e-6); }
     .acces-puits {
