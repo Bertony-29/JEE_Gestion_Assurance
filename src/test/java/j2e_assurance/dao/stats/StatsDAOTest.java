@@ -1,13 +1,20 @@
 package j2e_assurance.dao.stats;
 
+import j2e_assurance.model.contrat.Contrat;
+import j2e_assurance.model.paiement.Paiement;
+import j2e_assurance.model.paiement.StatutPaiement;
+import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.util.paiement.BaseTestP5;
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.EntityTransaction;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -17,7 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Vérifie les requêtes du tableau de bord contre la vraie base PostgreSQL (jeu de démo chargé).
  * Ignoré si la variable {@code P5_TESTS_BASE_URL} n'est pas définie (voir {@link BaseTestP5}).
- * Lecture seule, sauf la mise à jour des retards (F9) faite à chaque affichage du tableau de bord.
+ * Lecture seule : le tableau de bord n'écrit plus en base (les retards sont marqués en tâche de fond),
+ * ce que vérifie un test sur un contrat et un paiement créés pour lui puis supprimés.
  */
 @EnabledIfEnvironmentVariable(named = "P5_TESTS_BASE_URL", matches = ".+")
 class StatsDAOTest {
@@ -59,6 +67,70 @@ class StatsDAOTest {
         if (taux != null) {
             assertTrue(taux.compareTo(BigDecimal.ZERO) >= 0 && taux.compareTo(new BigDecimal("100")) <= 0,
                     "taux hors de [0, 100] : " + taux);
+        }
+    }
+
+    @Test
+    void tableauDeBordNePassePasEnRetardUneEcheanceDepassee() {
+        Long[] ids = creerContratAvecEcheanceDepassee();
+        try {
+            dao.tableauDeBord();
+            assertEquals(StatutPaiement.EN_ATTENTE, statutPaiement(ids[1]),
+                    "le tableau de bord ne doit plus écrire en base");
+        } finally {
+            supprimerContrat(ids[0]);
+        }
+    }
+
+    /** Crée un contrat actif et une échéance EN_ATTENTE d'hier ; rend {id du contrat, id du paiement}. */
+    private static Long[] creerContratAvecEcheanceDepassee() {
+        EntityManager em = emf.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            Utilisateur client = em.createQuery(
+                            "SELECT u FROM Utilisateur u WHERE u.role.libelle = 'CLIENT' ORDER BY u.id", Utilisateur.class)
+                    .setMaxResults(1).getSingleResult();
+            Long typeId = ((Number) em.createNativeQuery("SELECT id FROM types_assurance ORDER BY id")
+                    .setMaxResults(1).getSingleResult()).longValue();
+            Contrat contrat = new Contrat("TEST-ST-" + System.nanoTime() % 1_000_000_000L,
+                    LocalDate.now().minusMonths(3), LocalDate.now().plusMonths(9), new BigDecimal("120.00"),
+                    client, typeId);
+            contrat.activer();
+            em.persist(contrat);
+            Paiement paiement = new Paiement(new BigDecimal("10.00"), LocalDate.now().minusDays(1), contrat);
+            em.persist(paiement);
+            tx.commit();
+            return new Long[] {contrat.getId(), paiement.getId()};
+        } finally {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            em.close();
+        }
+    }
+
+    private static StatutPaiement statutPaiement(Long paiementId) {
+        EntityManager em = emf.createEntityManager();
+        try {
+            return em.find(Paiement.class, paiementId).getStatut();
+        } finally {
+            em.close();
+        }
+    }
+
+    private static void supprimerContrat(Long contratId) {
+        EntityManager em = emf.createEntityManager();
+        EntityTransaction tx = em.getTransaction();
+        try {
+            tx.begin();
+            em.createQuery("DELETE FROM Paiement p WHERE p.contrat.id = :id")
+                    .setParameter("id", contratId).executeUpdate();
+            em.createQuery("DELETE FROM Contrat c WHERE c.id = :id")
+                    .setParameter("id", contratId).executeUpdate();
+            tx.commit();
+        } finally {
+            em.close();
         }
     }
 

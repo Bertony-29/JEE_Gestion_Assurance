@@ -141,6 +141,30 @@ class UtilisateurServiceBaseTest extends BaseDeTest {
     }
 
     @Test
+    void telephoneEtAdresseVidesSontRangesNullALInscriptionEtALaModification() {
+        String email = emailUnique();
+        Long id = auth.inscrire(email, "motdepasse-p1", "NomTestP1", "PrenomTestP1", "", null);
+        assertNull(service.trouver(id).getNumero());
+        assertNull(service.trouver(id).getAdresse());
+
+        service.modifierInformations(id, saisie("NomTestP1", email));
+        assertEquals("0612345678", service.trouver(id).getNumero());
+        assertEquals("2 rue du Test", service.trouver(id).getAdresse());
+
+        Map<String, String> parametres = new HashMap<>();
+        parametres.put("nom", "NomTestP1");
+        parametres.put("prenom", "PrenomTestP1");
+        parametres.put("email", email);
+        parametres.put("telephone", "  ");
+        parametres.put("adresse", "");
+        Map<String, String> erreurs = new HashMap<>();
+        service.modifierInformations(id, SaisieUtilisateur.lire(parametres::get, false, erreurs));
+        assertTrue(erreurs.isEmpty(), erreurs.toString());
+        assertNull(service.trouver(id).getNumero());
+        assertNull(service.trouver(id).getAdresse());
+    }
+
+    @Test
     void changerEtatDuDernierAdminActifEstRefuse() {
         // L'administrateur de démonstration reste actif : le seul compte désactivé est celui créé ici.
         Long adminDemoId = service.rechercher(null, "ADMIN").get(0).getId();

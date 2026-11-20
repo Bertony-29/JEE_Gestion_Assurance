@@ -346,10 +346,12 @@ class ContratServiceBaseTest extends BaseDeTest {
     }
 
     @Test
-    void resilierUnContratEnAttenteEstRefuse() {
+    void resilierUnContratEnAttenteReussitSansCreerDEcheance() {
         Contrat contrat = creer();
-        assertThrows(IllegalStateException.class, () -> service.resilier(contrat.getId(), contrat.getVersion()));
-        assertEquals(StatutContrat.EN_ATTENTE, statutEnBase(contrat.getId()));
+        Contrat resilie = service.resilier(contrat.getId(), contrat.getVersion());
+        assertEquals(StatutContrat.RESILIE, resilie.getStatut());
+        assertEquals(StatutContrat.RESILIE, statutEnBase(contrat.getId()));
+        assertTrue(statutsPaiements(contrat.getId()).isEmpty());
     }
 
     // ----- Suspension, reprise, expiration -----
@@ -416,6 +418,21 @@ class ContratServiceBaseTest extends BaseDeTest {
         assertThrows(IllegalStateException.class, () -> service.renouveler(
                 actif.getId(), version, nouveauDebut.plusDays(5), nouveauDebut.plusYears(1), PRIME));
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
+    }
+
+    @Test
+    void unRenouvellementResilieAvantActivationPermetDeRenouvelerDeNouveau() {
+        Contrat actif = creerActif();
+        long version = actif.getVersion();
+        LocalDate nouveauDebut = fin.plusDays(1);
+        Contrat abandonne = service.renouveler(actif.getId(), version, nouveauDebut, nouveauDebut.plusYears(1), PRIME);
+        contratsCrees.add(abandonne.getId());
+        service.resilier(abandonne.getId(), abandonne.getVersion());
+        assertTrue(service.renouvellementDe(actif.getId()).isEmpty());
+        Contrat suite = service.renouveler(actif.getId(), version, nouveauDebut, nouveauDebut.plusYears(1), PRIME);
+        contratsCrees.add(suite.getId());
+        assertEquals(Optional.of(suite.getId()), service.renouvellementDe(actif.getId()).map(Contrat::getId));
+        assertEquals(StatutContrat.RESILIE, statutEnBase(abandonne.getId()));
     }
 
     @Test

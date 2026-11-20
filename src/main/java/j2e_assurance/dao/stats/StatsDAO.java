@@ -3,7 +3,6 @@ package j2e_assurance.dao.stats;
 import j2e_assurance.util.JPAUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.Tuple;
 import jakarta.persistence.TupleElement;
 
@@ -256,13 +255,6 @@ public class StatsDAO {
             ORDER BY montant_en_retard DESC
             """;
 
-    /** F9 : passe EN_RETARD tout paiement EN_ATTENTE dont l'échéance est dépassée. */
-    private static final String F9_MISE_A_JOUR_RETARDS = """
-            UPDATE paiements
-            SET statut = 'EN_RETARD'
-            WHERE statut = 'EN_ATTENTE' AND date_echeance < CURRENT_DATE
-            """;
-
     /** I1 : taux de résiliation des contrats commencés dans les 12 mois. */
     private static final String I1_TAUX_RESILIATION = """
             SELECT
@@ -318,13 +310,12 @@ public class StatsDAO {
     // ---------------------------------------------------------------- tableau de bord
 
     /**
-     * Construit le tableau de bord commun à l'agent et à l'administrateur : met d'abord à jour
-     * les retards (F9) pour que les chiffres soient justes, puis lance les requêtes affichées.
+     * Construit le tableau de bord commun à l'agent et à l'administrateur, en lecture seule : les
+     * retards sont marqués en tâche de fond toutes les heures ({@code MarquageRetardsListener}).
      *
      * @return compteurs, séries et liste de relance, sans les indicateurs de performance
      */
     public TableauDeBord tableauDeBord() {
-        mettreAJourRetards();
         TableauDeBord t = new TableauDeBord();
         t.clients = nombreClients();
         t.contrats = compteursContrats();
@@ -354,30 +345,6 @@ public class StatsDAO {
         t.tauxAcceptationSinistres = tauxAcceptationSinistres();
         t.ratioSinistresPrimes = ratioSinistresPrimes();
         t.primeMoyenneParType = primeMoyenneParType();
-    }
-
-    /**
-     * F9 : passe {@code EN_RETARD} les paiements {@code EN_ATTENTE} dont l'échéance est dépassée,
-     * dans une transaction. Sans effet si c'est déjà fait (on peut l'appeler à chaque affichage).
-     *
-     * @return nombre de paiements passés en retard
-     */
-    public int mettreAJourRetards() {
-        EntityManager em = fournisseurEm.get();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            int nb = em.createNativeQuery(F9_MISE_A_JOUR_RETARDS).executeUpdate();
-            tx.commit();
-            return nb;
-        } catch (RuntimeException e) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
-            throw e;
-        } finally {
-            em.close();
-        }
     }
 
     // ---------------------------------------------------------------- clients

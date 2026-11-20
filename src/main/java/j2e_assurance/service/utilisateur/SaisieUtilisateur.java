@@ -11,8 +11,9 @@ import java.util.regex.Pattern;
 
 /**
  * Saisie des informations personnelles d'un utilisateur (inscription, profil, création et modification
- * par l'administrateur), lue et validée champ par champ. Les valeurs saisies sont gardées telles quelles
- * pour réafficher le formulaire ; les valeurs validées sont rangées après nettoyage.
+ * par l'administrateur), lue et validée champ par champ. Le téléphone et l'adresse sont facultatifs : vides, ils
+ * valent {@code null}. Les valeurs saisies sont gardées telles quelles pour réafficher le formulaire ; les
+ * valeurs validées sont rangées après nettoyage.
  */
 public final class SaisieUtilisateur {
 
@@ -50,8 +51,10 @@ public final class SaisieUtilisateur {
                 parametres, "prenom");
         String email = ValidationUtil.email(parametres.apply("email"), "email", erreurs);
         saisie.email = email != null ? email.toLowerCase(Locale.ROOT) : brut(parametres, "email");
-        saisie.telephone = garder(telephone(parametres.apply("telephone"), erreurs), parametres, "telephone");
-        saisie.adresse = garder(ValidationUtil.texte(parametres.apply("adresse"), "adresse", 255, erreurs),
+        saisie.telephone = garderFacultatif(telephone(parametres.apply("telephone"), erreurs), parametres,
+                "telephone");
+        saisie.adresse = garderFacultatif(
+                ValidationUtil.texteFacultatif(parametres.apply("adresse"), "adresse", 255, erreurs),
                 parametres, "adresse");
         if (avecMotDePasse) {
             saisie.motDePasse = motDePasse(parametres.apply("motDePasse"), parametres.apply("confirmation"),
@@ -107,15 +110,15 @@ public final class SaisieUtilisateur {
     }
 
     /**
-     * Valide un numéro de téléphone : chiffres, espaces, points ou tirets, un {@code +} initial permis,
-     * de 10 à 15 chiffres.
+     * Valide un numéro de téléphone facultatif : un champ vide est accepté (résultat {@code null}) ; sinon
+     * chiffres, espaces, points ou tirets, un {@code +} initial permis, de 10 à 15 chiffres.
      *
      * @param valeur  saisie brute
      * @param erreurs reçoit un message sous {@code telephone}
-     * @return le numéro sans espaces autour, ou {@code null} s'il est invalide
+     * @return le numéro sans espaces autour, ou {@code null} s'il est vide ou invalide
      */
     public static String telephone(String valeur, Map<String, String> erreurs) {
-        String texte = ValidationUtil.texte(valeur, "telephone", 20, erreurs);
+        String texte = ValidationUtil.texteFacultatif(valeur, "telephone", 20, erreurs);
         if (texte == null) {
             return null;
         }
@@ -129,6 +132,12 @@ public final class SaisieUtilisateur {
 
     private static String garder(String valide, Function<String, String> parametres, String champ) {
         return valide != null ? valide : brut(parametres, champ);
+    }
+
+    /** Comme {@code garder}, mais un champ vide est rangé {@code null} (jamais une chaîne vide en base). */
+    private static String garderFacultatif(String valide, Function<String, String> parametres, String champ) {
+        String retenu = garder(valide, parametres, champ);
+        return retenu == null || retenu.isEmpty() ? null : retenu;
     }
 
     private static String brut(Function<String, String> parametres, String champ) {

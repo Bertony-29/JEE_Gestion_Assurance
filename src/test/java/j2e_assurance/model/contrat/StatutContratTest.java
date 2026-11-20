@@ -25,8 +25,8 @@ class StatutContratTest {
     }
 
     @Test
-    void enAttenteVaSeulementVersActif() {
-        assertEquals(EnumSet.of(StatutContrat.ACTIF), autorisees(StatutContrat.EN_ATTENTE));
+    void enAttenteVaSeulementVersActifOuResilie() {
+        assertEquals(EnumSet.of(StatutContrat.ACTIF, StatutContrat.RESILIE), autorisees(StatutContrat.EN_ATTENTE));
     }
 
     @Test
@@ -58,8 +58,12 @@ class StatutContratTest {
     @Test
     void enAttenteNePeutPasSauterVersLesAutresEtats() {
         assertFalse(StatutContrat.EN_ATTENTE.peutPasserA(StatutContrat.SUSPENDU));
-        assertFalse(StatutContrat.EN_ATTENTE.peutPasserA(StatutContrat.RESILIE));
         assertFalse(StatutContrat.EN_ATTENTE.peutPasserA(StatutContrat.EXPIRE));
+    }
+
+    @Test
+    void enAttentePeutEtreResilie() {
+        assertTrue(StatutContrat.EN_ATTENTE.peutPasserA(StatutContrat.RESILIE));
     }
 
     @Test

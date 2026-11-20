@@ -218,7 +218,8 @@ public class PaiementDAO {
 
     /**
      * Passe EN_RETARD tout paiement EN_ATTENTE dont l'échéance est dépassée (une seule requête UPDATE).
-     * Appelée au chargement des listes, pour que les écrans et les statistiques soient à jour.
+     * Appelée en tâche de fond toutes les heures par {@code MarquageRetardsListener}, jamais par un
+     * affichage : les écrans et les statistiques ne font que lire.
      *
      * @param aujourdHui date de référence (la date du jour en production)
      * @return le nombre de paiements passés en retard

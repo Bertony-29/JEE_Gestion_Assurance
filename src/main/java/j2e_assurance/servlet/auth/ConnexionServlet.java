@@ -27,6 +27,18 @@ public class ConnexionServlet extends HttpServlet {
     static final String MESSAGE_ECHEC = "Identifiants incorrects.";
 
     /**
+     * Message d'un compte au mot de passe juste dont le rôle n'a pas d'espace (rôle créé par l'administrateur).
+     * Il n'est affiché qu'après une authentification réussie : il ne révèle rien à un inconnu.
+     *
+     * @param role libellé du rôle du compte
+     * @return le message à afficher
+     */
+    static String messageRoleSansEspace(String role) {
+        return "Votre compte porte le rôle « " + role + " », qui n'a pas encore d'espace dans l'application. "
+                + "Contactez un administrateur.";
+    }
+
+    /**
      * Affiche le formulaire de connexion ; un utilisateur déjà connecté part vers son accueil.
      */
     @Override
@@ -48,7 +60,8 @@ public class ConnexionServlet extends HttpServlet {
 
     /**
      * Authentifie l'utilisateur puis redirige selon son rôle ; en cas d'échec (email inconnu, mot de passe faux,
-     * compte désactivé, rôle sans espace), réaffiche le formulaire avec un message unique.
+     * compte désactivé), réaffiche le formulaire avec un message unique ; un compte authentifié dont le rôle n'a
+     * pas d'espace reçoit un message distinct.
      */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -60,7 +73,10 @@ public class ConnexionServlet extends HttpServlet {
             String role = utilisateur.getRole().getLibelle();
             if (!SessionUtil.CLIENT.equals(role) && !SessionUtil.AGENT.equals(role)
                     && !SessionUtil.ADMIN.equals(role)) {
-                throw new AuthentificationException("Identifiants incorrects.");
+                request.setAttribute("erreur", messageRoleSansEspace(role));
+                request.setAttribute("email", email);
+                afficher(request, response);
+                return;
             }
             SessionUtil.connecter(request, utilisateur.getId(), role, utilisateur.getPrenom(), utilisateur.getNom());
             response.sendRedirect(request.getContextPath() + SessionUtil.accueil(role));

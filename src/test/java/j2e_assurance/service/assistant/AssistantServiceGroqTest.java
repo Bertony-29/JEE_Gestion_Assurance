@@ -1,13 +1,21 @@
 package j2e_assurance.service.assistant;
 
+import com.openai.core.http.Headers;
+import com.openai.errors.InternalServerException;
+import com.openai.errors.OpenAIIoException;
+import com.openai.errors.PermissionDeniedException;
+import com.openai.errors.RateLimitException;
+import com.openai.errors.UnauthorizedException;
 import org.junit.jupiter.api.Test;
 
+import java.net.SocketTimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -80,13 +88,98 @@ class AssistantServiceGroqTest {
             return "  ";
         });
 
-        IllegalStateException erreur = assertThrows(
-                IllegalStateException.class,
+        AssistantIndisponibleException erreur = assertThrows(
+                AssistantIndisponibleException.class,
                 () -> service.repondre("Bonjour", ContexteExemple.complet())
         );
 
-        assertTrue(erreur.getMessage().contains("Impossible"));
+        assertEquals(AssistantIndisponibleException.MESSAGE_REPONSE_VIDE, erreur.getMessage());
         assertEquals(2, nombreAppels.get());
+    }
+
+    @Test
+    void uneCleRefuseeDonneLeMessageCleInvalide() {
+        assertEquals(AssistantIndisponibleException.MESSAGE_CLE_INVALIDE, messageDePanne(
+                UnauthorizedException.builder().headers(Headers.builder().build()).build()));
+        assertEquals(AssistantIndisponibleException.MESSAGE_CLE_INVALIDE, messageDePanne(
+                PermissionDeniedException.builder().headers(Headers.builder().build()).build()));
+    }
+
+    @Test
+    void unDebitDepasseDonneLeMessageQuota() {
+        assertEquals(AssistantIndisponibleException.MESSAGE_QUOTA_DEPASSE, messageDePanne(
+                RateLimitException.builder().headers(Headers.builder().build()).build()));
+    }
+
+    @Test
+    void unServiceMuetDonneLeMessageSansReponse() {
+        assertEquals(AssistantIndisponibleException.MESSAGE_SANS_REPONSE, messageDePanne(
+                new OpenAIIoException("Request failed", new SocketTimeoutException("timeout"))));
+        assertEquals(AssistantIndisponibleException.MESSAGE_SANS_REPONSE, messageDePanne(
+                InternalServerException.builder().statusCode(503).headers(Headers.builder().build()).build()));
+    }
+
+    @Test
+    void uneAutrePanneDonneLeMessageGeneriqueEtGardeLaCause() {
+        IllegalArgumentException panne = new IllegalArgumentException("panne simulée");
+        AssistantServiceGroq service = new AssistantServiceGroq("modele-test", entree -> {
+            throw panne;
+        });
+
+        AssistantIndisponibleException erreur = assertThrows(
+                AssistantIndisponibleException.class,
+                () -> service.repondre("Bonjour", ContexteExemple.complet())
+        );
+
+        assertEquals(AssistantIndisponibleException.MESSAGE_ERREUR, erreur.getMessage());
+        assertSame(panne, erreur.getCause());
+    }
+
+    @Test
+    void uneCleRefuseeNeRelancePasUnSecondAppel() {
+        AtomicInteger nombreAppels = new AtomicInteger();
+        AssistantServiceGroq service = new AssistantServiceGroq("modele-test", entree -> {
+            nombreAppels.incrementAndGet();
+            throw UnauthorizedException.builder().headers(Headers.builder().build()).build();
+        });
+
+        assertThrows(AssistantIndisponibleException.class,
+                () -> service.repondre("Bonjour", ContexteExemple.complet()));
+        assertEquals(1, nombreAppels.get());
+    }
+
+    @Test
+    void aucunMessageNeContientLaCle() {
+        String cle = "gsk_cle_secrete_de_test";
+        RuntimeException[] pannes = {
+                new OpenAIIoException("Échec avec la clé " + cle),
+                new IllegalStateException("Authorization: Bearer " + cle),
+                UnauthorizedException.builder().headers(Headers.builder().put("Authorization", cle).build()).build()
+        };
+        for (RuntimeException panne : pannes) {
+            AssistantServiceGroq service = new AssistantServiceGroq("modele-test", entree -> {
+                throw panne;
+            });
+            AssistantIndisponibleException erreur = assertThrows(AssistantIndisponibleException.class,
+                    () -> service.repondre("Bonjour", ContexteExemple.complet()));
+            assertFalse(erreur.getMessage().contains(cle));
+            assertFalse(erreur.toString().contains(cle));
+        }
+    }
+
+    @Test
+    void lAttenteTotaleResteSousVingtSecondes() {
+        long attenteMaximale = AssistantServiceGroq.DELAI_PAR_APPEL.toMillis()
+                * AssistantServiceGroq.NOMBRE_MAX_TENTATIVES_REPONSE_VIDE;
+        assertTrue(attenteMaximale <= 20_000L);
+    }
+
+    private static String messageDePanne(RuntimeException panne) {
+        AssistantServiceGroq service = new AssistantServiceGroq("modele-test", entree -> {
+            throw panne;
+        });
+        return assertThrows(AssistantIndisponibleException.class,
+                () -> service.repondre("Bonjour", ContexteExemple.complet())).getMessage();
     }
 
     @Test

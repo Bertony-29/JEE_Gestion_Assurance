@@ -19,7 +19,13 @@ import java.util.stream.Collectors;
  */
 public final class AssistantServiceGroq implements AssistantService, AutoCloseable {
     private static final String GROQ_BASE_URL = "https://api.groq.com/openai/v1";
-    private static final int NOMBRE_MAX_TENTATIVES_REPONSE_VIDE = 2;
+    /**
+     * Deux appels au plus (un seul nouvel essai, et seulement si la réponse est vide), sans nouvel essai
+     * automatique du client HTTP : la requête du client attend au plus 2 x 8 s = 16 s.
+     */
+    static final int NOMBRE_MAX_TENTATIVES_REPONSE_VIDE = 2;
+    /** Délai total d'un appel (connexion, envoi et lecture compris). */
+    static final Duration DELAI_PAR_APPEL = Duration.ofSeconds(8);
     private static final String INSTRUCTIONS = """
             Tu es l'assistant d'une application française de gestion d'assurance.
             Réponds en français, de façon claire, concise et pédagogique.
@@ -62,17 +68,27 @@ public final class AssistantServiceGroq implements AssistantService, AutoCloseab
             throw new IllegalArgumentException("La question ne peut pas être vide.");
         }
 
-        try {
-            String entree = construireEntree(question.trim(), contexte);
-            for (int tentative = 0; tentative < NOMBRE_MAX_TENTATIVES_REPONSE_VIDE; tentative++) {
-                String reponse = gateway.generer(entree);
-                if (reponse != null && !reponse.isBlank()) {
-                    return nettoyerReponse(reponse);
-                }
+        String entree = construireEntree(question.trim(), contexte);
+        for (int tentative = 0; tentative < NOMBRE_MAX_TENTATIVES_REPONSE_VIDE; tentative++) {
+            String reponse = appelerPasserelle(entree);
+            if (reponse != null && !reponse.isBlank()) {
+                return nettoyerReponse(reponse);
             }
-            throw new IllegalStateException("L'API n'a retourné aucun texte après deux tentatives.");
+        }
+        throw AssistantIndisponibleException.reponseVide();
+    }
+
+    /**
+     * Fait un appel à l'API ; toute panne devient une {@link AssistantIndisponibleException} classée.
+     *
+     * @param entree texte de l'appel
+     * @return le texte renvoyé (peut être vide)
+     */
+    private String appelerPasserelle(String entree) {
+        try {
+            return gateway.generer(entree);
         } catch (RuntimeException exception) {
-            throw new IllegalStateException("Impossible d'obtenir une réponse de l'assistant IA.", exception);
+            throw AssistantIndisponibleException.depuis(exception);
         }
     }
 
@@ -112,8 +128,8 @@ public final class AssistantServiceGroq implements AssistantService, AutoCloseab
         return OpenAIOkHttpClient.builder()
                 .apiKey(apiKey.trim())
                 .baseUrl(GROQ_BASE_URL)
-                .timeout(Duration.ofSeconds(15))
-                .maxRetries(1)
+                .timeout(DELAI_PAR_APPEL)
+                .maxRetries(0)
                 .build();
     }
 

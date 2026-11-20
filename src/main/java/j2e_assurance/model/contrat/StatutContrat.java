@@ -5,7 +5,7 @@ import java.util.Set;
 
 /**
  * États possibles d'un contrat et transitions métier autorisées :
- * EN_ATTENTE vers ACTIF ; ACTIF vers SUSPENDU, RESILIE ou EXPIRE ; SUSPENDU vers ACTIF ou RESILIE ;
+ * EN_ATTENTE vers ACTIF ou RESILIE (contrat abandonné avant activation) ; ACTIF vers SUSPENDU, RESILIE ou EXPIRE ; SUSPENDU vers ACTIF ou RESILIE ;
  * RESILIE et EXPIRE sont terminaux.
  */
 public enum StatutContrat {
@@ -47,7 +47,7 @@ public enum StatutContrat {
 
     private Set<StatutContrat> transitionsAutorisees() {
         return switch (this) {
-            case EN_ATTENTE -> EnumSet.of(ACTIF);
+            case EN_ATTENTE -> EnumSet.of(ACTIF, RESILIE);
             case ACTIF -> EnumSet.of(SUSPENDU, EXPIRE, RESILIE);
             case SUSPENDU -> EnumSet.of(ACTIF, RESILIE);
             case EXPIRE, RESILIE -> EnumSet.noneOf(StatutContrat.class);

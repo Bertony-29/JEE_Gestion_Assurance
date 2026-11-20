@@ -12,7 +12,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,8 +21,9 @@ import java.util.Map;
  * Page « Mes paiements » du client connecté : {@code GET /espace-client/paiements?filtre=}.
  *
  * Réservée au rôle CLIENT. L'identifiant du client vient toujours de la session, jamais d'un
- * paramètre. Les retards sont mis à jour avant la lecture, puis la liste filtrée et ses totaux
- * sont affichés par {@code client-liste.jsp}.
+ * paramètre. La page ne fait que lire : les retards sont marqués en tâche de fond par
+ * {@link MarquageRetardsListener}. La liste filtrée et ses totaux sont affichés par
+ * {@code client-liste.jsp}.
  */
 @WebServlet("/espace-client/paiements")
 public class ClientPaiementsServlet extends HttpServlet {
@@ -49,7 +49,6 @@ public class ClientPaiementsServlet extends HttpServlet {
     static void afficher(HttpServletRequest req, HttpServletResponse resp, PaiementDAO paiementDAO,
                          Map<String, String> erreurs) throws ServletException, IOException {
         Long clientId = SessionP5.utilisateurId(req);
-        paiementDAO.marquerRetards(LocalDate.now());
         String filtre = lireFiltre(req);
         List<Paiement> paiements = paiementDAO.findByClient(clientId, filtre);
 

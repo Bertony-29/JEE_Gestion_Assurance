@@ -46,13 +46,45 @@ class SaisieUtilisateurTest {
 
     @Test
     void chaqueChampManquantEstSignale() {
-        for (String champ : new String[] {"nom", "prenom", "email", "telephone", "adresse", "motDePasse"}) {
+        for (String champ : new String[] {"nom", "prenom", "email", "motDePasse"}) {
             Map<String, String> parametres = valide();
             parametres.remove(champ);
             Map<String, String> erreurs = lire(parametres, true);
             assertTrue(erreurs.containsKey(champ), "champ " + champ + " manquant non signalé : " + erreurs);
             assertEquals(1, erreurs.size(), "champ " + champ + " : " + erreurs);
         }
+    }
+
+    @Test
+    void telephoneEtAdresseAbsentsOuVidesSontAcceptesEtRangesNull() {
+        Map<String, String> parametres = valide();
+        parametres.remove("telephone");
+        parametres.put("adresse", "   ");
+        Map<String, String> erreurs = new HashMap<>();
+        SaisieUtilisateur saisie = SaisieUtilisateur.lire(parametres::get, true, erreurs);
+        assertTrue(erreurs.isEmpty(), erreurs.toString());
+        assertNull(saisie.getTelephone());
+        assertNull(saisie.getAdresse());
+
+        parametres.put("telephone", "");
+        parametres.put("adresse", "");
+        erreurs.clear();
+        saisie = SaisieUtilisateur.lire(parametres::get, true, erreurs);
+        assertTrue(erreurs.isEmpty(), erreurs.toString());
+        assertNull(saisie.getTelephone());
+        assertNull(saisie.getAdresse());
+    }
+
+    @Test
+    void telephoneInvalideResteGardeTelQuelPourReafficherEtAdresseTropLongueRefusee() {
+        Map<String, String> parametres = valide();
+        parametres.put("telephone", " 0612 ");
+        parametres.put("adresse", "x".repeat(256));
+        Map<String, String> erreurs = new HashMap<>();
+        SaisieUtilisateur saisie = SaisieUtilisateur.lire(parametres::get, true, erreurs);
+        assertTrue(erreurs.containsKey("telephone"));
+        assertTrue(erreurs.containsKey("adresse"));
+        assertEquals("0612", saisie.getTelephone());
     }
 
     @Test
