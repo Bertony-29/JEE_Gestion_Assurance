@@ -150,7 +150,8 @@
     :root[data-theme="light"] { color-scheme: light; }
     :root[data-theme="dark"] { color-scheme: dark; }
 
-    /* Repli pour un navigateur qui ne connaît pas light-dark() : thème clair en couleurs simples. */
+    /* Repli pour un navigateur qui ne connaît pas light-dark() (Safari avant 17.5) : couleurs simples, claires
+       par défaut, sombres quand le système ou l'interrupteur le demande. */
     @supports not (color: light-dark(red, red)) {
         :root {
             color-scheme: light;
@@ -162,6 +163,31 @@
             --accent-texte: #2148c9; --accent-pale: #e8eefd;
             --danger-texte: #b3261e; --danger-pale: #fbeae8;
             --ombre-a: rgb(60 45 20 / 0.06); --ombre-b: rgb(60 45 20 / 0.1); --reflet: transparent;
+        }
+        /* Même navigateur, système en sombre (ou interrupteur sur sombre) : valeurs sombres en couleurs simples. */
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+                --fond: #0e0e0d; --creuse: #191918; --creuse-fort: #282827; --sureleve: #232322;
+                --rail: #151514; --rail-eteint: #484846; --pouce: #40403e;
+                --inverse-fond: #232a3a;
+                --texte: #f3f3f2; --texte-doux: #b1b1af; --texte-pale: #989896;
+                --trait: rgb(243 243 242 / 0.09); --trait-fort: rgb(243 243 242 / 0.16); --trait-champ: #747472;
+                --accent-texte: #94b3ff; --accent-pale: #1f2b55;
+                --danger-texte: #f5a39a; --danger-pale: #4a2522;
+                --ombre-a: rgb(0 0 0 / 0.3); --ombre-b: rgb(0 0 0 / 0.45); --reflet: rgb(255 255 255 / 0.06);
+            }
+        }
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --fond: #0e0e0d; --creuse: #191918; --creuse-fort: #282827; --sureleve: #232322;
+            --rail: #151514; --rail-eteint: #484846; --pouce: #40403e;
+            --inverse-fond: #232a3a;
+            --texte: #f3f3f2; --texte-doux: #b1b1af; --texte-pale: #989896;
+            --trait: rgb(243 243 242 / 0.09); --trait-fort: rgb(243 243 242 / 0.16); --trait-champ: #747472;
+            --accent-texte: #94b3ff; --accent-pale: #1f2b55;
+            --danger-texte: #f5a39a; --danger-pale: #4a2522;
+            --ombre-a: rgb(0 0 0 / 0.3); --ombre-b: rgb(0 0 0 / 0.45); --reflet: rgb(255 255 255 / 0.06);
         }
     }
 }
@@ -1418,7 +1444,9 @@
    ========================================================================== */
 @layer ancien {
     .page-shell { display: block; }
-    .contract-page, .assistant-page { display: grid; gap: var(--e-6); align-content: start; }
+    /* Une colonne bornée à la largeur de la page (minmax(0, 1fr)) : sans elle, la colonne implicite
+       s'élargit jusqu'au tableau le plus large et toute la page défile de côté sur téléphone. */
+    .contract-page, .assistant-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-6); align-content: start; }
     .contract-heading, .contract-detail-heading, .assistant-page-heading, .hero, .panel-heading {
         display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--e-4) var(--e-6);
     }
@@ -1477,7 +1505,17 @@
 
     .contract-form label, .contract-filters label { display: grid; gap: 6px; align-content: start; color: var(--texte); font-size: var(--t-petit); font-weight: 600; }
     .contract-form label > span, .contract-filters label > span { font-weight: 600; }
-    .contract-form label:has(> input[type="checkbox"], > input[type="radio"]) { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: var(--t-corps); }
+    /* Case et nom sur une ligne, la case à gauche. Les fieldset de ces formulaires ne contiennent que des
+       cases (garanties) : la règle par fieldset vaut aussi pour un navigateur qui ne connaît pas :has(). */
+    .contract-form label:has(> input[type="checkbox"], > input[type="radio"]),
+    .contract-form fieldset label {
+        display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 32px;
+        inline-size: fit-content; max-inline-size: 100%; font-weight: 500; font-size: var(--t-corps); cursor: pointer;
+    }
+    .contract-form fieldset label > input { order: -1; inline-size: 20px; min-height: 0; }
+    .contract-form fieldset { display: grid; gap: 2px; margin-top: var(--e-3); }
+    .contract-form legend { margin-bottom: var(--e-1); font-weight: 600; }
+    @media (pointer: coarse) { .contract-form fieldset label { min-height: 44px; } }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--e-5); }
     .form-field-wide { grid-column: 1 / -1; }
     .contract-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--e-3); margin-bottom: var(--e-4); }
@@ -1548,12 +1586,12 @@
     .assistant-card { display: grid; gap: var(--e-3); align-content: start; }
     .assistant-preview { display: grid; gap: 4px; padding: var(--e-3) var(--e-4); border-radius: var(--r-interieur); background: var(--creuse); }
     .assistant-preview span { color: var(--texte-doux); font-size: var(--t-mini); font-weight: 600; }
-    .chat-panel { display: grid; gap: var(--e-4); }
+    .chat-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); }
     .chat-empty-state { display: grid; justify-items: center; gap: var(--e-2); padding: var(--e-8) var(--e-4); text-align: center; }
     .chat-empty-state > p { max-width: 46ch; color: var(--texte-doux); }
     .question-suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-2); margin-top: var(--e-3); }
-    .question-suggestions form { display: inline-flex; }
-    .question-suggestions button { min-height: 36px; font-size: var(--t-petit); font-weight: 500; white-space: normal; text-align: left; }
+    .question-suggestions form { display: inline-flex; max-inline-size: 100%; }
+    .question-suggestions button { min-height: 36px; max-inline-size: 100%; padding-block: 8px; font-size: var(--t-petit); font-weight: 500; line-height: 1.3; white-space: normal; text-align: left; }
     .chat-form { display: flex; align-items: end; gap: 10px; }
     .chat-form textarea { flex: 1; min-height: 48px; }
     .zone-graphique { position: relative; min-height: 260px; }
