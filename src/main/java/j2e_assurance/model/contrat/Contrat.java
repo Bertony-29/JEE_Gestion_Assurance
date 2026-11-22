@@ -7,6 +7,7 @@ import j2e_assurance.model.utilisateur.Utilisateur;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +23,9 @@ import java.util.Set;
 @Entity
 @Table(name = "contrats")
 public class Contrat {
+
+    /** Format des dates citées dans les messages d'erreur (20/11/2026). */
+    private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -268,7 +272,7 @@ public class Contrat {
     public void expirer(LocalDate aujourdhui) {
         if (!dateFin.isBefore(aujourdhui)) {
             throw new IllegalStateException("Le contrat ne peut expirer qu'après sa date de fin ("
-                    + dateFin + ").");
+                    + dateFin.format(FORMAT_DATE) + ").");
         }
         changerStatut(StatutContrat.EXPIRE);
     }
@@ -296,7 +300,8 @@ public class Contrat {
         Objects.requireNonNull(nouvelleDateDebut, "La date de début est obligatoire.");
         if (!nouvelleDateDebut.isAfter(dateFin)) {
             throw new IllegalArgumentException(
-                    "Le contrat renouvelé doit commencer après la fin du contrat précédent (" + dateFin + ").");
+                    "Le contrat renouvelé doit commencer après la fin du contrat précédent ("
+                            + dateFin.format(FORMAT_DATE) + ").");
         }
         Contrat renouvellement = new Contrat(nouveauNumero, nouvelleDateDebut,
                 nouvelleDateFin, nouvellePrime, client, typeAssurance);

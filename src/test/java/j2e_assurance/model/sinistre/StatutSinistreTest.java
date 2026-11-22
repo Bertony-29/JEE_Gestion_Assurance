@@ -1,5 +1,6 @@
 package j2e_assurance.model.sinistre;
 
+import j2e_assurance.dto.sinistre.SinistreForm;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -118,5 +119,31 @@ class StatutSinistreTest {
         sinistre.indemniser(new BigDecimal("10"));
         assertThrows(IllegalStateException.class, () -> sinistre.indemniser(new BigDecimal("20")));
         assertEquals(new BigDecimal("10"), sinistre.getMontantIndemnisation());
+    }
+
+    @Test
+    void chaqueStatutAUnLibelleFrancais() {
+        assertEquals("Déclaré", DECLARE.getLibelle());
+        assertEquals("En analyse", EN_ANALYSE.getLibelle());
+        assertEquals("Accepté", ACCEPTE.getLibelle());
+        assertEquals("Refusé", REFUSE.getLibelle());
+        assertEquals("Indemnisé", INDEMNISE.getLibelle());
+    }
+
+    @Test
+    void chaqueTypeProposeAUnLibelleFrancais() {
+        for (String code : SinistreForm.TYPES) {
+            String libelle = Sinistre.libelleType(code);
+            assertNotNull(libelle, code);
+            assertNotEquals(code, libelle, "code brut affiché pour " + code);
+        }
+        assertEquals("Dégâts des eaux", Sinistre.libelleType("DEGATS_DES_EAUX"));
+        assertEquals("Bris de glace", Sinistre.libelleType("BRIS_DE_GLACE"));
+    }
+
+    @Test
+    void unTypeInconnuGardeSonCodeEtNullResteNull() {
+        assertEquals("GRELE", Sinistre.libelleType("GRELE"));
+        assertNull(Sinistre.libelleType(null));
     }
 }

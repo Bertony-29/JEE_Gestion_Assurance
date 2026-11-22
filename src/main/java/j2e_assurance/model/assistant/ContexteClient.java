@@ -243,13 +243,7 @@ public final class ContexteClient {
          * @return libellé en français
          */
         public static String libelle(StatutSinistre statut) {
-            return switch (statut) {
-                case DECLARE -> "Déclaré";
-                case EN_ANALYSE -> "En analyse";
-                case ACCEPTE -> "Accepté";
-                case REFUSE -> "Refusé";
-                case INDEMNISE -> "Indemnisé";
-            };
+            return statut.getLibelle();
         }
     }
 

@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * Représente un sinistre déclaré par un client sur l'un de ses contrats.
@@ -16,6 +17,15 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name="sinistres")
 public class Sinistre {
+
+    /** Libellés affichés des types de sinistre ; la base garde le code (par exemple DEGATS_DES_EAUX). */
+    private static final Map<String, String> LIBELLES_TYPES = Map.of(
+            "ACCIDENT", "Accident",
+            "VOL", "Vol",
+            "INCENDIE", "Incendie",
+            "DEGATS_DES_EAUX", "Dégâts des eaux",
+            "BRIS_DE_GLACE", "Bris de glace",
+            "AUTRE", "Autre");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -52,6 +62,21 @@ public class Sinistre {
     public LocalDateTime getDateDeclaration() { return dateDeclaration; }
     public String getDescription() { return description; }
     public String getTypeSinistre() { return typeSinistre; }
+
+    /**
+     * @return le libellé français du type, par exemple « Dégâts des eaux »
+     */
+    public String getTypeSinistreLibelle() { return libelleType(typeSinistre); }
+
+    /**
+     * Libellé français d'un code de type de sinistre.
+     *
+     * @param code code enregistré en base (voir {@code SinistreForm.TYPES})
+     * @return le libellé, ou le code lui-même s'il est inconnu (null si le code est null)
+     */
+    public static String libelleType(String code) {
+        return code == null ? null : LIBELLES_TYPES.getOrDefault(code, code);
+    }
     public BigDecimal getMontantEstime() { return montantEstime; }
     public BigDecimal getMontantIndemnisation() { return montantIndemnisation; }
     public StatutSinistre getStatut() { return statut; }

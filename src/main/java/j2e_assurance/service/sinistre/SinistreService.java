@@ -122,7 +122,7 @@ public class SinistreService {
                 sinistreDAO.ajouter(sinistre);
 
                 enregistrerPieces(em, sinistre, pieces, fichiers);
-                tracer(em, sinistre, clientId, "Sinistre déclaré (statut DECLARE).");
+                tracer(em, sinistre, clientId, "Sinistre déclaré.");
                 tx.commit();
                 return sinistre;
             } catch (RuntimeException exception) {
@@ -156,7 +156,8 @@ public class SinistreService {
                 em.lock(sinistre, LockModeType.PESSIMISTIC_WRITE);
                 if (!accepteDesPieces(sinistre.getStatut())) {
                     throw RefusSinistreException.regle("pieces",
-                            "On ne peut plus ajouter de pièce à un sinistre " + sinistre.getStatut() + ".");
+                            "On ne peut plus ajouter de pièce à un sinistre "
+                                    + sinistre.getStatut().getLibelle().toLowerCase(Locale.FRENCH) + ".");
                 }
                 verifierLot(pieces, new PieceJustificativeDAO(em).compterParSinistre(sinistreId));
                 enregistrerPieces(em, sinistre, pieces, fichiers);
@@ -303,7 +304,7 @@ public class SinistreService {
         ecrire(sinistreId, (em, sinistre) -> {
             StatutSinistre avant = sinistre.getStatut();
             transition(sinistre, cible);
-            String trace = "Statut : " + avant + " -> " + cible + "."
+            String trace = "Statut : " + avant.getLibelle() + " → " + cible.getLibelle() + "."
                     + (refus ? " Motif du refus : " + motif.trim() : "");
             tracer(em, sinistre, agentId, trace);
         });
@@ -334,8 +335,9 @@ public class SinistreService {
                         "Seul un sinistre ACCEPTE peut être indemnisé (statut actuel : " + avant + ").");
             }
             sinistre.indemniser(montant);
-            tracer(em, sinistre, agentId, "Statut : " + avant + " -> INDEMNISE. Montant d'indemnisation : "
-                    + montant.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + " EUR.");
+            tracer(em, sinistre, agentId, "Statut : " + avant.getLibelle() + " → "
+                    + StatutSinistre.INDEMNISE.getLibelle() + ". Montant d'indemnisation : "
+                    + montant.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',') + " €.");
         });
     }
 
@@ -399,7 +401,8 @@ public class SinistreService {
             sinistre.changerStatut(cible);
         } catch (IllegalStateException exception) {
             throw RefusSinistreException.regle("statut",
-                    "Transition interdite : " + sinistre.getStatut() + " -> " + cible + ".");
+                    "Transition interdite : " + sinistre.getStatut().getLibelle() + " → "
+                            + cible.getLibelle() + ".");
         }
     }
 

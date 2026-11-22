@@ -4,6 +4,7 @@
 --%>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="ga" tagdir="/WEB-INF/tags" %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 
@@ -25,7 +26,7 @@
             <div><dt>Numéro</dt><dd><c:out value="${contrat.numero}"/></dd></div>
             <div><dt>Client</dt><dd><c:out value="${contrat.client.prenom} ${contrat.client.nom}"/></dd></div>
             <div><dt>Type d'assurance</dt><dd><c:out value="${contrat.typeAssurance.nom}"/></dd></div>
-            <div><dt>Fin actuelle</dt><dd><c:out value="${contrat.dateFin}"/></dd></div>
+            <div><dt>Fin actuelle</dt><dd><ga:date valeur="${contrat.dateFin}"/></dd></div>
         </dl>
         <h2>Garanties reprises</h2>
         <ul class="coverage-list">

@@ -87,7 +87,7 @@ public class ContexteClientDAO {
                 .setParameter("client", clientId)
                 .setMaxResults(NB_SINISTRES)
                 .getResultList().stream()
-                .map(s -> new SinistreInfo(s.getNumero(), s.getContrat().getNumero(), s.getTypeSinistre(),
+                .map(s -> new SinistreInfo(s.getNumero(), s.getContrat().getNumero(), s.getTypeSinistreLibelle(),
                         s.getStatut(), s.getDateSinistre(), s.getDateDeclaration(), s.getMontantEstime(),
                         s.getMontantIndemnisation()))
                 .toList();

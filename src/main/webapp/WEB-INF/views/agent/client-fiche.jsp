@@ -5,6 +5,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%@ taglib prefix="ga" tagdir="/WEB-INF/tags" %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 
 <section class="contract-page">
@@ -26,7 +27,7 @@
             <div><dt>E-mail</dt><dd><c:out value="${client.email}"/></dd></div>
             <div><dt>Téléphone</dt><dd><c:out value="${client.numero}"/></dd></div>
             <div><dt>Adresse</dt><dd><c:out value="${client.adresse}"/></dd></div>
-            <div><dt>Inscrit le</dt><dd><c:out value="${fn:substring(client.dateInscription, 0, 10)}"/></dd></div>
+            <div><dt>Inscrit le</dt><dd><ga:date valeur="${client.dateInscription.toLocalDate()}"/></dd></div>
             <div><dt>État du compte</dt><dd><c:out value="${client.actif ? 'Actif' : 'Désactivé'}"/></dd></div>
         </dl>
     </section>

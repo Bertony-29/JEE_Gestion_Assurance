@@ -6,6 +6,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="ga" tagdir="/WEB-INF/tags" %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 <fmt:setLocale value="fr_FR"/>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
@@ -29,7 +30,7 @@
             <select name="statut">
                 <option value="">Tous</option>
                 <c:forEach var="s" items="${statuts}">
-                    <option value="<c:out value='${s.name()}'/>" ${s.name() == statutChoisi ? 'selected' : ''}><c:out value="${s}"/></option>
+                    <option value="<c:out value='${s.name()}'/>" ${s.name() == statutChoisi ? 'selected' : ''}><c:out value="${s.libelle}"/></option>
                 </c:forEach>
             </select>
         </label>
@@ -60,8 +61,8 @@
                         <td><a class="table-link" href="${ctx}/sinistres/<c:out value='${s.id}'/>"><c:out value="${s.numero}"/></a></td>
                         <td><c:out value="${s.contrat.client.prenom} ${s.contrat.client.nom}"/></td>
                         <td><a class="table-link" href="${ctx}/sinistres?contratId=<c:out value='${s.contrat.id}'/>"><c:out value="${s.contrat.numero}"/></a></td>
-                        <td><c:out value="${s.dateSinistre}"/></td>
-                        <td><c:out value="${s.typeSinistre}"/></td>
+                        <td><ga:date valeur="${s.dateSinistre}"/></td>
+                        <td><c:out value="${s.typeSinistreLibelle}"/></td>
                         <td><fmt:formatNumber value="${s.montantEstime}" pattern="#,##0.00 €"/></td>
                         <td><span class="status-badge"><c:out value="${s.statut}"/></span></td>
                     </tr>

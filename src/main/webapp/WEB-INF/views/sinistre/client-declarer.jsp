@@ -5,6 +5,7 @@
 --%>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="ga" tagdir="/WEB-INF/tags" %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 
@@ -38,7 +39,7 @@
                         <select name="contratId" required>
                             <option value="">Sélectionner</option>
                             <c:forEach var="ct" items="${contrats}">
-                                <option value="<c:out value='${ct.id}'/>" ${form.contratId == ct.id.toString() ? 'selected' : ''}><c:out value="${ct.numero}"/> (<c:out value="${ct.dateDebut}"/> au <c:out value="${ct.dateFin}"/>)</option>
+                                <option value="<c:out value='${ct.id}'/>" ${form.contratId == ct.id.toString() ? 'selected' : ''}><c:out value="${ct.numero}"/> (du <ga:date valeur="${ct.dateDebut}"/> au <ga:date valeur="${ct.dateFin}"/>)</option>
                             </c:forEach>
                         </select>
                         <c:if test="${not empty erreurs.contratId}"><small class="field-error"><c:out value="${erreurs.contratId}"/></small></c:if>
@@ -53,7 +54,7 @@
                         <select name="typeSinistre" required>
                             <option value="">Sélectionner</option>
                             <c:forEach var="t" items="${types}">
-                                <option value="<c:out value='${t}'/>" ${form.typeSinistre == t ? 'selected' : ''}><c:out value="${t}"/></option>
+                                <option value="<c:out value='${t.key}'/>" ${form.typeSinistre == t.key ? 'selected' : ''}><c:out value="${t.value}"/></option>
                             </c:forEach>
                         </select>
                         <c:if test="${not empty erreurs.typeSinistre}"><small class="field-error"><c:out value="${erreurs.typeSinistre}"/></small></c:if>

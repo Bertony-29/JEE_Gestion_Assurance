@@ -179,7 +179,11 @@ public class ClientSinistresServlet extends HttpServlet {
                                     SinistreForm form, Map<String, String> erreurs)
             throws ServletException, IOException {
         req.setAttribute("contrats", service.contratsDeclarables(clientId));
-        req.setAttribute("types", SinistreForm.TYPES);
+        Map<String, String> types = new LinkedHashMap<>();
+        for (String code : SinistreForm.TYPES) {
+            types.put(code, Sinistre.libelleType(code));
+        }
+        req.setAttribute("types", types);
         req.setAttribute("form", form);
         req.setAttribute("erreurs", erreurs);
         req.setAttribute("maxPieces", ControlePieces.MAX_PIECES);

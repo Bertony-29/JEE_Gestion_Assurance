@@ -6,6 +6,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%@ taglib prefix="ga" tagdir="/WEB-INF/tags" %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 
 <section class="contract-page contract-form-page">
@@ -23,7 +24,7 @@
     <section class="contract-panel">
         <dl class="detail-list">
             <div><dt>Rôle</dt><dd><c:out value="${utilisateur.role.libelle}"/></dd></div>
-            <div><dt>Inscrit le</dt><dd><c:out value="${fn:substring(utilisateur.dateInscription, 0, 10)}"/></dd></div>
+            <div><dt>Inscrit le</dt><dd><ga:date valeur="${utilisateur.dateInscription.toLocalDate()}"/></dd></div>
             <div><dt>État du compte</dt><dd><c:out value="${utilisateur.actif ? 'Actif' : 'Désactivé'}"/></dd></div>
         </dl>
     </section>

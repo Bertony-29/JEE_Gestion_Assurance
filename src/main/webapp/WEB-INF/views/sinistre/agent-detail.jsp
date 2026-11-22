@@ -7,6 +7,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="ga" tagdir="/WEB-INF/tags" %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 <fmt:setLocale value="fr_FR"/>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
@@ -26,12 +27,12 @@
     <section class="contract-panel">
         <dl class="detail-list">
             <div><dt>Numéro</dt><dd><c:out value="${sinistre.numero}"/></dd></div>
-            <div><dt>Statut</dt><dd><span class="status-badge"><c:out value="${sinistre.statut}"/></span></dd></div>
+            <div><dt>Statut</dt><dd><span class="status-badge"><c:out value="${sinistre.statut.libelle}"/></span></dd></div>
             <div><dt>Client</dt><dd><c:out value="${sinistre.contrat.client.prenom} ${sinistre.contrat.client.nom}"/> (<c:out value="${sinistre.contrat.client.email}"/>)</dd></div>
             <div><dt>Contrat</dt><dd><a class="table-link" href="${ctx}/sinistres?contratId=<c:out value='${sinistre.contrat.id}'/>"><c:out value="${sinistre.contrat.numero}"/></a></dd></div>
-            <div><dt>Date du sinistre</dt><dd><c:out value="${sinistre.dateSinistre}"/></dd></div>
-            <div><dt>Date de déclaration</dt><dd><c:out value="${sinistre.dateDeclaration}"/></dd></div>
-            <div><dt>Type</dt><dd><c:out value="${sinistre.typeSinistre}"/></dd></div>
+            <div><dt>Date du sinistre</dt><dd><ga:date valeur="${sinistre.dateSinistre}"/></dd></div>
+            <div><dt>Date de déclaration</dt><dd><ga:date valeur="${sinistre.dateDeclaration}"/></dd></div>
+            <div><dt>Type</dt><dd><c:out value="${sinistre.typeSinistreLibelle}"/></dd></div>
             <div><dt>Description</dt><dd><c:out value="${sinistre.description}"/></dd></div>
             <div><dt>Montant estimé</dt><dd><fmt:formatNumber value="${sinistre.montantEstime}" pattern="#,##0.00 €"/></dd></div>
             <c:if test="${not empty sinistre.montantIndemnisation}">
@@ -51,7 +52,7 @@
                     <c:forEach var="p" items="${pieces}">
                         <li>
                             <a class="table-link" href="${ctx}/sinistres/pieces/<c:out value='${p.id}'/>"><c:out value="${p.nomFichier}"/></a>
-                            (ajoutée le <c:out value="${p.dateAjout}"/>)
+                            (ajoutée le <ga:date valeur="${p.dateAjout}"/>)
                         </li>
                     </c:forEach>
                 </ul>
@@ -69,7 +70,7 @@
                         <span>Nouveau statut *</span>
                         <select name="statut" required>
                             <c:forEach var="t" items="${transitions}">
-                                <option value="<c:out value='${t.name()}'/>" ${t.name() == param.statut ? 'selected' : ''}><c:out value="${t}"/></option>
+                                <option value="<c:out value='${t.name()}'/>" ${t.name() == param.statut ? 'selected' : ''}><c:out value="${t.libelle}"/></option>
                             </c:forEach>
                         </select>
                         <c:if test="${not empty erreurs.statut}"><small class="field-error"><c:out value="${erreurs.statut}"/></small></c:if>
@@ -115,7 +116,7 @@
                     <c:forEach var="cm" items="${commentaires}">
                         <li>
                             <strong><c:out value="${cm.auteur.prenom} ${cm.auteur.nom}"/></strong>
-                            <span class="muted-text">le <c:out value="${cm.dateCreation}"/></span><br>
+                            <span class="muted-text">le <ga:date valeur="${cm.dateCreation}"/></span><br>
                             <c:out value="${cm.contenu}"/>
                         </li>
                     </c:forEach>

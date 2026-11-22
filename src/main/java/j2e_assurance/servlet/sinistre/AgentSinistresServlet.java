@@ -86,7 +86,7 @@ public class AgentSinistresServlet extends HttpServlet {
                     }
                     if (erreurs.isEmpty()) {
                         service.changerStatut(agentId, sinistreId, cible, motif);
-                        SessionUtil.flash(req, SessionUtil.SUCCES, "Statut changé : " + cible + ".");
+                        SessionUtil.flash(req, SessionUtil.SUCCES, "Statut changé : " + cible.getLibelle() + ".");
                     }
                 }
                 case "commentaires" -> {

@@ -193,7 +193,7 @@ class SinistreServiceBaseTest extends BaseDeTest {
         List<CommentaireSinistre> commentaires = service.commentaires(sinistre.getId());
         assertEquals(1, commentaires.size());
         assertEquals(clientId, commentaires.get(0).getAuteur().getId());
-        assertTrue(commentaires.get(0).getContenu().contains("DECLARE"));
+        assertEquals("Sinistre déclaré.", commentaires.get(0).getContenu());
     }
 
     @Test
@@ -332,8 +332,7 @@ class SinistreServiceBaseTest extends BaseDeTest {
         assertEquals(4, commentaires.size());
         CommentaireSinistre derniere = commentaires.get(3);
         assertEquals(agentId, derniere.getAuteur().getId());
-        assertTrue(derniere.getContenu().contains("INDEMNISE"), derniere.getContenu());
-        assertTrue(derniere.getContenu().contains("1500.00"), derniere.getContenu());
+        assertEquals("Statut : Accepté → Indemnisé. Montant d'indemnisation : 1500,00 €.", derniere.getContenu());
     }
 
     @Test
@@ -379,7 +378,7 @@ class SinistreServiceBaseTest extends BaseDeTest {
         List<CommentaireSinistre> commentaires = service.commentaires(id);
         String derniere = commentaires.get(commentaires.size() - 1).getContenu();
         assertTrue(derniere.contains("Hors garantie du contrat"), derniere);
-        assertTrue(derniere.contains("REFUSE"), derniere);
+        assertTrue(derniere.startsWith("Statut : En analyse → Refusé."), derniere);
     }
 
     @Test

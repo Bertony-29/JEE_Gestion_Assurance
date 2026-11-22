@@ -5,6 +5,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="ga" tagdir="/WEB-INF/tags" %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 <fmt:setLocale value="fr_FR"/>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
@@ -27,8 +28,8 @@
                 <dd><a class="table-link" href="${ctx}/contrats?clientId=${contrat.client.id}"><c:out value="${contrat.client.prenom} ${contrat.client.nom}"/></a></dd>
             </div>
             <div><dt>Type d'assurance</dt><dd><c:out value="${contrat.typeAssurance.nom}"/></dd></div>
-            <div><dt>Début</dt><dd><c:out value="${contrat.dateDebut}"/></dd></div>
-            <div><dt>Fin</dt><dd><c:out value="${contrat.dateFin}"/></dd></div>
+            <div><dt>Début</dt><dd><ga:date valeur="${contrat.dateDebut}"/></dd></div>
+            <div><dt>Fin</dt><dd><ga:date valeur="${contrat.dateFin}"/></dd></div>
             <div><dt>Prime</dt><dd><fmt:formatNumber value="${contrat.prime}" pattern="#,##0.00 €"/></dd></div>
         </dl>
         <c:if test="${not empty contrat.contratPrecedent}">

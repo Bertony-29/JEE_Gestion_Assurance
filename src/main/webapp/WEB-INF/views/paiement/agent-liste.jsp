@@ -57,7 +57,7 @@
                     <div><dt>Prime annuelle</dt><dd><fmt:formatNumber value="${contrat.prime}" pattern="#,##0.00 €"/></dd></div>
                     <fmt:parseDate value="${contrat.dateDebut}" pattern="yyyy-MM-dd" var="debutContrat"/>
                     <div><dt>Début</dt><dd><fmt:formatDate value="${debutContrat}" pattern="dd/MM/yyyy"/></dd></div>
-                    <div><dt>Statut du contrat</dt><dd><span class="status-badge status-<c:out value='${contrat.statut}'/>"><c:out value="${contrat.statut}"/></span></dd></div>
+                    <div><dt>Statut du contrat</dt><dd><span class="status-badge status-<c:out value='${contrat.statut}'/>"><c:out value="${contrat.statut.libelle}"/></span></dd></div>
                 </dl>
                 <c:if test="${peutGenerer}">
                     <p class="muted-text">Ce contrat n'a aucune échéance, hors échéances annulées : une mensualité par mois couvert sera créée à partir de sa date de début.</p>
