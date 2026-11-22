@@ -48,7 +48,8 @@
             </label>
             <label>
                 <span>Mot de passe *</span>
-                <input type="password" name="motDePasse" autocomplete="new-password" required>
+                <input type="password" name="motDePasse" autocomplete="new-password" required minlength="8">
+                <%@ include file="/WEB-INF/jspf/aide-mot-de-passe.jspf" %>
                 <c:if test="${not empty erreurs.motDePasse}"><small class="field-error"><c:out value="${erreurs.motDePasse}"/></small></c:if>
             </label>
             <label>

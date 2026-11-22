@@ -1,0 +1,28 @@
+<%-- Aide sous le champ d'un nouveau mot de passe (inscription, changement de mot de passe, création d'un compte
+     par l'administrateur). Directive include juste après le champ, dans le même <label>.
+     La règle est visible dès l'ouverture du formulaire ; le petit script la tient à jour pendant la saisie
+     (trop court, longueur suffisante). Le serveur garde son propre contrôle (SaisieUtilisateur.MOT_DE_PASSE_MIN,
+     8 caractères) : sans script, l'aide reste affichée telle quelle et l'attribut minlength du champ suffit. --%>
+<%@ page pageEncoding="UTF-8" %>
+<small class="champ-aide" aria-live="polite">8 caractères au moins.</small>
+<script>
+    (function () {
+        var aide = document.currentScript.previousElementSibling;
+        var champ = aide.parentNode.querySelector('input[type="password"]');
+        var minimum = 8;
+        champ.addEventListener('input', function () {
+            var manque = minimum - champ.value.length;
+            if (champ.value.length === 0) {
+                aide.textContent = '8 caractères au moins.';
+                aide.className = 'champ-aide';
+            } else if (manque > 0) {
+                aide.textContent = 'Trop court : encore ' + manque + (manque > 1 ? ' caractères' : ' caractère')
+                    + ' (8 au moins).';
+                aide.className = 'champ-aide field-error';
+            } else {
+                aide.textContent = 'Longueur suffisante.';
+                aide.className = 'champ-aide';
+            }
+        });
+    })();
+</script>

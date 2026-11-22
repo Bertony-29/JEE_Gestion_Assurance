@@ -28,7 +28,8 @@
             </label>
             <label>
                 <span>Nouveau mot de passe *</span>
-                <input type="password" name="nouveau" autocomplete="new-password" required>
+                <input type="password" name="nouveau" autocomplete="new-password" required minlength="8">
+                <%@ include file="/WEB-INF/jspf/aide-mot-de-passe.jspf" %>
                 <c:if test="${not empty erreurs.nouveau}"><small class="field-error"><c:out value="${erreurs.nouveau}"/></small></c:if>
             </label>
             <label>
