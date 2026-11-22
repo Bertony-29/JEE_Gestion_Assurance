@@ -29,12 +29,25 @@
   <listener>
     <listener-class>j2e_assurance.filter.FiltreCsrf</listener-class>
   </listener>
+  <!-- Toutes les vues et tous les fragments sont lus en UTF-8, même ceux qui n'ont pas de directive
+       pageEncoding (sans elle, la norme JSP lit un fichier en ISO-8859-1 : « PayÃ© » au lieu de « Payé »). -->
+  <jsp-config>
+    <jsp-property-group>
+      <url-pattern>*.jsp</url-pattern>
+      <url-pattern>*.jspf</url-pattern>
+      <page-encoding>UTF-8</page-encoding>
+    </jsp-property-group>
+  </jsp-config>
   <!-- Session suivie par le cookie seulement : Tomcat n'ajoute jamais ;jsessionid=... aux adresses
        (FiltreAcces refuse toute adresse qui contient un point-virgule, et un identifiant de session
        n'a rien à faire dans une adresse, l'historique ou les journaux). -->
   <session-config>
     <tracking-mode>COOKIE</tracking-mode>
   </session-config>
+  <error-page>
+    <error-code>400</error-code>
+    <location>/WEB-INF/views/erreur/400.jsp</location>
+  </error-page>
   <error-page>
     <error-code>403</error-code>
     <location>/WEB-INF/views/erreur/403.jsp</location>
