@@ -15,7 +15,7 @@
         <div>
             <p class="eyebrow">ESPACE CLIENT</p>
             <h1>Mes contrats</h1>
-            <p>Consultez vos contrats et leurs garanties.</p>
+            <p>Consultez vos contrats et leurs garanties, du plus récent au plus ancien (date de début).</p>
         </div>
     </div>
 

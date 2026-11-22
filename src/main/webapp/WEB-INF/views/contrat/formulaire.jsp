@@ -98,7 +98,7 @@
                 <c:forEach var="t" items="${types}">
                     <fieldset>
                         <legend><c:out value="${t.nom}"/></legend>
-                        <c:forEach var="g" items="${t.garanties}">
+                        <c:forEach var="g" items="${t.garantiesTriees}">
                             <label>
                                 <input type="checkbox" name="garantieIds" value="${g.id}" ${form.estCochee(g.id) ? 'checked' : ''}>
                                 <span><c:out value="${g.nom}"/></span>

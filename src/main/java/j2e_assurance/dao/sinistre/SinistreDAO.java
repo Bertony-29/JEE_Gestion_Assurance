@@ -48,7 +48,7 @@ public class SinistreDAO extends GenericDAO<Sinistre> {
     public List<Sinistre> trouverParClient(Long clientId) {
         return em.createQuery(
                         "SELECT s FROM Sinistre s WHERE s.contrat.client.id = :clientId "
-                                + "ORDER BY s.dateDeclaration DESC", Sinistre.class)
+                                + "ORDER BY s.dateDeclaration DESC, s.id DESC", Sinistre.class)
                 .setParameter("clientId", clientId)
                 .getResultList();
     }
@@ -62,7 +62,7 @@ public class SinistreDAO extends GenericDAO<Sinistre> {
     public List<Sinistre> trouverParStatut(StatutSinistre statut) {
         return em.createQuery(
                         "SELECT s FROM Sinistre s WHERE s.statut = :statut "
-                                + "ORDER BY s.dateDeclaration DESC", Sinistre.class)
+                                + "ORDER BY s.dateDeclaration DESC, s.id DESC", Sinistre.class)
                 .setParameter("statut", statut)
                 .getResultList();
     }
@@ -76,7 +76,7 @@ public class SinistreDAO extends GenericDAO<Sinistre> {
     public List<Sinistre> trouverParContrat(Long contratId) {
         return em.createQuery(
                         "SELECT s FROM Sinistre s WHERE s.contrat.id = :contratId "
-                                + "ORDER BY s.dateDeclaration DESC", Sinistre.class)
+                                + "ORDER BY s.dateDeclaration DESC, s.id DESC", Sinistre.class)
                 .setParameter("contratId", contratId)
                 .getResultList();
     }

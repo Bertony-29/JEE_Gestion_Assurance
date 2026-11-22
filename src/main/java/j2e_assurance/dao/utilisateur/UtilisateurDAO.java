@@ -98,7 +98,8 @@ public class UtilisateurDAO extends GenericDAO<Utilisateur> {
             throw new IllegalArgumentException("Le libelle du rôle ne doit pas être vide.");
         }
 
-        return entityManager.createQuery("select u from Utilisateur u where u.role.libelle = :libelle", Utilisateur.class)
+        return entityManager.createQuery("select u from Utilisateur u where u.role.libelle = :libelle"
+                + " order by u.nom, u.prenom, u.id", Utilisateur.class)
         .setParameter("libelle", libelle)
         .getResultList();
 
@@ -110,7 +111,8 @@ public class UtilisateurDAO extends GenericDAO<Utilisateur> {
      * @return les utilisateurs dont le compte est actif
      */
     public List<Utilisateur> trouverTousActifs(){
-        return entityManager.createQuery("select u from Utilisateur u where u.actif = true ", Utilisateur.class)
+        return entityManager.createQuery("select u from Utilisateur u where u.actif = true"
+                + " order by u.nom, u.prenom, u.id", Utilisateur.class)
         .getResultList();
     }
 

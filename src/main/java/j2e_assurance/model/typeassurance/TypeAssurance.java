@@ -12,7 +12,9 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -139,6 +141,16 @@ public class TypeAssurance {
 
     public Set<Garantie> getGaranties() {
         return garanties;
+    }
+
+    /**
+     * @return les garanties triées par nom, pour un affichage dans un ordre stable
+     *         (l'ensemble lui-même n'a pas d'ordre)
+     */
+    public List<Garantie> getGarantiesTriees() {
+        return garanties.stream()
+                .sorted(Comparator.comparing(Garantie::getNom, String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     public void setGaranties(Set<Garantie> garanties) {

@@ -28,7 +28,7 @@ public class PieceJustificativeDAO extends GenericDAO<PieceJustificative> {
     public List<PieceJustificative> trouverParSinistre(Long sinistreId) {
         return em.createQuery(
                         "SELECT p FROM PieceJustificative p WHERE p.sinistre.id = :sinistreId "
-                                + "ORDER BY p.dateAjout", PieceJustificative.class)
+                                + "ORDER BY p.dateAjout, p.id", PieceJustificative.class)
                 .setParameter("sinistreId", sinistreId)
                 .getResultList();
     }
