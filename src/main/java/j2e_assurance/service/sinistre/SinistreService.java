@@ -22,7 +22,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
@@ -195,13 +197,36 @@ public class SinistreService {
      *
      * @param statut filtre facultatif
      * @param contratId filtre facultatif
-     * @param numero partie du numéro, facultative
+     * @param terme partie du numéro ou du nom du client, facultative
      * @return la liste, éventuellement vide
      */
-    public List<Sinistre> listerPourAgent(StatutSinistre statut, Long contratId, String numero) {
+    public List<Sinistre> listerPourAgent(StatutSinistre statut, Long contratId, String terme) {
         try (EntityManager em = JPAUtil.getEntityManager()) {
-            return new SinistreDAO(em).rechercher(null, statut, contratId, numero);
+            return new SinistreDAO(em).rechercher(null, statut, contratId, terme);
         }
+    }
+
+    /**
+     * Agent qui a traité chaque sinistre, sans colonne dédiée en base : c'est l'auteur du dernier
+     * commentaire écrit par quelqu'un d'autre que le client (chaque changement de statut et chaque
+     * indemnisation laisse une trace signée par l'agent, de même qu'un commentaire d'agent).
+     *
+     * @param sinistres sinistres affichés
+     * @return identifiant du sinistre vers « Prénom Nom » de l'agent ; absent si aucun agent n'est intervenu
+     */
+    public Map<Long, String> agentsAyantTraite(List<Sinistre> sinistres) {
+        Map<Long, String> agents = new HashMap<>();
+        if (sinistres.isEmpty()) {
+            return agents;
+        }
+        List<Long> ids = sinistres.stream().map(Sinistre::getId).toList();
+        try (EntityManager em = JPAUtil.getEntityManager()) {
+            for (Object[] ligne : new CommentaireSinistreDAO(em).interventionsAgents(ids)) {
+                // lignes du plus ancien au plus récent : la dernière intervention remplace les précédentes
+                agents.put((Long) ligne[0], ligne[1] + " " + ligne[2]);
+            }
+        }
+        return agents;
     }
 
     /**
@@ -331,8 +356,10 @@ public class SinistreService {
         ecrire(sinistreId, (em, sinistre) -> {
             StatutSinistre avant = sinistre.getStatut();
             if (!avant.peutPasserA(StatutSinistre.INDEMNISE)) {
-                throw RefusSinistreException.regle("montant",
-                        "Seul un sinistre ACCEPTE peut être indemnisé (statut actuel : " + avant + ").");
+                // Rangé sous "general" : le formulaire d'indemnisation (et son champ montant) n'est plus
+                // affiché pour un sinistre qui n'est pas accepté, le message doit paraître en haut de la fiche.
+                throw RefusSinistreException.regle("general", "Seul un sinistre accepté peut être indemnisé"
+                        + " (statut actuel : " + avant.getLibelle() + ").");
             }
             sinistre.indemniser(montant);
             tracer(em, sinistre, agentId, "Statut : " + avant.getLibelle() + " → "

@@ -10,6 +10,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * DAO des sinistres : CRUD hérité de {@link GenericDAO}
@@ -102,10 +103,11 @@ public class SinistreDAO extends GenericDAO<Sinistre> {
      * @param clientId client propriétaire du contrat
      * @param statut statut recherché
      * @param contratId contrat concerné
-     * @param numero partie du numéro (sans distinction de casse)
+     * @param terme partie du numéro du sinistre ou du nom du client (nom, prénom ou « prénom nom »),
+     *              sans distinction de casse, comme la recherche des contrats
      * @return la liste des sinistres, éventuellement vide
      */
-    public List<Sinistre> rechercher(Long clientId, StatutSinistre statut, Long contratId, String numero) {
+    public List<Sinistre> rechercher(Long clientId, StatutSinistre statut, Long contratId, String terme) {
         StringBuilder jpql = new StringBuilder(
                 "SELECT s FROM Sinistre s JOIN FETCH s.contrat c JOIN FETCH c.client u WHERE 1 = 1");
         if (clientId != null) {
@@ -117,8 +119,9 @@ public class SinistreDAO extends GenericDAO<Sinistre> {
         if (contratId != null) {
             jpql.append(" AND c.id = :contratId");
         }
-        if (numero != null) {
-            jpql.append(" AND UPPER(s.numero) LIKE :numero");
+        if (terme != null) {
+            jpql.append(" AND (LOWER(s.numero) LIKE :motif OR LOWER(u.nom) LIKE :motif OR LOWER(u.prenom) LIKE :motif"
+                    + " OR LOWER(CONCAT(u.prenom, ' ', u.nom)) LIKE :motif)");
         }
         jpql.append(" ORDER BY s.dateDeclaration DESC, s.id DESC");
         TypedQuery<Sinistre> requete = em.createQuery(jpql.toString(), Sinistre.class);
@@ -131,9 +134,9 @@ public class SinistreDAO extends GenericDAO<Sinistre> {
         if (contratId != null) {
             requete.setParameter("contratId", contratId);
         }
-        if (numero != null) {
-            String motif = numero.toUpperCase().replace("\\", "").replace("%", "").replace("_", "");
-            requete.setParameter("numero", "%" + motif + "%");
+        if (terme != null) {
+            String motif = terme.toLowerCase(Locale.ROOT).replace("\\", "").replace("%", "").replace("_", "");
+            requete.setParameter("motif", "%" + motif + "%");
         }
         return requete.getResultList();
     }

@@ -16,12 +16,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * Gestion des sinistres côté agent, sous {@code /sinistres} :
  * <ul>
- *   <li>{@code GET /} liste (filtres facultatifs {@code statut}, {@code contratId}, {@code q} : numéro) ;</li>
+ *   <li>{@code GET /} liste (filtres facultatifs {@code statut}, {@code contratId}, {@code q} : numéro ou nom du client) ;</li>
  *   <li>{@code GET /{id}} détail ; {@code GET /pieces/{id}} téléchargement d'une pièce ;</li>
  *   <li>{@code POST /{id}/statut} ({@code statut}, {@code motif} obligatoire au refus),
  *       {@code POST /{id}/commentaires} ({@code contenu}),
@@ -136,15 +137,17 @@ public class AgentSinistresServlet extends HttpServlet {
         StatutSinistre statut = ClientSinistresServlet.lireStatut(req);
         Long contratId = PiecesHttp.identifiant(req.getParameter("contratId"));
         String q = req.getParameter("q");
-        String numero = ValidationUtil.estVide(q) ? null : q.trim();
-        if (numero != null && numero.length() > 50) {
-            numero = numero.substring(0, 50);
+        String terme = ValidationUtil.estVide(q) ? null : q.trim();
+        if (terme != null && terme.length() > 50) {
+            terme = terme.substring(0, 50);
         }
-        req.setAttribute("sinistres", service.listerPourAgent(statut, contratId, numero));
+        List<Sinistre> sinistres = service.listerPourAgent(statut, contratId, terme);
+        req.setAttribute("sinistres", sinistres);
+        req.setAttribute("traitePar", service.agentsAyantTraite(sinistres));
         req.setAttribute("statuts", StatutSinistre.values());
         req.setAttribute("statutChoisi", statut == null ? "" : statut.name());
         req.setAttribute("contratId", contratId);
-        req.setAttribute("q", numero == null ? "" : numero);
+        req.setAttribute("q", terme == null ? "" : terme);
         ClientSinistresServlet.poserLayout(req, "Sinistres");
         req.getRequestDispatcher(VUE_LISTE).forward(req, resp);
     }

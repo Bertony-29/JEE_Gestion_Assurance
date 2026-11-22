@@ -403,7 +403,10 @@ class SinistreServiceBaseTest extends BaseDeTest {
             RefusSinistreException refus = assertThrows(RefusSinistreException.class,
                     () -> service.indemniser(agentId, sinistre.getId(), new BigDecimal("500")),
                     "statut " + statut);
-            assertEquals("montant", refus.getChamp());
+            // message en haut de la fiche : le formulaire d'indemnisation n'y est pas affiché
+            assertEquals("general", refus.getChamp());
+            assertEquals("Seul un sinistre accepté peut être indemnisé (statut actuel : "
+                    + statut.getLibelle() + ").", refus.getMessage());
             Sinistre relu = service.trouver(sinistre.getId());
             assertEquals(statut, relu.getStatut());
             assertNull(relu.getMontantIndemnisation());

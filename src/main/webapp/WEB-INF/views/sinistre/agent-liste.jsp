@@ -1,7 +1,8 @@
 <%--
   Liste des sinistres côté agent et admin (module P4), préparée par AgentSinistresServlet.
   Attributs : sinistres, statuts (tableau d'énumération), statutChoisi ("" = tous), contratId (Long ou null),
-  q (numéro recherché), et ceux du layout commun (pageTitle, activePage).
+  q (numéro ou nom du client recherché), traitePar (Map identifiant du sinistre vers « Prénom Nom » de l'agent
+  qui l'a traité en dernier, voir SinistreService.agentsAyantTraite), et ceux du layout commun (pageTitle, activePage).
 --%>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
@@ -16,13 +17,13 @@
         <div>
             <p class="eyebrow">GESTION DES SINISTRES</p>
             <h1>Sinistres</h1>
-            <p>Filtrez par statut, par contrat ou par numéro de sinistre.</p>
+            <p>Filtrez par statut, par contrat, par numéro de sinistre ou par nom du client.</p>
         </div>
     </div>
 
     <form class="contract-filters" method="get" action="${ctx}/sinistres">
         <label>
-            <span>Numéro de sinistre</span>
+            <span>Numéro ou nom du client</span>
             <input type="text" name="q" value="<c:out value='${q}'/>">
         </label>
         <label>
@@ -53,6 +54,7 @@
                     <th>Type</th>
                     <th>Montant estimé</th>
                     <th>Statut</th>
+                    <th>Traité par</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -64,11 +66,15 @@
                         <td><ga:date valeur="${s.dateSinistre}"/></td>
                         <td><c:out value="${s.typeSinistreLibelle}"/></td>
                         <td><fmt:formatNumber value="${s.montantEstime}" pattern="#,##0.00 €"/></td>
-                        <td><span class="status-badge"><c:out value="${s.statut}"/></span></td>
+                        <td><span class="status-badge"><c:out value="${s.statut.libelle}"/></span></td>
+                        <td data-libelle="Traité par"><c:choose>
+                            <c:when test="${not empty traitePar[s.id]}"><c:out value="${traitePar[s.id]}"/></c:when>
+                            <c:otherwise><span class="muted-text">Pas encore traité</span></c:otherwise>
+                        </c:choose></td>
                     </tr>
                 </c:forEach>
                 <c:if test="${empty sinistres}">
-                    <tr><td class="empty-table" colspan="7">Aucun sinistre.</td></tr>
+                    <tr><td class="empty-table" colspan="8">Aucun sinistre.</td></tr>
                 </c:if>
                 </tbody>
             </table>
