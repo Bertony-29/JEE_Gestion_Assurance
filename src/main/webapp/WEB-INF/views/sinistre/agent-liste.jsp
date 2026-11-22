@@ -65,7 +65,7 @@
                         <td><a class="table-link" href="${ctx}/sinistres?contratId=<c:out value='${s.contrat.id}'/>"><c:out value="${s.contrat.numero}"/></a></td>
                         <td><ga:date valeur="${s.dateSinistre}"/></td>
                         <td><c:out value="${s.typeSinistreLibelle}"/></td>
-                        <td><fmt:formatNumber value="${s.montantEstime}" pattern="#,##0.00 €"/></td>
+                        <td class="sans-retour"><fmt:formatNumber value="${s.montantEstime}" pattern="#,##0.00 €"/></td>
                         <td><span class="status-badge"><c:out value="${s.statut.libelle}"/></span></td>
                         <td data-libelle="Traité par"><c:choose>
                             <c:when test="${not empty traitePar[s.id]}"><c:out value="${traitePar[s.id]}"/></c:when>

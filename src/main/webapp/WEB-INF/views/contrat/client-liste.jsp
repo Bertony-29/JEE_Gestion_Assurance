@@ -39,7 +39,7 @@
                         <td><c:out value="${c.typeAssurance.nom}"/></td>
                         <td><ga:date valeur="${c.dateDebut}"/></td>
                         <td><ga:date valeur="${c.dateFin}"/></td>
-                        <td><fmt:formatNumber value="${c.prime}" pattern="#,##0.00 €"/></td>
+                        <td class="sans-retour"><fmt:formatNumber value="${c.prime}" pattern="#,##0.00 €"/></td>
                         <td><span class="status-badge status-<c:out value='${c.statut}'/>"><c:out value="${c.statut.libelle}"/></span></td>
                     </tr>
                 </c:forEach>

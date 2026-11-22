@@ -1600,3 +1600,18 @@
     .chat-form textarea { flex: 1; min-height: 48px; }
     .zone-graphique { position: relative; min-height: 260px; }
 }
+
+/* Anciens tableaux sur un ordinateur portable (1280 à 1535 px) : texte un peu plus petit, en-têtes et textes
+   sur deux lignes si besoin, pour que Statut, Traité par et Actions restent visibles sans défiler de côté.
+   Liens, pastilles, montants (.sans-retour) et commandes ne se coupent jamais. */
+@layer ancien {
+    @media (min-width: 768px) and (max-width: 1535px) {
+        .contract-table { font-size: 0.875rem; }
+        .contract-table :where(th, td) { padding-inline: 9px; white-space: normal; }
+        .contract-table :where(th, td):first-child { padding-left: var(--e-4); }
+        .contract-table :where(th, td):last-child { padding-right: var(--e-4); }
+        .contract-table td :where(a, .status-badge, .pastille, select, button, input) { white-space: nowrap; }
+        .contract-table th { white-space: normal; }
+        .contract-table .contract-actions form { flex-wrap: wrap; gap: 6px; }
+    }
+}

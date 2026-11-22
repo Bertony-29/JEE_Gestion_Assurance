@@ -66,7 +66,7 @@
                             <fmt:formatDate value="${dateEcheance}" pattern="dd/MM/yyyy"/>
                         </td>
                         <td><strong><c:out value="${p.contrat.numero}"/></strong> (<c:out value="${nomsTypes[p.contrat.typeAssuranceId]}"/>)</td>
-                        <td><strong><fmt:formatNumber value="${p.montant}" pattern="#,##0.00 €"/></strong></td>
+                        <td class="sans-retour"><strong><fmt:formatNumber value="${p.montant}" pattern="#,##0.00 €"/></strong></td>
                         <td>
                             <c:set var="statutBadge" value="${p.statut}"/>
                             <%@ include file="/WEB-INF/views/paiement/fragment-badge-statut.jsp" %>

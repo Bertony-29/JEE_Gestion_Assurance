@@ -44,7 +44,7 @@
                                 <tr>
                                     <td><a class="table-link" href="${ctx}/admin/types-assurance/detail?id=${t.id}"><c:out value="${t.nom}"/></a></td>
                                     <td><c:out value="${t.code}"/></td>
-                                    <td><fmt:formatNumber value="${t.prixBase}" minFractionDigits="2" maxFractionDigits="2"/> €</td>
+                                    <td class="sans-retour"><fmt:formatNumber value="${t.prixBase}" minFractionDigits="2" maxFractionDigits="2"/> €</td>
                                     <td>${fn:length(t.garanties)}</td>
                                     <td>
                                         <c:choose>

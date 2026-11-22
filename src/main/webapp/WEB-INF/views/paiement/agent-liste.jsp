@@ -110,7 +110,7 @@
                         </td>
                         <td><a class="table-link" href="${ctx}/paiements?contratId=<c:out value='${p.contrat.id}'/>"><c:out value="${p.contrat.numero}"/></a></td>
                         <td><c:out value="${p.contrat.client.prenom} ${p.contrat.client.nom}"/></td>
-                        <td><strong><fmt:formatNumber value="${p.montant}" pattern="#,##0.00 €"/></strong></td>
+                        <td class="sans-retour"><strong><fmt:formatNumber value="${p.montant}" pattern="#,##0.00 €"/></strong></td>
                         <td>
                             <c:set var="statutBadge" value="${p.statut}"/>
                             <%@ include file="/WEB-INF/views/paiement/fragment-badge-statut.jsp" %>
