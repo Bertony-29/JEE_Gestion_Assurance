@@ -8,6 +8,7 @@
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 
 <section class="contract-page contract-form-page">
+    <a class="retour" href="${ctx}/contrats">Retour à la liste des contrats</a>
     <div class="contract-heading">
         <div>
             <p class="eyebrow">GESTION DES CONTRATS</p>

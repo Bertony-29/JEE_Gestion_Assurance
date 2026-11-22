@@ -17,7 +17,7 @@
 </c:choose>
 
 <section class="contract-page contract-form-page">
-    <a class="back-link" href="${ctx}/garanties">Annuler</a>
+    <a class="retour" href="${ctx}/garanties">Retour à la liste des garanties</a>
     <div class="contract-heading">
         <div>
             <p class="eyebrow">GARANTIE</p>

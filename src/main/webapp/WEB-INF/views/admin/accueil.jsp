@@ -28,8 +28,10 @@
         <a class="secondary-button" href="${pageContext.request.contextPath}/admin/utilisateurs">Utilisateurs</a>
         <a class="secondary-button" href="${pageContext.request.contextPath}/admin/roles">Rôles</a>
         <a class="secondary-button" href="${pageContext.request.contextPath}/admin/types-assurance">Types d'assurance</a>
+        <a class="secondary-button" href="${pageContext.request.contextPath}/garanties">Garanties</a>
         <a class="secondary-button" href="${pageContext.request.contextPath}/contrats">Contrats</a>
         <a class="secondary-button" href="${pageContext.request.contextPath}/sinistres">Sinistres</a>
+        <a class="secondary-button" href="${pageContext.request.contextPath}/paiements">Paiements</a>
         <a class="secondary-button" href="${pageContext.request.contextPath}/statistiques">Statistiques</a>
     </nav>
 </section>

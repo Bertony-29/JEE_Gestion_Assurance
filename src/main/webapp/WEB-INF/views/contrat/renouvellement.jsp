@@ -13,7 +13,7 @@
         <div>
             <p class="eyebrow">GESTION DES CONTRATS</p>
             <h1>Renouveler le contrat <c:out value="${contrat.numero}"/></h1>
-            <p><a class="back-link" href="${ctx}/contrats/${contrat.id}">Retour au contrat</a></p>
+            <p><a class="retour" href="${ctx}/contrats/${contrat.id}">Retour au contrat</a></p>
         </div>
     </div>
 

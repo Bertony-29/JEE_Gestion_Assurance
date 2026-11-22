@@ -20,7 +20,7 @@
 </c:choose>
 
 <section class="contract-page contract-form-page">
-    <a class="back-link" href="${cancelLink}">Annuler</a>
+    <a class="retour" href="${ctx}/admin/types-assurance">Retour à la liste des types d'assurance</a>
     <div class="contract-heading">
         <div>
             <p class="eyebrow">TYPE D'ASSURANCE</p>

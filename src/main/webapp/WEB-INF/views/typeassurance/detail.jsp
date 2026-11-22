@@ -12,7 +12,7 @@
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 
 <section class="contract-page">
-    <a class="back-link" href="${ctx}/admin/types-assurance">Retour à la liste des types</a>
+    <a class="retour" href="${ctx}/admin/types-assurance">Retour à la liste des types d'assurance</a>
 
     <div class="contract-heading">
         <div>

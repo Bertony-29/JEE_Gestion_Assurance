@@ -15,7 +15,7 @@
         <div>
             <p class="eyebrow">ESPACE CLIENT</p>
             <h1>Contrat <c:out value="${contrat.numero}"/></h1>
-            <p><a class="back-link" href="${ctx}/espace-client/contrats">Retour à mes contrats</a></p>
+            <p><a class="retour" href="${ctx}/espace-client/contrats">Retour à mes contrats</a></p>
         </div>
     </div>
 

@@ -12,7 +12,7 @@
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 
 <section class="contract-page">
-    <a class="back-link" href="${ctx}/espace-client/sinistres">Retour à mes sinistres</a>
+    <a class="retour" href="${ctx}/espace-client/sinistres">Retour à mes sinistres</a>
     <div class="contract-heading">
         <div>
             <p class="eyebrow">SINISTRE</p>

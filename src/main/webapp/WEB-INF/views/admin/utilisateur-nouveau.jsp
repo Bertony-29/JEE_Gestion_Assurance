@@ -8,7 +8,7 @@
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 
 <section class="contract-page contract-form-page">
-    <a class="back-link" href="${pageContext.request.contextPath}/admin/utilisateurs">← Retour aux utilisateurs</a>
+    <a class="retour" href="${pageContext.request.contextPath}/admin/utilisateurs">Retour à la liste des utilisateurs</a>
     <div class="contract-heading">
         <div>
             <p class="eyebrow">ADMINISTRATION</p>

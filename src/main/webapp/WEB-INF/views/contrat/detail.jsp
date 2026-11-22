@@ -15,7 +15,7 @@
         <div>
             <p class="eyebrow">GESTION DES CONTRATS</p>
             <h1>Contrat <c:out value="${contrat.numero}"/></h1>
-            <p><a class="back-link" href="${ctx}/contrats">Retour aux contrats</a></p>
+            <p><a class="retour" href="${ctx}/contrats">Retour à la liste des contrats</a></p>
         </div>
     </div>
 

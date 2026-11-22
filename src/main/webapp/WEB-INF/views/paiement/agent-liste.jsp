@@ -40,7 +40,7 @@
                 <div>
                     <p class="eyebrow">ÉCHÉANCIER</p>
                     <h1>Échéancier du contrat <c:out value="${contrat.numero}"/></h1>
-                    <p><a class="back-link" href="${ctx}/paiements">Retour à tous les paiements</a></p>
+                    <p><a class="retour" href="${ctx}/paiements">Retour à la liste des paiements</a></p>
                 </div>
                 <c:if test="${peutGenerer}">
                     <form class="contract-heading-actions" method="post" action="${ctx}/paiements/generer">

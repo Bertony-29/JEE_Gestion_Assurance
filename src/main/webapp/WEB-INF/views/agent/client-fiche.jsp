@@ -9,7 +9,7 @@
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 
 <section class="contract-page">
-    <a class="back-link" href="${pageContext.request.contextPath}/agent/clients">← Retour aux clients</a>
+    <a class="retour" href="${pageContext.request.contextPath}/agent/clients">Retour à la liste des clients</a>
     <div class="contract-heading">
         <div>
             <p class="eyebrow">ESPACE AGENT</p>
