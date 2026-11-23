@@ -9,7 +9,7 @@ import j2e_assurance.model.paiement.StatutPaiement;
 import j2e_assurance.util.JPAUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.EntityTransaction;
+
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -273,22 +273,8 @@ public class PaiementService {
         return paiement;
     }
 
-    /** Exécute une écriture dans une transaction : commit si tout va bien, rollback sinon. */
+    /** Exécute une écriture dans une transaction ({@link JPAUtil#ecrire}) sur un EntityManager de la fabrique. */
     private <R> R enTransaction(Function<EntityManager, R> ecriture) {
-        EntityManager em = fournisseurEm.get();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
-            R resultat = ecriture.apply(em);
-            tx.commit();
-            return resultat;
-        } catch (RuntimeException e) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
-            throw e;
-        } finally {
-            em.close();
-        }
+        return JPAUtil.ecrire(fournisseurEm, ecriture);
     }
 }

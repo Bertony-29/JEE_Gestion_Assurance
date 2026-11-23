@@ -327,14 +327,9 @@ public class PaiementDAO {
         });
     }
 
-    /** Exécute une lecture avec un gestionnaire d'entités fermé à la fin. */
+    /** Exécute une lecture sur un EntityManager de la fabrique du DAO, fermé à la fin. */
     private <R> R lire(Function<EntityManager, R> lecture) {
-        EntityManager em = fournisseurEm.get();
-        try {
-            return lecture.apply(em);
-        } finally {
-            em.close();
-        }
+        return JPAUtil.lire(fournisseurEm, lecture);
     }
 
 }

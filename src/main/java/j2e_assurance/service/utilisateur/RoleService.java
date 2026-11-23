@@ -7,7 +7,6 @@ import j2e_assurance.service.AuthService;
 import j2e_assurance.util.JPAUtil;
 import j2e_assurance.util.SessionUtil;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.PersistenceException;
 
 import java.util.ArrayList;
@@ -15,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
@@ -190,32 +190,18 @@ public class RoleService {
         }
     }
 
-    private interface Ecriture {
-        void appliquer(EntityManager em);
-    }
-
-    private static void ecrire(Ecriture ecriture) {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction transaction = em.getTransaction();
+    /** Écriture en transaction ({@link JPAUtil#ecrire}) ; un libellé déjà pris devient un refus lisible. */
+    private static void ecrire(Consumer<EntityManager> ecriture) {
         try {
-            transaction.begin();
-            ecriture.appliquer(em);
-            transaction.commit();
+            JPAUtil.ecrire(em -> {
+                ecriture.accept(em);
+                return null;
+            });
         } catch (PersistenceException e) {
-            if (transaction.isActive()) {
-                transaction.rollback();
-            }
             if (AuthService.estViolationUnicite(e)) {
                 throw new RegleMetierException("Ce rôle existe déjà.");
             }
             throw e;
-        } catch (RuntimeException e) {
-            if (transaction.isActive()) {
-                transaction.rollback();
-            }
-            throw e;
-        } finally {
-            em.close();
         }
     }
 }
