@@ -24,8 +24,10 @@ accessibles directement par une adresse : seule une servlet peut les afficher. L
 rôle, pied de page) est dans `WEB-INF/jspf/header.jspf` et `footer.jspf`, le jeton anti-CSRF dans
 `WEB-INF/jspf/csrf.jspf`. Les pages d'erreur (403, 404, 500, 503) sont déclarées dans `WEB-INF/web.xml`.
 
-Le module P5 (paiements) a gardé sa propre organisation : ses servlets appellent directement `PaiementDAO`, qui porte
-aussi les règles de paiement. Il n'y a pas de `service/paiement`.
+Le module P5 (paiements) suit le même découpage : ses servlets appellent `service/paiement/PaiementService`, qui porte
+les règles (règlement, annulation, génération de l'échéancier, totaux) et ouvre les transactions ; `PaiementDAO`
+ne fait que les requêtes. `PaiementDAO` et `StatsDAO` reçoivent une fabrique d'EntityManager (celle des tests, ou
+`JPAUtil` par défaut) au lieu d'un EntityManager unique.
 
 ## Le chemin d'une requête
 

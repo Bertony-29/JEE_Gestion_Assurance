@@ -1,9 +1,9 @@
 package j2e_assurance.servlet.paiement;
 
-import j2e_assurance.dao.paiement.PaiementDAO;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.paiement.ModePaiement;
 import j2e_assurance.model.paiement.Paiement;
+import j2e_assurance.service.paiement.PaiementService;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -29,7 +29,7 @@ import java.util.Map;
 @WebServlet("/paiements/enregistrer")
 public class AgentEnregistrerServlet extends HttpServlet {
 
-    private final PaiementDAO paiementDAO = new PaiementDAO();
+    private final PaiementService paiementService = new PaiementService();
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -50,7 +50,7 @@ public class AgentEnregistrerServlet extends HttpServlet {
 
         if (erreurs.isEmpty()) {
             try {
-                paiementDAO.payer(id, mode, date);
+                paiementService.payer(id, mode, date);
                 SessionUtil.flash(req, SessionUtil.SUCCES, "Le paiement n° " + id + " a été enregistré.");
                 resp.sendRedirect(AgentPaiementsServlet.urlListe(req));
                 return;
@@ -61,7 +61,7 @@ public class AgentEnregistrerServlet extends HttpServlet {
 
         req.setAttribute("ligneEnErreur", id);
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        AgentPaiementsServlet.afficher(req, resp, paiementDAO, erreurs);
+        AgentPaiementsServlet.afficher(req, resp, paiementService, erreurs);
     }
 
     /**
@@ -85,8 +85,8 @@ public class AgentEnregistrerServlet extends HttpServlet {
 
     /** Début du contrat de l'échéance, ou {@code null} si l'échéance ou son contrat est introuvable. */
     private LocalDate debutDuContrat(Long paiementId) {
-        Paiement paiement = paiementDAO.trouverParId(paiementId);
-        Contrat contrat = paiement == null ? null : paiementDAO.chargerContrat(paiement.getContrat().getId());
+        Paiement paiement = paiementService.trouverParId(paiementId);
+        Contrat contrat = paiement == null ? null : paiementService.chargerContrat(paiement.getContrat().getId());
         return contrat == null ? null : contrat.getDateDebut();
     }
 }

@@ -6,6 +6,7 @@ import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.model.paiement.StatutPaiement;
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.persistence.BaseDeTest;
+import j2e_assurance.service.paiement.PaiementService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
@@ -28,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests de {@link PaiementDAO} contre la base PostgreSQL de test.
+ * Tests de {@link PaiementDAO} et des règles de {@link PaiementService} contre la base PostgreSQL de test.
  *
  * Chaque test travaille sur un contrat de test dédié (prime 541,00, début il y a trois mois), créé
  * avant le test et supprimé après avec ses paiements : le jeu de démo n'est pas touché, sauf par
@@ -41,12 +42,14 @@ class PaiementDAOBaseTest extends BaseDeTest {
 
     private static EntityManagerFactory emf;
     private static PaiementDAO dao;
+    private static PaiementService service;
     private Contrat contrat;
 
     @BeforeAll
     static void ouvrirBase() {
         emf = ouvrirFabrique();
         dao = new PaiementDAO(emf);
+        service = new PaiementService(emf);
     }
 
     @AfterAll
@@ -93,7 +96,7 @@ class PaiementDAOBaseTest extends BaseDeTest {
 
     @Test
     void genererCreeDouzeEcheancesDontLaSommeVautLaPrimeSansDoublon() {
-        List<Paiement> crees = dao.genererEcheances(contrat);
+        List<Paiement> crees = service.genererEcheances(contrat);
 
         assertEquals(12, crees.size());
         List<Paiement> echeancier = dao.trouverParContrat(contrat.getId());
@@ -106,7 +109,7 @@ class PaiementDAOBaseTest extends BaseDeTest {
             assertEquals(StatutPaiement.EN_ATTENTE, echeancier.get(k).getStatut());
         }
 
-        assertTrue(dao.genererEcheances(contrat).isEmpty(), "second appel : rien ne doit être créé");
+        assertTrue(service.genererEcheances(contrat).isEmpty(), "second appel : rien ne doit être créé");
         assertEquals(12, dao.trouverParContrat(contrat.getId()).size());
     }
 
@@ -122,18 +125,18 @@ class PaiementDAOBaseTest extends BaseDeTest {
             em.close();
         }
 
-        assertThrows(IllegalStateException.class, () -> dao.genererEcheances(contrat));
+        assertThrows(IllegalStateException.class, () -> service.genererEcheances(contrat));
         assertTrue(dao.trouverParContrat(contrat.getId()).isEmpty(), "aucune échéance ne doit être créée");
     }
 
     @Test
     void marquerRetardsPasseEnRetardLesEcheancesDepassees() {
-        dao.genererEcheances(contrat);
+        service.genererEcheances(contrat);
         LocalDate aujourdHui = LocalDate.now();
         long attendus = dao.trouverParContrat(contrat.getId()).stream()
                 .filter(p -> p.getDateEcheance().isBefore(aujourdHui)).count();
 
-        int modifies = dao.marquerRetards(aujourdHui);
+        int modifies = service.marquerRetards(aujourdHui);
 
         assertTrue(attendus >= 2, "le contrat de test commence il y a trois mois");
         assertTrue(modifies >= attendus);
@@ -142,31 +145,31 @@ class PaiementDAOBaseTest extends BaseDeTest {
                     ? StatutPaiement.EN_RETARD : StatutPaiement.EN_ATTENTE;
             assertEquals(attendu, p.getStatut(), "échéance du " + p.getDateEcheance());
         }
-        assertEquals(0, dao.marquerRetards(aujourdHui), "second passage : plus rien à marquer");
+        assertEquals(0, service.marquerRetards(aujourdHui), "second passage : plus rien à marquer");
     }
 
     @Test
     void payerUnPaiementDejaPayeEstRefuse() {
-        Paiement premier = dao.genererEcheances(contrat).get(0);
+        Paiement premier = service.genererEcheances(contrat).get(0);
 
-        Paiement paye = dao.payer(premier.getId(), ModePaiement.CB, LocalDate.now());
+        Paiement paye = service.payer(premier.getId(), ModePaiement.CB, LocalDate.now());
         assertEquals(StatutPaiement.PAYE, paye.getStatut());
         assertEquals(ModePaiement.CB, paye.getMode());
 
         IllegalStateException refus = assertThrows(IllegalStateException.class,
-                () -> dao.payer(premier.getId(), ModePaiement.VIREMENT, LocalDate.now()));
+                () -> service.payer(premier.getId(), ModePaiement.VIREMENT, LocalDate.now()));
         assertEquals("Ce paiement a déjà été enregistré ou annulé.", refus.getMessage());
         assertEquals(ModePaiement.CB, dao.trouverParId(premier.getId()).getMode(), "le premier règlement reste");
 
-        Map<String, BigDecimal> totaux = PaiementDAO.totaux(dao.trouverParContrat(contrat.getId()));
+        Map<String, BigDecimal> totaux = PaiementService.totaux(dao.trouverParContrat(contrat.getId()));
         assertEquals(0, premier.getMontant().compareTo(totaux.get("paye")));
         assertEquals(0, PRIME.compareTo(totaux.get("total")));
     }
 
     @Test
     void annulerNonPayesAnnuleLesDusEtGardeLesPayes() {
-        Paiement premier = dao.genererEcheances(contrat).get(0);
-        dao.payer(premier.getId(), ModePaiement.PRELEVEMENT, LocalDate.now());
+        Paiement premier = service.genererEcheances(contrat).get(0);
+        service.payer(premier.getId(), ModePaiement.PRELEVEMENT, LocalDate.now());
 
         EntityManager em = emf.createEntityManager();
         EntityTransaction tx = em.getTransaction();
@@ -184,28 +187,28 @@ class PaiementDAOBaseTest extends BaseDeTest {
             StatutPaiement attendu = p.getId().equals(premier.getId()) ? StatutPaiement.PAYE : StatutPaiement.ANNULE;
             assertEquals(attendu, p.getStatut());
         }
-        assertTrue(dao.genererEcheances(contrat).isEmpty(),
+        assertTrue(service.genererEcheances(contrat).isEmpty(),
                 "une échéance payée reste : aucun second échéancier");
         assertEquals(12, dao.trouverParContrat(contrat.getId()).size());
     }
 
     @Test
     void genererApresDouzeEcheancesPayeesEstRefuse() {
-        for (Paiement p : dao.genererEcheances(contrat)) {
-            dao.payer(p.getId(), ModePaiement.CB, LocalDate.now());
+        for (Paiement p : service.genererEcheances(contrat)) {
+            service.payer(p.getId(), ModePaiement.CB, LocalDate.now());
         }
 
-        assertTrue(dao.genererEcheances(contrat).isEmpty(), "la même période ne doit pas être facturée deux fois");
+        assertTrue(service.genererEcheances(contrat).isEmpty(), "la même période ne doit pas être facturée deux fois");
         assertEquals(12, dao.trouverParContrat(contrat.getId()).size());
     }
 
     @Test
     void genererApresDouzeEcheancesAnnuleesEstPermis() {
-        for (Paiement p : dao.genererEcheances(contrat)) {
-            dao.annuler(p.getId());
+        for (Paiement p : service.genererEcheances(contrat)) {
+            service.annuler(p.getId());
         }
 
-        assertEquals(12, dao.genererEcheances(contrat).size());
+        assertEquals(12, service.genererEcheances(contrat).size());
     }
 
     @Test
@@ -220,7 +223,7 @@ class PaiementDAOBaseTest extends BaseDeTest {
             em.close();
         }
 
-        assertThrows(IllegalStateException.class, () -> dao.genererEcheances(contrat));
+        assertThrows(IllegalStateException.class, () -> service.genererEcheances(contrat));
         assertTrue(dao.trouverParContrat(contrat.getId()).isEmpty());
     }
 
@@ -230,9 +233,9 @@ class PaiementDAOBaseTest extends BaseDeTest {
         EntityTransaction tx = em.getTransaction();
         try {
             tx.begin();
-            assertEquals(12, dao.genererEcheances(em, contrat).size());
+            assertEquals(12, service.genererEcheances(em, contrat).size());
             em.flush();
-            CompletableFuture<List<Paiement>> seconde = CompletableFuture.supplyAsync(() -> dao.genererEcheances(contrat));
+            CompletableFuture<List<Paiement>> seconde = CompletableFuture.supplyAsync(() -> service.genererEcheances(contrat));
             Thread.sleep(1500);
             tx.commit();
             assertTrue(seconde.get(30, TimeUnit.SECONDS).isEmpty(), "la seconde génération doit attendre puis refuser");
@@ -247,14 +250,14 @@ class PaiementDAOBaseTest extends BaseDeTest {
 
     @Test
     void unPaiementQuiCroiseLaResiliationNEcrasePasAnnule() throws Exception {
-        Paiement premier = dao.genererEcheances(contrat).get(0);
+        Paiement premier = service.genererEcheances(contrat).get(0);
         EntityManager em = emf.createEntityManager();
         EntityTransaction tx = em.getTransaction();
         try {
             tx.begin();
             assertEquals(12, dao.annulerNonPayes(em, contrat.getId()));
             CompletableFuture<Paiement> paiement = CompletableFuture.supplyAsync(
-                    () -> dao.payer(premier.getId(), ModePaiement.CB, LocalDate.now()));
+                    () -> service.payer(premier.getId(), ModePaiement.CB, LocalDate.now()));
             Thread.sleep(1500);
             tx.commit();
             ExecutionException refus = assertThrows(ExecutionException.class, () -> paiement.get(30, TimeUnit.SECONDS));
@@ -270,7 +273,7 @@ class PaiementDAOBaseTest extends BaseDeTest {
 
     @Test
     void unClientNeVoitQueSesPaiements() {
-        Paiement premier = dao.genererEcheances(contrat).get(0);
+        Paiement premier = service.genererEcheances(contrat).get(0);
         Long clientId = contrat.getClient().getId();
 
         assertTrue(dao.appartientAuClient(premier.getId(), clientId));

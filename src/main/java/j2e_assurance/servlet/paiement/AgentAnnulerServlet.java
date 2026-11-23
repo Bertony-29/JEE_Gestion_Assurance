@@ -1,6 +1,6 @@
 package j2e_assurance.servlet.paiement;
 
-import j2e_assurance.dao.paiement.PaiementDAO;
+import j2e_assurance.service.paiement.PaiementService;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -24,7 +24,7 @@ import java.util.Map;
 @WebServlet("/paiements/annuler")
 public class AgentAnnulerServlet extends HttpServlet {
 
-    private final PaiementDAO paiementDAO = new PaiementDAO();
+    private final PaiementService paiementService = new PaiementService();
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -36,7 +36,7 @@ public class AgentAnnulerServlet extends HttpServlet {
 
         if (erreurs.isEmpty()) {
             try {
-                paiementDAO.annuler(id);
+                paiementService.annuler(id);
                 SessionUtil.flash(req, SessionUtil.SUCCES, "Le paiement n° " + id + " a été annulé.");
                 resp.sendRedirect(AgentPaiementsServlet.urlListe(req));
                 return;
@@ -46,6 +46,6 @@ public class AgentAnnulerServlet extends HttpServlet {
         }
 
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        AgentPaiementsServlet.afficher(req, resp, paiementDAO, erreurs);
+        AgentPaiementsServlet.afficher(req, resp, paiementService, erreurs);
     }
 }

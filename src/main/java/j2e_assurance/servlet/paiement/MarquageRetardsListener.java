@@ -1,6 +1,6 @@
 package j2e_assurance.servlet.paiement;
 
-import j2e_assurance.dao.paiement.PaiementDAO;
+import j2e_assurance.service.paiement.PaiementService;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -16,7 +16,7 @@ import java.util.function.IntSupplier;
  * Marque les retards de paiement en tâche de fond, pour qu'aucun affichage (GET) n'écrive en base.
  *
  * Au démarrage de l'application, un fil unique passe {@code EN_RETARD} les paiements
- * {@code EN_ATTENTE} dont l'échéance est dépassée ({@link PaiementDAO#marquerRetards(LocalDate)}),
+ * {@code EN_ATTENTE} dont l'échéance est dépassée ({@link PaiementService#marquerRetards(LocalDate)}),
  * puis recommence toutes les heures. Un retard apparaît donc au plus une heure après le passage
  * de l'échéance, ce qui suffit : l'échéance se compte en jours.
  *
@@ -46,7 +46,7 @@ public class MarquageRetardsListener implements ServletContextListener {
      * Écouteur créé par Tomcat : marque les retards en base à la date du jour.
      */
     public MarquageRetardsListener() {
-        this(() -> new PaiementDAO().marquerRetards(LocalDate.now()),
+        this(() -> new PaiementService().marquerRetards(LocalDate.now()),
                 DELAI_INITIAL_SECONDES, PERIODE_SECONDES, TimeUnit.SECONDS);
     }
 

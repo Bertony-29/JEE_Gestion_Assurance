@@ -6,13 +6,13 @@ import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.RollbackException;
 import j2e_assurance.dao.contrat.ContratDAO;
-import j2e_assurance.dao.paiement.PaiementDAO;
 import j2e_assurance.dao.typeassurance.TypeAssuranceDAO;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.contrat.StatutContrat;
 import j2e_assurance.model.typeassurance.Garantie;
 import j2e_assurance.model.typeassurance.TypeAssurance;
 import j2e_assurance.model.utilisateur.Utilisateur;
+import j2e_assurance.service.paiement.PaiementService;
 import org.hibernate.exception.ConstraintViolationException;
 
 import java.math.BigDecimal;
@@ -46,7 +46,7 @@ public class ContratService {
 
     private final EntityManager em;
     private final ContratDAO contratDAO;
-    private final PaiementDAO paiementDAO = new PaiementDAO();
+    private final PaiementService paiementService = new PaiementService();
 
     /**
      * @param em gestionnaire d'entités de la requête, fermé par l'appelant
@@ -184,7 +184,7 @@ public class ContratService {
     public Contrat activer(Long id, Long version) {
         return agir(id, version, c -> {
             c.activer();
-            paiementDAO.genererEcheances(em, c);
+            paiementService.genererEcheances(em, c);
         });
     }
 
@@ -208,7 +208,7 @@ public class ContratService {
     public Contrat resilier(Long id, Long version) {
         return agir(id, version, c -> {
             c.resilier();
-            paiementDAO.annulerNonPayes(em, c.getId());
+            paiementService.annulerNonPayes(em, c.getId());
         });
     }
 

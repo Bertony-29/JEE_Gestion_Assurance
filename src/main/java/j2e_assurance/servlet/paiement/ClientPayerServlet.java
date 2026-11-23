@@ -2,6 +2,7 @@ package j2e_assurance.servlet.paiement;
 
 import j2e_assurance.dao.paiement.PaiementDAO;
 import j2e_assurance.model.paiement.ModePaiement;
+import j2e_assurance.service.paiement.PaiementService;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -27,7 +28,7 @@ import java.util.Map;
 @WebServlet("/espace-client/paiements/payer")
 public class ClientPayerServlet extends HttpServlet {
 
-    private final PaiementDAO paiementDAO = new PaiementDAO();
+    private final PaiementService paiementService = new PaiementService();
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -41,14 +42,14 @@ public class ClientPayerServlet extends HttpServlet {
         ModePaiement mode = ValidationUtil.enumeration(ModePaiement.class, req.getParameter("mode"),
                 "Mode de paiement", erreurs);
 
-        if (id != null && !paiementDAO.appartientAuClient(id, clientId)) {
+        if (id != null && !paiementService.appartientAuClient(id, clientId)) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
 
         if (erreurs.isEmpty()) {
             try {
-                paiementDAO.payer(id, mode, LocalDate.now());
+                paiementService.payer(id, mode, LocalDate.now());
                 SessionUtil.flash(req, SessionUtil.SUCCES, "Votre paiement a bien été enregistré.");
                 resp.sendRedirect(req.getContextPath() + "/espace-client/paiements?filtre="
                         + PaiementDAO.lireFiltre(req.getParameter("filtre"), PaiementDAO.FILTRE_TOUT));
@@ -60,6 +61,6 @@ public class ClientPayerServlet extends HttpServlet {
 
         req.setAttribute("ligneEnErreur", id);
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        ClientPaiementsServlet.afficher(req, resp, paiementDAO, erreurs);
+        ClientPaiementsServlet.afficher(req, resp, paiementService, erreurs);
     }
 }

@@ -5,6 +5,7 @@ import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.paiement.ModePaiement;
 import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.model.paiement.StatutPaiement;
+import j2e_assurance.service.paiement.PaiementService;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -33,14 +34,14 @@ public class AgentPaiementsServlet extends HttpServlet {
 
     static final String VUE = "/WEB-INF/views/paiement/agent-liste.jsp";
 
-    private final PaiementDAO paiementDAO = new PaiementDAO();
+    private final PaiementService paiementService = new PaiementService();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT, SessionUtil.ADMIN)) {
             return;
         }
-        afficher(req, resp, paiementDAO, new LinkedHashMap<>());
+        afficher(req, resp, paiementService, new LinkedHashMap<>());
     }
 
     /**
@@ -49,32 +50,32 @@ public class AgentPaiementsServlet extends HttpServlet {
      *
      * @param erreurs erreurs à afficher en haut de la page (vide si aucune)
      */
-    static void afficher(HttpServletRequest req, HttpServletResponse resp, PaiementDAO paiementDAO,
+    static void afficher(HttpServletRequest req, HttpServletResponse resp, PaiementService paiementService,
                          Map<String, String> erreurs) throws ServletException, IOException {
         String filtre = PaiementDAO.lireFiltre(req.getParameter("filtre"), PaiementDAO.FILTRE_ATTENTE);
         Long contratId = lireContratId(req, erreurs);
 
         Contrat contrat = null;
         if (contratId != null) {
-            contrat = paiementDAO.chargerContrat(contratId);
+            contrat = paiementService.chargerContrat(contratId);
             if (contrat == null) {
                 resp.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }
         }
-        List<Paiement> paiements = paiementDAO.trouverPourAgent(filtre, contratId);
+        List<Paiement> paiements = paiementService.trouverPourAgent(filtre, contratId);
         boolean peutGenerer = contrat != null
-                && PaiementDAO.peutRecevoirEcheances(contrat)
+                && PaiementService.peutRecevoirEcheances(contrat)
                 && paiements.stream().allMatch(p -> p.getStatut() == StatutPaiement.ANNULE);
 
         req.setAttribute("filtre", filtre);
         req.setAttribute("contrat", contrat);
         req.setAttribute("paiements", paiements);
-        req.setAttribute("totaux", PaiementDAO.totaux(paiements));
+        req.setAttribute("totaux", PaiementService.totaux(paiements));
         req.setAttribute("peutGenerer", peutGenerer);
         req.setAttribute("modes", ModePaiement.values());
         req.setAttribute("aujourdhui", LocalDate.now().toString());
-        req.setAttribute("nomsTypes", paiementDAO.nomsTypesAssurance());
+        req.setAttribute("nomsTypes", paiementService.nomsTypesAssurance());
         req.setAttribute("erreurs", erreurs);
         req.setAttribute("pageTitle", contrat == null ? "Paiements" : "Échéancier du contrat " + contrat.getNumero());
         req.setAttribute("activePage", "paiements");

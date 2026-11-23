@@ -1,8 +1,8 @@
 package j2e_assurance.servlet.paiement;
 
-import j2e_assurance.dao.paiement.PaiementDAO;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.paiement.Paiement;
+import j2e_assurance.service.paiement.PaiementService;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -29,7 +29,7 @@ import java.util.Map;
 @WebServlet("/paiements/generer")
 public class AgentGenererServlet extends HttpServlet {
 
-    private final PaiementDAO paiementDAO = new PaiementDAO();
+    private final PaiementService paiementService = new PaiementService();
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -40,17 +40,17 @@ public class AgentGenererServlet extends HttpServlet {
         Long contratId = ValidationUtil.identifiant(req.getParameter("contratId"), "Contrat", erreurs);
         if (!erreurs.isEmpty()) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            AgentPaiementsServlet.afficher(req, resp, paiementDAO, erreurs);
+            AgentPaiementsServlet.afficher(req, resp, paiementService, erreurs);
             return;
         }
 
-        Contrat contrat = paiementDAO.chargerContrat(contratId);
+        Contrat contrat = paiementService.chargerContrat(contratId);
         if (contrat == null) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
         try {
-            List<Paiement> crees = paiementDAO.genererEcheances(contrat);
+            List<Paiement> crees = paiementService.genererEcheances(contrat);
             if (!crees.isEmpty()) {
                 SessionUtil.flash(req, SessionUtil.SUCCES, crees.size() + " échéances ont été générées pour le contrat "
                         + contrat.getNumero() + ".");
@@ -64,6 +64,6 @@ public class AgentGenererServlet extends HttpServlet {
         }
 
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        AgentPaiementsServlet.afficher(req, resp, paiementDAO, erreurs);
+        AgentPaiementsServlet.afficher(req, resp, paiementService, erreurs);
     }
 }
