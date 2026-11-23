@@ -13,7 +13,8 @@ Documentation :
 - [`docs/architecture.md`](docs/architecture.md) : paquets MVC, chemin d'une requête, pattern Strategy de la prime ;
 - [`docs/connexion-supabase.md`](docs/connexion-supabase.md) : brancher l'application sur la base Supabase ;
 - [`docs/assistant-ia.md`](docs/assistant-ia.md) : activer les réponses de l'assistant par l'API Groq ;
-- [`docs/layout-commun.md`](docs/layout-commun.md) : gabarit JSP commun (en-tête, menu, pied de page).
+- [`docs/layout-commun.md`](docs/layout-commun.md) : gabarit JSP commun (en-tête, menu, pied de page) ;
+- [`docs/integration.md`](docs/integration.md) : ce qui a changé dans le code de chaque module à l'intégration du 19 novembre 2026.
 
 ## 1. Lancer l'application en local
 
@@ -38,12 +39,9 @@ psql -U postgres -d assurance -v ON_ERROR_STOP=1 -f sql/04_sinistres.sql
 psql -U postgres -d assurance -v ON_ERROR_STOP=1 -f sql/05_paiements.sql
 ```
 
-`sql/stats.sql` n'est pas un script de création : il rassemble les requêtes du tableau de bord des statistiques,
-pour les lire ou les essayer à la main.
-
 Les scripts posent les trois rôles (CLIENT, AGENT, ADMIN), des garanties et des types d'assurance d'exemple, mais
 **aucun compte** : créez un client par la page `/inscription`. Pour les comptes de démonstration (administrateur,
-agent, clients avec contrats et sinistres), demandez à Maikel : ils ne sont pas dans le dépôt.
+agent, clients avec contrats et sinistres), demandez-les au groupe : ils ne sont pas dans le dépôt.
 
 ### Étape 2 : définir les variables d'environnement
 
@@ -84,8 +82,8 @@ La base commune du groupe est sur Supabase. Il suffit de ne pas définir `SUPABA
 et de définir `SUPABASE_DB_PASSWORD` avec le mot de passe de la base (à demander au groupe, jamais écrit dans le
 dépôt). Le détail est dans [`docs/connexion-supabase.md`](docs/connexion-supabase.md).
 
-Le schéma de Supabase doit correspondre aux scripts `sql/01` à `05`. Les y rejouer est une décision du groupe :
-voyez avec Maikel avant de le faire.
+Le schéma de Supabase doit correspondre aux scripts `sql/01` à `05`. Les y rejouer est une décision à prendre
+en groupe avant de le faire.
 
 ## 3. Lancer les tests
 
@@ -116,7 +114,7 @@ Chaque membre a un module de bout en bout. Dans chaque couche, le code d'un modu
 | P2 Types d'assurance et garanties | Allan | `model.typeassurance`, `dao.typeassurance`, `service.typeassurance`, `servlet.typeassurance` | `typeassurance/`, `garantie/` | `02_types_garanties.sql` |
 | P3 Contrats | Ryan | `model.contrat`, `dao.contrat`, `service.contrat`, `servlet.contrat`, `dto.contrat` | `contrat/` | `03_contrats.sql` |
 | P4 Sinistres | billly117 | `model.sinistre`, `dao.sinistre`, `service.sinistre`, `servlet.sinistre`, `dto.sinistre` | `sinistre/` | `04_sinistres.sql` |
-| P5 Paiements et statistiques | Maikel | `model.paiement`, `dao.paiement`, `dao.stats`, `servlet.paiement`, `servlet.stats`, `util.paiement` | `paiement/`, `stats/` | `05_paiements.sql`, `stats.sql` |
+| P5 Paiements et statistiques | Maikel | `model.paiement`, `dao.paiement`, `dao.stats`, `servlet.paiement`, `servlet.stats`, `util.paiement` | `paiement/`, `stats/` | `05_paiements.sql` |
 | P6 Espace client, assistant, gabarit commun | Ryan | `model.assistant`, `dao.assistant`, `service.assistant`, `servlet.client` | `client/`, `WEB-INF/jspf/` | aucun |
 
 Le socle commun (`filter`, `persistence`, `util`, `exceptions`, `dao.GenericDAO`, pages d'erreur) est partagé.
@@ -151,50 +149,7 @@ Toutes les adresses sont relatives à `http://localhost:8080/j2e_assurance`. Le 
 | Admin | Voir tous les contrats et tous les sinistres | `/contrats`, `/sinistres` (lecture seule) |
 | Admin | Statistiques globales et indicateurs | `/statistiques` |
 
-## 6. Ce qui a changé dans votre code (intégration du 19 novembre 2026)
-
-Les branches de chacun ont été fusionnées dans une branche commune, puis harmonisées. Vos commits sont conservés à
-votre nom. Voici ce qui a bougé, pour que vous retrouviez vos fichiers.
-
-**Pour tout le monde**
-
-- Une seule connexion à la base : `persistence/JpaManager` porte l'unique `EntityManagerFactory`, démarrée par
-  `persistence/JpaContextListener`. `util/JPAUtil` reste le point d'accès à utiliser dans les DAO.
-- Le schéma vient des scripts `sql/01` à `05`, rejouables. Hibernate ne crée ni ne modifie aucune table
-  (`hibernate.hbm2ddl.auto=none` dans `persistence.xml`) ; en local, `ASSURANCE_HBM2DDL=validate` vérifie le schéma.
-- Session commune (`util/SessionUtil`) : après connexion, la session contient `utilisateurId`, `role` (CLIENT,
-  AGENT ou ADMIN), `prenom` et `nom`. Dans une servlet, `SessionUtil.exiger(req, resp, rôles...)` vérifie le rôle.
-- Un filtre commun (`filter/FiltreAcces`) contrôle chaque adresse avant la servlet (voir la section 7).
-- Validation commune des saisies : `util/ValidationUtil`.
-- Les DAO et servlets sont rangés par module (`dao/<module>/`, `servlet/<module>/`).
-
-**P1 (Bertony)** : `config/JpaLifeCycleListener` est remplacé par `persistence/JpaContextListener` et `JPAUtil` est
-devenu une façade de `JpaManager`. `RoleDAO` et `UtilisateurDAO` sont dans `dao/utilisateur/` ; `ConnexionServlet`,
-`InscriptionServlet` et `DeconnexionServlet` dans `servlet/auth/`. Les anciennes pages
-`views/client/adminAccueil.jsp`, `agentAccueil.jsp`, `clientAccueil.jsp`, `views/utilisateur/listeUtilisateurs.jsp`
-et `modifier.jsp` sont supprimées : les accueils sont `/admin`, `/agent` et `/espace-client`, la gestion des
-utilisateurs est sous `/admin/utilisateurs`. Les tests du paquet `j2e.ing2.assurance`, qui visaient Supabase, sont
-remplacés par des tests sur base locale. La variable `SUPABASE_MOT_DE_PASSE` marche encore.
-
-**P2 (Allan)** : `GarantieDAO` et `TypeAssuranceDAO` sont dans `dao/typeassurance/`. Servlets et pages ajoutées
-(gestion des types par l'admin, des garanties par l'agent). Nouvelle colonne `types_assurance.code` pour le calcul de
-prime propre à chaque type (pattern Strategy, voir `docs/architecture.md`).
-
-**P3 (Ryan)** : les contrats sont enregistrés en base. `service/contrat/demo/ContratDemoService` (service en
-mémoire) et `dto/contrat/ContratVue` sont supprimés, remplacés par `service/contrat/ContratService` et
-`dao/contrat/ContratDAO`. Nouvelle table `contrat_garanties` (garanties souscrites) et colonne `version` (deux
-modifications simultanées ne s'écrasent pas). L'activation crée les échéances de paiement (une par mois couvert, 12
-pour un contrat d'un an) et la résiliation annule les impayés, dans une seule transaction. Le jeton de formulaire
-propre aux contrats est remplacé par le jeton commun (section 7).
-
-**P4 (billly117)** : servlets et pages ajoutées (déclaration avec pièces, suivi client, traitement par l'agent
-jusqu'à l'indemnisation). Les pièces sont contrôlées (type, taille, contenu) et rangées dans le dossier
-`ASSURANCE_DOSSIER_PIECES`.
-
-**P6 (Ryan)** : l'accueil client affiche les vraies données du client ; l'assistant répond aux questions du sujet
-avec ses contrats, garanties et sinistres, même sans clé d'API.
-
-## 7. Sécurité
+## 6. Sécurité
 
 - **Contrôle d'accès.** `filter/FiltreAcces` s'applique à toutes les adresses : il relit en base le compte connecté
   à chaque requête (un compte désactivé est déconnecté, un rôle changé est pris en compte), renvoie vers
