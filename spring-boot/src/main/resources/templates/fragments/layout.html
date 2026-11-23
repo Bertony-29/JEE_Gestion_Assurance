@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!--/* Gabarit commun de toutes les pages (reprend header.jspf et footer.jspf de la version J2EE).
+     Utilisation dans une vue :
+       <html xmlns:th="http://www.thymeleaf.org"
+             th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+       <body><th:block th:fragment="contenu"> ... contenu de la page ... </th:block></body></html>
+     titre : titre de l'onglet (« Gestion Assurance » s'il est absent) ; actif : entrée du menu en surbrillance ;
+     contenu : bloc inséré dans <main>, sous le message flash (${flash}, posé par RedirectAttributes ou par le modèle).
+     Le menu dépend du rôle de l'utilisateur connecté (@vue.utilisateur()), y compris sur les pages d'erreur.
+     Un seul balisage pour tous les écrans : la feuille de style en fait une barre latérale sur ordinateur et, sur
+     téléphone, une barre en haut dont le bouton « Menu » ouvre le panneau (attribut popover, sans script). */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:fragment="page(titre, actif, contenu)"
+      th:with="moi=${@vue.utilisateur()}, roleCourant=${moi != null ? moi.role() : null}, nomAffiche=${moi != null ? moi.prenom() : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title th:text="${#strings.isEmpty(titre) ? 'Gestion Assurance' : titre}">Gestion Assurance</title>
+    <link rel="icon" th:href="@{/assets/favicon.svg}" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/assets/css/app.css}">
+    <!--/* Chargé ici, sans attendre la fin de la page, pour appliquer le thème choisi avant le premier affichage. */-->
+    <script th:src="@{/assets/js/app.js}"></script>
+</head>
+<body>
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<!--/* Icônes du menu : dessinées une fois ici, appelées ensuite par <use href="#i-nom">. */-->
+<svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-tableau" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/></symbol>
+    <symbol id="i-utilisateurs" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.4 14.9c1.7.8 2.8 2.4 3.1 5.1"/></symbol>
+    <symbol id="i-roles" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3 8.2-7.5 9.5-4.5-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15 10.4"/></symbol>
+    <symbol id="i-types" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/></symbol>
+    <symbol id="i-garanties" viewBox="0 0 24 24"><path d="M12 3.5a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9z"/><path d="M12 12.5v6a2.5 2.5 0 0 0 5 0"/></symbol>
+    <symbol id="i-contrats" viewBox="0 0 24 24"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-sinistres" viewBox="0 0 24 24"><path d="M12 4l9 15.5H3z"/><path d="M12 10v4.5M12 17.2v.2"/></symbol>
+    <symbol id="i-paiements" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 14.5h3"/></symbol>
+    <symbol id="i-statistiques" viewBox="0 0 24 24"><path d="M5 20v-8M11 20V5M17 20v-6M21 20H3"/></symbol>
+    <symbol id="i-clients" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></symbol>
+    <symbol id="i-accueil" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14v-6h-4v6H5.5A1.5 1.5 0 0 1 4 19z"/></symbol>
+    <symbol id="i-assistant" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></symbol>
+    <symbol id="i-profil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2.1 3.1-3.2 5.4-3.2s4.2 1.1 5.4 3.2"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+<div class="app" th:classappend="${roleCourant == null ? 'app-publique' : 'app-connectee'}">
+<header class="cote">
+    <div class="entete">
+        <a class="marque" th:href="@{/}" aria-label="Accueil Gestion Assurance">
+            <span class="marque-sceau">GA</span>
+            <span>Gestion Assurance</span>
+        </a>
+        <nav class="menu-public" aria-label="Navigation principale" th:if="${roleCourant == null}">
+            <a class="bouton bouton-petit bouton-discret" th:href="@{/connexion}">Connexion</a>
+            <a class="bouton bouton-petit" th:href="@{/inscription}">Inscription</a>
+        </nav>
+        <!--/* Interrupteur clair ou sombre : affiché par app.js, qui retire l'attribut hidden. */-->
+        <button type="button" class="interrupteur interrupteur-theme" role="switch" aria-checked="false"
+                aria-label="Thème sombre" title="Thème clair ou sombre" data-bascule-theme hidden></button>
+        <button type="button" class="bouton bouton-icone bouton-discret menu-bouton" popovertarget="menu" aria-label="Menu"
+                th:if="${roleCourant != null}">
+            <svg class="icone" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+    </div>
+    <div id="menu" class="menu" popover th:if="${roleCourant != null}">
+        <nav class="menu-nav" aria-label="Navigation principale">
+            <th:block th:if="${roleCourant == 'ADMIN'}">
+                <a th:class="${actif == 'admin'} ? 'active' : ''" th:href="@{/admin}"
+                   th:aria-current="${actif == 'admin'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-tableau"/></svg><span>Tableau de bord</span></a>
+                <a th:class="${actif == 'utilisateurs'} ? 'active' : ''" th:href="@{/admin/utilisateurs}"
+                   th:aria-current="${actif == 'utilisateurs'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-utilisateurs"/></svg><span>Utilisateurs</span></a>
+                <a th:class="${actif == 'roles'} ? 'active' : ''" th:href="@{/admin/roles}"
+                   th:aria-current="${actif == 'roles'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-roles"/></svg><span>Rôles</span></a>
+                <a th:class="${actif == 'types-assurance'} ? 'active' : ''" th:href="@{/admin/types-assurance}"
+                   th:aria-current="${actif == 'types-assurance'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-types"/></svg><span>Types d'assurance</span></a>
+                <a th:class="${actif == 'garanties'} ? 'active' : ''" th:href="@{/garanties}"
+                   th:aria-current="${actif == 'garanties'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-garanties"/></svg><span>Garanties</span></a>
+                <a th:class="${actif == 'contrats'} ? 'active' : ''" th:href="@{/contrats}"
+                   th:aria-current="${actif == 'contrats'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-contrats"/></svg><span>Contrats</span></a>
+                <a th:class="${actif == 'sinistres'} ? 'active' : ''" th:href="@{/sinistres}"
+                   th:aria-current="${actif == 'sinistres'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-sinistres"/></svg><span>Sinistres</span></a>
+                <a th:class="${actif == 'paiements'} ? 'active' : ''" th:href="@{/paiements}"
+                   th:aria-current="${actif == 'paiements'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-paiements"/></svg><span>Paiements</span></a>
+                <a th:class="${actif == 'statistiques'} ? 'active' : ''" th:href="@{/statistiques}"
+                   th:aria-current="${actif == 'statistiques'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-statistiques"/></svg><span>Statistiques</span></a>
+            </th:block>
+            <th:block th:if="${roleCourant == 'AGENT'}">
+                <a th:class="${actif == 'agent'} ? 'active' : ''" th:href="@{/agent}"
+                   th:aria-current="${actif == 'agent'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-tableau"/></svg><span>Tableau de bord</span></a>
+                <a th:class="${actif == 'clients'} ? 'active' : ''" th:href="@{/agent/clients}"
+                   th:aria-current="${actif == 'clients'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-clients"/></svg><span>Clients</span></a>
+                <a th:class="${actif == 'contrats'} ? 'active' : ''" th:href="@{/contrats}"
+                   th:aria-current="${actif == 'contrats'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-contrats"/></svg><span>Contrats</span></a>
+                <a th:class="${actif == 'sinistres'} ? 'active' : ''" th:href="@{/sinistres}"
+                   th:aria-current="${actif == 'sinistres'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-sinistres"/></svg><span>Sinistres</span></a>
+                <a th:class="${actif == 'garanties'} ? 'active' : ''" th:href="@{/garanties}"
+                   th:aria-current="${actif == 'garanties'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-garanties"/></svg><span>Garanties</span></a>
+                <a th:class="${actif == 'paiements'} ? 'active' : ''" th:href="@{/paiements}"
+                   th:aria-current="${actif == 'paiements'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-paiements"/></svg><span>Paiements</span></a>
+                <a th:class="${actif == 'statistiques'} ? 'active' : ''" th:href="@{/statistiques}"
+                   th:aria-current="${actif == 'statistiques'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-statistiques"/></svg><span>Statistiques</span></a>
+            </th:block>
+            <th:block th:if="${roleCourant != 'ADMIN' and roleCourant != 'AGENT'}">
+                <a th:class="${actif == 'accueil'} ? 'active' : ''" th:href="@{/espace-client}"
+                   th:aria-current="${actif == 'accueil'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-accueil"/></svg><span>Accueil</span></a>
+                <a th:class="${actif == 'contrats'} ? 'active' : ''" th:href="@{/espace-client/contrats}"
+                   th:aria-current="${actif == 'contrats'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-contrats"/></svg><span>Mes contrats</span></a>
+                <a th:class="${actif == 'sinistres'} ? 'active' : ''" th:href="@{/espace-client/sinistres}"
+                   th:aria-current="${actif == 'sinistres'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-sinistres"/></svg><span>Mes sinistres</span></a>
+                <a th:class="${actif == 'paiements'} ? 'active' : ''" th:href="@{/espace-client/paiements}"
+                   th:aria-current="${actif == 'paiements'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-paiements"/></svg><span>Mes paiements</span></a>
+                <a th:class="${actif == 'assistant'} ? 'active' : ''" th:href="@{/espace-client/assistant}"
+                   th:aria-current="${actif == 'assistant'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-assistant"/></svg><span>Assistant</span></a>
+                <a th:class="${actif == 'profil'} ? 'active' : ''" th:href="@{/profil}"
+                   th:aria-current="${actif == 'profil'} ? 'page' : 'false'"><svg class="icone" aria-hidden="true"><use href="#i-profil"/></svg><span>Mon profil</span></a>
+            </th:block>
+        </nav>
+        <div class="compte">
+            <div class="compte-identite">
+                <span class="avatar" aria-hidden="true" th:text="${#strings.isEmpty(nomAffiche) ? 'U' : #strings.substring(nomAffiche, 0, 1)}">U</span>
+                <span class="compte-nom">
+                    <strong th:text="${#strings.isEmpty(nomAffiche) ? 'Utilisateur' : nomAffiche}">Utilisateur</strong>
+                    <small th:switch="${roleCourant}"><th:block th:case="'ADMIN'">Administrateur</th:block><th:block th:case="'AGENT'">Agent</th:block><th:block th:case="*">Espace client</th:block></small>
+                </span>
+            </div>
+            <div class="compte-actions">
+                <a class="bouton bouton-petit" th:href="@{/profil}" th:if="${roleCourant == 'AGENT' or roleCourant == 'ADMIN'}">Mon profil</a>
+                <form method="post" th:action="@{/deconnexion}">
+                    <button type="submit" class="bouton bouton-petit bouton-discret">Déconnexion</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>
+<div class="scene">
+<main class="page page-shell" id="contenu">
+<p th:if="${flash != null}" class="alerte alerte-flash" th:classappend="${flash.erreur} ? 'alerte-erreur' : 'alerte-succes'"
+   role="status" th:text="${flash.message}">Message</p>
+<th:block th:replace="${contenu}"/>
+</main>
+<footer class="pied">
+    <span>Gestion Assurance</span>
+    <span>Besoin d'aide ? Consultez l'assistant ou contactez votre agent.</span>
+</footer>
+</div>
+</div>
+<!--/* Fenêtre de confirmation, ouverte par app.js pour un formulaire qui porte data-confirmer="question".
+     Sans script, le formulaire s'envoie directement : rien ne dépend de cette fenêtre. */-->
+<dialog class="dialogue" id="confirmation" aria-labelledby="confirmation-titre">
+    <h2 id="confirmation-titre">Confirmer cette action</h2>
+    <p data-confirmation-texte></p>
+    <div class="barre-actions">
+        <button type="button" class="bouton" data-confirmation-non>Annuler</button>
+        <button type="button" class="bouton bouton-principal" data-confirmation-oui>Confirmer</button>
+    </div>
+</dialog>
+</body>
+</html>

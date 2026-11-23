@@ -1,0 +1,12 @@
+<!--/* Pastille du statut d'un paiement (module P5), réutilisée par les vues des contrats (P3) :
+         <th:block th:replace="~{fragments/paiement :: badge(${p.statut})}"/>
+     Couleurs dans app.css (pastille-PAYE, pastille-EN_ATTENTE, pastille-EN_RETARD, pastille-ANNULE) : payé en
+     vert, en attente en ambre, en retard en rouge, annulé en gris. Le statut est une énumération : on compare
+     son texte ('' + statut : nom de l'énumération, ou la chaîne telle quelle). */-->
+<th:block th:fragment="badge(statut)" th:with="nomStatut=${statut == null ? '' : '' + statut}"><span
+        th:if="${nomStatut == 'PAYE'}" class="pastille pastille-PAYE">Payé</span><span
+        th:if="${nomStatut == 'EN_ATTENTE'}" class="pastille pastille-EN_ATTENTE">En attente</span><span
+        th:if="${nomStatut == 'EN_RETARD'}" class="pastille pastille-EN_RETARD">En retard</span><span
+        th:if="${nomStatut == 'ANNULE'}" class="pastille pastille-ANNULE">Annulé</span><span
+        th:unless="${nomStatut == 'PAYE' or nomStatut == 'EN_ATTENTE' or nomStatut == 'EN_RETARD' or nomStatut == 'ANNULE'}"
+        class="pastille" th:text="${statut}"></span></th:block>

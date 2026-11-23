@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!--/* Page d'erreur 403 (rôle insuffisant ou jeton anti-falsification refusé), choisie par Spring Boot d'après le code de la réponse. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Accès refusé', null, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="page-erreur">
+    <p class="page-erreur-code">403</p>
+    <h1>Accès refusé</h1>
+    <p>Vous n'avez pas les droits nécessaires pour consulter cette page.</p>
+    <a class="bouton" th:href="@{/}">Retour à l'accueil</a>
+</section>
+</th:block>
+</body>
+</html>

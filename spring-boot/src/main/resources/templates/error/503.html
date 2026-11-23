@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!--/* Page d'erreur 503 (base de données injoignable (ErreursAdvice, filtre de rafraîchissement du compte)), choisie par Spring Boot d'après le code de la réponse. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Service indisponible', null, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="page-erreur">
+    <p class="page-erreur-code">503</p>
+    <h1>Service indisponible</h1>
+    <p>La base de données est momentanément indisponible. Réessayez dans quelques instants.</p>
+    <a class="bouton" th:href="@{/}">Retour à l'accueil</a>
+</section>
+</th:block>
+</body>
+</html>

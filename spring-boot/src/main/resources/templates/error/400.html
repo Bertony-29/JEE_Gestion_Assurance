@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!--/* Page d'erreur 400 (requête mal formée, par exemple une adresse avec ; ou .. refusée par le pare-feu), choisie par Spring Boot d'après le code de la réponse. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Requête invalide', null, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="page-erreur">
+    <p class="page-erreur-code">400</p>
+    <h1>Requête invalide</h1>
+    <p>L'adresse ou les informations envoyées ne sont pas valides. Vérifiez l'adresse et réessayez.</p>
+    <a class="bouton" th:href="@{/}">Retour à l'accueil</a>
+</section>
+</th:block>
+</body>
+</html>

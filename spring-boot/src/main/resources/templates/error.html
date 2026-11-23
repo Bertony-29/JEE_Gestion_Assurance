@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!--/* Page d'erreur des autres codes (405 par exemple) : le code vient du modèle de Spring Boot (status). */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Erreur', null, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="page-erreur">
+    <p class="page-erreur-code" th:text="${status}">405</p>
+    <h1>Erreur</h1>
+    <p>La demande n'a pas pu être traitée.</p>
+    <a class="bouton" th:href="@{/}">Retour à l'accueil</a>
+</section>
+</th:block>
+</body>
+</html>

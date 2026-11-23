@@ -1,0 +1,29 @@
+<!--/* Aide sous le champ d'un nouveau mot de passe (inscription, changement de mot de passe, création d'un compte
+     par l'administrateur). À insérer juste après le champ, dans le même <label> :
+         <th:block th:replace="~{fragments/aide-mot-de-passe :: aide}"/>
+     La règle est visible dès l'ouverture du formulaire ; le petit script la tient à jour pendant la saisie. Le
+     serveur garde son propre contrôle (8 caractères au moins) : sans script, l'aide reste affichée telle quelle. */-->
+<th:block th:fragment="aide">
+<small class="champ-aide" aria-live="polite">8 caractères au moins.</small>
+<script>
+    (function () {
+        var aide = document.currentScript.previousElementSibling;
+        var champ = aide.parentNode.querySelector('input[type="password"]');
+        var minimum = 8;
+        champ.addEventListener('input', function () {
+            var manque = minimum - champ.value.length;
+            if (champ.value.length === 0) {
+                aide.textContent = '8 caractères au moins.';
+                aide.className = 'champ-aide';
+            } else if (manque > 0) {
+                aide.textContent = 'Trop court : encore ' + manque + (manque > 1 ? ' caractères' : ' caractère')
+                    + ' (8 au moins).';
+                aide.className = 'champ-aide field-error';
+            } else {
+                aide.textContent = 'Longueur suffisante.';
+                aide.className = 'champ-aide';
+            }
+        });
+    })();
+</script>
+</th:block>

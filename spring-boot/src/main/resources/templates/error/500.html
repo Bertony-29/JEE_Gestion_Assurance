@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!--/* Page d'erreur 500 (erreur inattendue), choisie par Spring Boot d'après le code de la réponse. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Erreur interne', null, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="page-erreur">
+    <p class="page-erreur-code">500</p>
+    <h1>Erreur interne</h1>
+    <p>Une erreur inattendue est survenue. Réessayez plus tard.</p>
+    <a class="bouton" th:href="@{/}">Retour à l'accueil</a>
+</section>
+</th:block>
+</body>
+</html>
