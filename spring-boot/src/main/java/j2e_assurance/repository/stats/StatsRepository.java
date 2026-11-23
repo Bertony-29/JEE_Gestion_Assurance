@@ -319,6 +319,8 @@ public class StatsRepository {
         t.contratsParMois = contratsParMois();
         t.encaisseParMois = encaisseParMois();
         t.montantsParStatutPaiement = montantsParStatutPaiement();
+        t.contratsParType = contratsParType();
+        t.indemnisationsParMois = indemnisationsParMois();
         return t;
     }
 

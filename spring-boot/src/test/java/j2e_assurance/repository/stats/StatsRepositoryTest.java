@@ -56,6 +56,22 @@ class StatsRepositoryTest {
     }
 
     @Test
+    void contratsParTypeCompteTousLesContrats() {
+        BigDecimal total = stats.contratsParType().stream()
+                .map(PointSerie::valeur)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        long attendu = em.createQuery("SELECT COUNT(c) FROM Contrat c", Long.class).getSingleResult();
+        assertEquals(attendu, total.longValueExact(), "K2 : somme des contrats par type");
+    }
+
+    @Test
+    void leTableauDeBordPorteLesContratsParTypeEtLesIndemnisationsParMois() {
+        TableauDeBord tableau = stats.tableauDeBord();
+        assertEquals(stats.contratsParType(), tableau.getContratsParType(), "K2");
+        assertEquals(12, tableau.getIndemnisationsParMois().size(), "F6");
+    }
+
+    @Test
     void tauxRecouvrementEntreZeroEtCentOuNull() {
         BigDecimal taux = stats.tauxRecouvrement();
         if (taux != null) {

@@ -32,6 +32,8 @@ public class TableauDeBord {
     List<PointSerie> contratsParMois;
     List<PointSerie> encaisseParMois;
     List<PointSerie> montantsParStatutPaiement;
+    List<PointSerie> contratsParType;
+    List<PointSerie> indemnisationsParMois;
 
     // Indicateurs de performance, réservés à l'administrateur.
     BigDecimal tauxResiliation;
@@ -140,6 +142,16 @@ public class TableauDeBord {
     /** @return montant total des paiements par statut */
     public List<PointSerie> getMontantsParStatutPaiement() {
         return montantsParStatutPaiement;
+    }
+
+    /** @return nombre de contrats par type d'assurance, tous statuts confondus */
+    public List<PointSerie> getContratsParType() {
+        return contratsParType;
+    }
+
+    /** @return montant indemnisé par mois de déclaration (12 points) */
+    public List<PointSerie> getIndemnisationsParMois() {
+        return indemnisationsParMois;
     }
 
     /** @return taux de résiliation en pourcentage, ou {@code null} */
