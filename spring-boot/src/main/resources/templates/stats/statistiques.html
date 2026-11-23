@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<!--/* Tableau de bord statistique (module P5), préparé par StatistiquesController. Adresse : GET /statistiques
+     (AGENT et ADMIN).
+     Modèle : tableau (TableauDeBord), estAdmin, séries JSON jsonNouveauxClients, jsonClientsType, jsonContratsStatut,
+     jsonContratsMois, jsonEncaisseMois, jsonPaiementsStatut, jsonContratsType, jsonIndemnisationsMois, et pour
+     l'administrateur jsonPrimeType ; pageTitle, activePage.
+     Chaque bloc <script type="application/json"> garde son id en dernier attribut et son JSON sur une ligne
+     (lus par statistiques.js et par le parcours stats.sh). Chaque libellé de carte et sa valeur restent sur deux
+     lignes qui se suivent (lus par le parcours bout-en-bout.sh). */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<div class="entete-page">
+    <div>
+        <p class="surtitre">PILOTAGE</p>
+        <h1>Statistiques</h1>
+        <p class="chapo">Statistiques clients, contrats et financières, calculées à l'ouverture de la page.</p>
+    </div>
+</div>
+
+<div class="pile-large statistiques">
+    <!--/* Chiffres clés : le résultat en vedette, suivi des deux montants dont il est la différence. */-->
+    <section class="pile" aria-labelledby="titre-chiffres">
+        <h2 id="titre-chiffres" class="stats-intertitre">Chiffres clés</h2>
+        <div class="grille-chiffres stats-chiffres">
+            <article class="carte carte-inverse chiffre stats-vedette">
+                <span class="chiffre-libelle">Résultat technique</span>
+                <p class="chiffre-valeur num">[[${@vue.decimal(tableau.resultatTechnique['resultat'], 2)}]]&nbsp;<span class="chiffre-unite">€</span></p>
+                <p class="chiffre-note">Chiffre d'affaires moins indemnisations</p>
+            </article>
+            <article class="carte chiffre">
+                <span class="chiffre-libelle">Chiffre d'affaires</span>
+                <p class="chiffre-valeur num">[[${@vue.decimal(tableau.resultatTechnique['encaisse'], 2)}]]&nbsp;<span class="chiffre-unite">€</span></p>
+                <p class="chiffre-note">Paiements payés, toutes périodes</p>
+            </article>
+            <article class="carte chiffre">
+                <span class="chiffre-libelle">Indemnisations versées</span>
+                <p class="chiffre-valeur num">[[${@vue.decimal(tableau.indemnisations['total_indemnise'], 2)}]]&nbsp;<span class="chiffre-unite">€</span></p>
+                <p class="chiffre-note"><span class="num" th:text="${tableau.indemnisations['nb_sinistres_indemnises']}">0</span> sinistres indemnisés</p>
+            </article>
+            <article class="carte chiffre">
+                <span class="chiffre-libelle">Clients</span>
+                <p class="chiffre-valeur num" th:text="${tableau.clients['total_clients']}">0</p>
+                <p class="chiffre-note"><span class="num" th:text="${tableau.clients['clients_actifs']}">0</span> actifs, <span class="num" th:text="${tableau.clients['clients_inactifs']}">0</span> inactifs</p>
+            </article>
+            <article class="carte chiffre">
+                <span class="chiffre-libelle">Contrats actifs</span>
+                <p class="chiffre-valeur num" th:text="${tableau.contrats['actifs']}">0</p>
+                <p class="chiffre-note"><span class="num" th:text="${tableau.contrats['expires']}">0</span> expirés, <span class="num" th:text="${tableau.contrats['resilies']}">0</span> résiliés</p>
+            </article>
+            <article class="carte chiffre">
+                <span class="chiffre-libelle">Primes annuelles attendues</span>
+                <p class="chiffre-valeur num">[[${@vue.decimal(tableau.primesAnnuellesAttendues, 2)}]]&nbsp;<span class="chiffre-unite">€</span></p>
+                <p class="chiffre-note">Somme des primes des contrats actifs</p>
+            </article>
+            <article class="carte chiffre">
+                <span class="chiffre-libelle">Taux de recouvrement</span>
+                <p class="chiffre-valeur num">
+                    <span th:if="${tableau.tauxRecouvrement == null}" class="stats-indisponible">non calculable</span>
+                    <th:block th:unless="${tableau.tauxRecouvrement == null}">[[${@vue.decimal(tableau.tauxRecouvrement, 1)}]]&nbsp;<span class="chiffre-unite">%</span></th:block>
+                </p>
+                <p class="chiffre-note">Part payée des échéances échues</p>
+            </article>
+        </div>
+    </section>
+
+    <!--/* Graphiques : chaque canvas est dessiné par statistiques.js ; sans script, la carte garde son titre. */-->
+    <section class="pile" aria-labelledby="titre-graphiques">
+        <h2 id="titre-graphiques" class="stats-intertitre">Graphiques</h2>
+        <div class="grille-cartes stats-graphiques">
+            <section class="carte stats-graphique">
+                <div class="carte-titre"><h3>Nouveaux clients par mois</h3></div>
+                <div class="stats-zone"><canvas id="graphNouveauxClients" role="img" aria-label="Histogramme du nombre de nouveaux clients par mois"></canvas></div>
+            </section>
+            <section class="carte stats-graphique">
+                <div class="carte-titre"><h3>Clients par type d'assurance</h3></div>
+                <div class="stats-zone"><canvas id="graphClientsType" role="img" aria-label="Anneau de répartition des clients par type d'assurance"></canvas></div>
+            </section>
+            <section class="carte stats-graphique">
+                <div class="carte-titre"><h3>Contrats par statut</h3></div>
+                <div class="stats-zone"><canvas id="graphContratsStatut" role="img" aria-label="Barres horizontales du nombre de contrats par statut"></canvas></div>
+            </section>
+            <section class="carte stats-graphique">
+                <div class="carte-titre"><h3>Contrats par type d'assurance</h3></div>
+                <div class="stats-zone"><canvas id="graphContratsType" role="img" aria-label="Histogramme du nombre de contrats par type d'assurance, tous statuts"></canvas></div>
+            </section>
+            <section class="carte stats-graphique">
+                <div class="carte-titre"><h3>Nouveaux contrats par mois</h3></div>
+                <div class="stats-zone"><canvas id="graphContratsMois" role="img" aria-label="Courbe du nombre de nouveaux contrats par mois"></canvas></div>
+            </section>
+            <section class="carte stats-graphique">
+                <div class="carte-titre"><h3>Encaissé par mois (€)</h3></div>
+                <div class="stats-zone"><canvas id="graphEncaisseMois" role="img" aria-label="Courbe des montants encaissés par mois, en euros"></canvas></div>
+            </section>
+            <section class="carte stats-graphique">
+                <div class="carte-titre"><h3>Indemnisations par mois (€)</h3></div>
+                <div class="stats-zone"><canvas id="graphIndemnisationsMois" role="img" aria-label="Courbe des montants indemnisés par mois de déclaration du sinistre, en euros"></canvas></div>
+            </section>
+            <section class="carte stats-graphique">
+                <div class="carte-titre"><h3>Montants des paiements par statut (€)</h3></div>
+                <div class="stats-zone"><canvas id="graphPaiementsStatut" role="img" aria-label="Histogramme des montants des paiements par statut, en euros"></canvas></div>
+            </section>
+        </div>
+    </section>
+
+    <script type="application/json" th:utext="${jsonNouveauxClients}" id="donnees-nouveaux-clients"></script>
+    <script type="application/json" th:utext="${jsonClientsType}" id="donnees-clients-type"></script>
+    <script type="application/json" th:utext="${jsonContratsStatut}" id="donnees-contrats-statut"></script>
+    <script type="application/json" th:utext="${jsonContratsMois}" id="donnees-contrats-mois"></script>
+    <script type="application/json" th:utext="${jsonEncaisseMois}" id="donnees-encaisse-mois"></script>
+    <script type="application/json" th:utext="${jsonPaiementsStatut}" id="donnees-paiements-statut"></script>
+    <script type="application/json" th:utext="${jsonContratsType}" id="donnees-contrats-type"></script>
+    <script type="application/json" th:utext="${jsonIndemnisationsMois}" id="donnees-indemnisations-mois"></script>
+
+    <section class="pile" aria-labelledby="titre-relances">
+        <h2 id="titre-relances" class="stats-intertitre">Clients à relancer</h2>
+        <p th:if="${#lists.isEmpty(tableau.retardsParClient)}" class="alerte alerte-succes">Aucun paiement en retard.</p>
+        <div th:unless="${#lists.isEmpty(tableau.retardsParClient)}" class="tableau-cadre">
+            <table class="tableau tableau-cartes">
+                <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Email</th>
+                    <th class="num">Échéances en retard</th>
+                    <th class="num">Montant en retard</th>
+                    <th class="num">Plus ancienne échéance</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${tableau.retardsParClient}">
+                    <td class="fort" data-libelle="Client" th:text="${r['prenom'] + ' ' + r['nom']}">Client</td>
+                    <td data-libelle="Email" th:text="${r['email']}">email</td>
+                    <td class="num" data-libelle="Échéances en retard" th:text="${r['nb_en_retard']}">0</td>
+                    <td class="num" data-libelle="Montant en retard">[[${@vue.decimal(r['montant_en_retard'], 2)}]]&nbsp;€</td>
+                    <td class="num" data-libelle="Plus ancienne échéance" th:text="${@vue.date(r['plus_ancienne_echeance'])}">01/01/2026</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!--/* Réservé à l'administrateur : quatre taux à gauche, la prime moyenne par type à droite. */-->
+    <section th:if="${estAdmin}" class="pile" aria-labelledby="titre-performance">
+        <h2 id="titre-performance" class="stats-intertitre">Indicateurs de performance</h2>
+        <div class="stats-performance">
+            <div class="grille-chiffres stats-taux">
+                <article class="carte chiffre">
+                    <span class="chiffre-libelle">Taux de résiliation</span>
+                    <p class="chiffre-valeur num">
+                        <span th:if="${tableau.tauxResiliation == null}" class="stats-indisponible">non calculable</span>
+                        <th:block th:unless="${tableau.tauxResiliation == null}">[[${@vue.decimal(tableau.tauxResiliation, 1)}]]&nbsp;<span class="chiffre-unite">%</span></th:block>
+                    </p>
+                    <p class="chiffre-note">Part des contrats commencés sur 12 mois déjà résiliés. Il mesure la fidélité des clients.</p>
+                </article>
+                <article class="carte chiffre">
+                    <span class="chiffre-libelle">Taux de paiements en retard</span>
+                    <p class="chiffre-valeur num">
+                        <span th:if="${tableau.tauxRetard == null}" class="stats-indisponible">non calculable</span>
+                        <th:block th:unless="${tableau.tauxRetard == null}">[[${@vue.decimal(tableau.tauxRetard, 1)}]]&nbsp;<span class="chiffre-unite">%</span></th:block>
+                    </p>
+                    <p class="chiffre-note">Part des échéances en retard. Un taux qui monte annonce des impayés.</p>
+                </article>
+                <article class="carte chiffre">
+                    <span class="chiffre-libelle">Taux d'acceptation des sinistres</span>
+                    <p class="chiffre-valeur num">
+                        <span th:if="${tableau.tauxAcceptationSinistres == null}" class="stats-indisponible">non calculable</span>
+                        <th:block th:unless="${tableau.tauxAcceptationSinistres == null}">[[${@vue.decimal(tableau.tauxAcceptationSinistres, 1)}]]&nbsp;<span class="chiffre-unite">%</span></th:block>
+                    </p>
+                    <p class="chiffre-note">Part des sinistres tranchés qui ont été acceptés. Un taux bas peut signaler des déclarations hors garantie.</p>
+                </article>
+                <article class="carte chiffre">
+                    <span class="chiffre-libelle">Ratio sinistres / primes</span>
+                    <p class="chiffre-valeur num">
+                        <span th:if="${tableau.ratioSinistresPrimes == null}" class="stats-indisponible">non calculable</span>
+                        <th:block th:unless="${tableau.ratioSinistresPrimes == null}">[[${@vue.decimal(tableau.ratioSinistresPrimes, 1)}]]&nbsp;<span class="chiffre-unite">%</span></th:block>
+                    </p>
+                    <p class="chiffre-note">Part des primes encaissées sur 12 mois reversée en indemnisations. Au-dessus de 100 %, la compagnie verse plus qu'elle n'encaisse.</p>
+                </article>
+            </div>
+            <section class="carte stats-graphique">
+                <div class="carte-titre"><h3>Prime annuelle moyenne par type (€)</h3></div>
+                <div class="stats-zone"><canvas id="graphPrimeType" role="img" aria-label="Histogramme de la prime annuelle moyenne par type d'assurance, en euros"></canvas></div>
+                <p class="texte-doux texte-petit">Prime annuelle moyenne des contrats, tous statuts, par type d'assurance.</p>
+            </section>
+        </div>
+        <script type="application/json" th:utext="${jsonPrimeType}" id="donnees-prime-type"></script>
+    </section>
+</div>
+
+<!--/* Chart.js est servi en fichier local (aucun CDN). */-->
+<script th:src="@{/assets/js/chart.umd.min.js}"></script>
+<script th:src="@{/assets/js/statistiques.js}"></script>
+</th:block>
+</body>
+</html>

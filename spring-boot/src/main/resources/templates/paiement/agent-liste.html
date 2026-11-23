@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<!--/* Liste des paiements côté agent et admin (module P5), préparée par AgentPaiementsController.
+     Adresses : GET /paiements (filtre, contratId) ; formulaires POST /paiements/enregistrer, /paiements/annuler,
+     /paiements/generer.
+     Modèle : filtre, contrat (null pour la liste globale), paiements, totaux (paye, du, total), peutGenerer, modes,
+     aujourdhui (AAAA-MM-JJ), nomsTypes (identifiant de type vers nom), erreurs, ligneEnErreur, modeSaisi et
+     dateSaisie (après un refus), pageTitle, activePage. Le message flash est affiché par le gabarit. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <th:block th:if="${contrat == null}">
+        <div class="contract-heading">
+            <div>
+                <p class="eyebrow">GESTION DES PAIEMENTS</p>
+                <h1>Paiements</h1>
+                <p>Enregistrez les règlements, annulez une échéance ou ouvrez l'échéancier d'un contrat.</p>
+            </div>
+            <nav class="contract-heading-actions" aria-label="Filtres des paiements">
+                <a th:href="@{/paiements(filtre='tout')}" th:class="${filtre == 'tout'} ? 'primary-button' : 'secondary-button'">Historique</a>
+                <a th:href="@{/paiements(filtre='effectues')}" th:class="${filtre == 'effectues'} ? 'primary-button' : 'secondary-button'">Effectués</a>
+                <a th:href="@{/paiements(filtre='attente')}" th:class="${filtre == 'attente'} ? 'primary-button' : 'secondary-button'">En attente</a>
+                <a th:href="@{/paiements(filtre='echeances')}" th:class="${filtre == 'echeances'} ? 'primary-button' : 'secondary-button'">Échéances à 30 jours</a>
+            </nav>
+        </div>
+        <form class="contract-filters" method="get" th:action="@{/paiements}">
+            <label>
+                <span>Échéancier du contrat (identifiant)</span>
+                <input type="number" min="1" name="contratId" th:value="${param.contratId != null ? param.contratId[0] : ''}">
+            </label>
+            <button class="secondary-button" type="submit">Afficher</button>
+        </form>
+    </th:block>
+    <th:block th:unless="${contrat == null}">
+        <div class="contract-heading">
+            <div>
+                <p class="eyebrow">ÉCHÉANCIER</p>
+                <h1>Échéancier du contrat [[${contrat.numero}]]</h1>
+                <p><a class="retour" th:href="@{/paiements}">Retour à la liste des paiements</a></p>
+            </div>
+            <form th:if="${peutGenerer}" class="contract-heading-actions" method="post" th:action="@{/paiements/generer}">
+                <input type="hidden" name="contratId" th:value="${contrat.id}">
+                <button class="primary-button button-reset" type="submit">Générer les échéances</button>
+            </form>
+        </div>
+        <section class="contract-panel">
+            <dl class="detail-list">
+                <div><dt>Client</dt><dd th:text="${contrat.client.prenom + ' ' + contrat.client.nom}">Client</dd></div>
+                <div><dt>Type</dt><dd th:text="${nomsTypes[contrat.typeAssuranceId]}">Type</dd></div>
+                <div><dt>Prime annuelle</dt><dd th:text="${@vue.euros(contrat.prime)}">0,00 €</dd></div>
+                <div><dt>Début</dt><dd th:text="${@vue.date(contrat.dateDebut)}">01/01/2026</dd></div>
+                <div><dt>Statut du contrat</dt><dd><span th:class="|pastille pastille-${contrat.statut.name()}|" th:text="${contrat.statut.libelle}">Statut</span></dd></div>
+            </dl>
+            <p th:if="${peutGenerer}" class="muted-text">Ce contrat n'a aucune échéance, hors échéances annulées : une mensualité par mois couvert sera créée à partir de sa date de début.</p>
+        </section>
+    </th:block>
+
+    <div th:if="${not #maps.isEmpty(erreurs)}" class="alert alert-error">
+        <ul>
+            <li th:each="e : ${erreurs}"><th:block th:if="${not #strings.isEmpty(e.key)}">[[${e.key}]] : </th:block>[[${e.value}]]</li>
+        </ul>
+    </div>
+
+    <div class="contract-stats" aria-label="Totaux de la liste affichée">
+        <article><span>Payé</span><strong th:text="${@vue.euros(totaux['paye'])}">0,00 €</strong></article>
+        <article><span>Reste dû</span><strong th:text="${@vue.euros(totaux['du'])}">0,00 €</strong></article>
+        <article><span>Total hors annulés</span><strong th:text="${@vue.euros(totaux['total'])}">0,00 €</strong></article>
+    </div>
+
+    <section class="contract-panel">
+        <div class="contract-table-wrapper">
+            <table class="contract-table">
+                <thead>
+                <tr>
+                    <th>Échéance</th>
+                    <th>Contrat</th>
+                    <th>Client</th>
+                    <th>Montant</th>
+                    <th>Statut</th>
+                    <th>Règlement</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${paiements}" th:with="enErreur=${ligneEnErreur != null and ligneEnErreur == p.id}">
+                    <td th:text="${@vue.date(p.dateEcheance)}">01/01/2026</td>
+                    <td><a class="table-link" th:href="@{/paiements(contratId=${p.contrat.id})}" th:text="${p.contrat.numero}">CTR</a></td>
+                    <td th:text="${p.contrat.client.prenom + ' ' + p.contrat.client.nom}">Client</td>
+                    <td class="sans-retour"><strong th:text="${@vue.euros(p.montant)}">0,00 €</strong></td>
+                    <td><th:block th:replace="~{fragments/paiement :: badge(${p.statut})}"/></td>
+                    <td>
+                        <span th:if="${p.statut.name() == 'PAYE'}" class="date-range">le [[${@vue.date(p.datePaiement)}]],
+                            [[${p.mode != null ? p.mode.libelle : ''}]]</span>
+                    </td>
+                    <td>
+                        <div th:if="${p.statut.estDu()}" class="contract-actions">
+                            <form method="post" th:action="@{/paiements/enregistrer}">
+                                <input type="hidden" name="id" th:value="${p.id}">
+                                <input type="hidden" name="filtre" th:value="${filtre}">
+                                <input th:if="${contrat != null}" type="hidden" name="contratId" th:value="${contrat.id}">
+                                <select name="mode" aria-label="Mode de paiement">
+                                    <option th:each="m : ${modes}" th:value="${m.name()}"
+                                            th:selected="${enErreur and m.name() == modeSaisi}" th:text="${m.libelle}">Mode</option>
+                                </select>
+                                <input type="date" name="date" th:max="${aujourdhui}" aria-label="Date de paiement"
+                                       th:value="${enErreur ? (dateSaisie ?: '') : aujourdhui}">
+                                <button class="secondary-button" type="submit">Enregistrer</button>
+                            </form>
+                            <form method="post" th:action="@{/paiements/annuler}"
+                                  data-confirmer="Annuler cette échéance ?">
+                                <input type="hidden" name="id" th:value="${p.id}">
+                                <input type="hidden" name="filtre" th:value="${filtre}">
+                                <input th:if="${contrat != null}" type="hidden" name="contratId" th:value="${contrat.id}">
+                                <button class="danger-button" type="submit">Annuler</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(paiements)}">
+                    <td class="empty-table" colspan="7">Aucun paiement à afficher.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</th:block>
+</body>
+</html>
