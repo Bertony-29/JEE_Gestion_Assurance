@@ -1,16 +1,23 @@
-# JEE Gestion Assurance
+# JEE Gestion Assurance (versions J2EE et Spring Boot)
 
 Plateforme web de gestion d'assurance (projet J2EE, ING2 GSI, CY Tech, 2026-2027) : clients, contrats, types
 d'assurance et garanties, sinistres, paiements, statistiques et assistant client. Trois profils : client, agent,
 administrateur.
 
-Technologies : Java 21, Jakarta Servlet et JSP, Hibernate (Jakarta Persistence), Tomcat 10.1, PostgreSQL
-(Supabase pour la base commune), Maven.
+L'application existe en **deux versions**, avec les mêmes adresses, les mêmes écrans et la même base : la version
+**J2EE** à la racine du dépôt (sections 1 à 6) et la version **Spring Boot** dans le dossier `spring-boot/`
+(section 7).
+
+Technologies de la version J2EE : Java 21, Jakarta Servlet et JSP, Hibernate (Jakarta Persistence), Tomcat 10.1,
+PostgreSQL (Supabase pour la base commune), Maven. Version Spring Boot : Spring Boot 3.5 (Spring MVC et Thymeleaf,
+Spring Data JPA, Spring Security), Tomcat embarqué, même base PostgreSQL.
 
 Documentation :
 
 - [`docs/conception.md`](docs/conception.md) : diagramme de classes, MCD, machines à états, écarts avec le MCD initial ;
-- [`docs/architecture.md`](docs/architecture.md) : paquets MVC, chemin d'une requête, pattern Strategy de la prime ;
+- [`docs/architecture.md`](docs/architecture.md) : paquets MVC, chemin d'une requête, pattern Strategy de la prime,
+  correspondance J2EE → Spring Boot ;
+- [`spring-boot/README.md`](spring-boot/README.md) : version Spring Boot (lancer, variables, tests, écrire un module) ;
 - [`docs/connexion-supabase.md`](docs/connexion-supabase.md) : brancher l'application sur la base Supabase ;
 - [`docs/assistant-ia.md`](docs/assistant-ia.md) : activer les réponses de l'assistant par l'API Groq ;
 - [`docs/layout-commun.md`](docs/layout-commun.md) : gabarit JSP commun (en-tête, menu, pied de page) ;
@@ -168,3 +175,22 @@ Toutes les adresses sont relatives à `http://localhost:8080/j2e_assurance`. Le 
 
 - **Secrets.** Aucun mot de passe ni clé d'API dans le dépôt : tout passe par les variables d'environnement
   (section 1). `.env.example` ne contient que des valeurs d'exemple.
+
+## 7. Version Spring Boot
+
+Le dossier `spring-boot/` contient la même application portée en Spring Boot : mêmes adresses, mêmes noms de champs,
+mêmes textes, même chemin de contexte `/j2e_assurance`. Elle partage la base de la version J2EE : les tables se créent
+avec les mêmes scripts `sql/` (étape 1) et les mêmes variables d'environnement s'appliquent (étape 2). Elle ne modifie
+jamais le schéma : au démarrage, elle vérifie que les tables correspondent aux entités et s'arrête avec un message
+clair si la base est injoignable ou différente.
+
+```bash
+mvn -q -f spring-boot/pom.xml -DskipTests package
+java -jar spring-boot/target/j2e_assurance_spring.jar
+```
+
+Tomcat est embarqué dans le jar, rien à déployer. L'application répond à `http://localhost:8085/j2e_assurance/`
+(autre port : `--server.port=...`). Les tests se lancent par `mvn -f spring-boot/pom.xml test`, avec les mêmes
+variables `ASSURANCE_TESTS_BASE_*` que la section 3. Organisation du code, variables et tests :
+[`spring-boot/README.md`](spring-boot/README.md) ; correspondance des briques J2EE et Spring :
+[`docs/architecture.md`](docs/architecture.md).

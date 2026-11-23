@@ -115,3 +115,17 @@ son explication.
 
 Ajouter un type : une ligne en base suffit (calcul par défaut). Lui donner un calcul propre : une classe de plus et
 une ligne dans la liste `CALCULS` de `RegistreCalculsPrime`, sans toucher au reste du code.
+
+## Correspondance J2EE → Spring Boot
+
+La version Spring Boot (`spring-boot/src/main/java/j2e_assurance/`) garde le découpage par module et les mêmes
+entités ; chaque brique J2EE y a son équivalent Spring, sans changer les adresses ni les règles métier :
+
+| J2EE (racine du dépôt) | Spring Boot (`spring-boot/`) |
+|---|---|
+| servlets `@WebServlet` (`servlet/<module>/`) | contrôleurs `@Controller` (`controller/<module>/`), un par servlet, mêmes adresses |
+| DAO (`dao/<module>/`, `GenericDAO`), transactions ouvertes par `JPAUtil` | repositories Spring Data JPA (`repository/<module>/`, interfaces `JpaRepository`), transactions par `@Transactional` sur les services |
+| filtres `FiltreAcces` et `FiltreCsrf` | Spring Security : règles par adresse dans `config/SecurityConfig`, relecture du compte par `security/RafraichissementCompteFiltre`, jeton `_csrf` par `security/JetonCsrfRepository` |
+| JSP (`WEB-INF/views/`, gabarit `WEB-INF/jspf/`) | vues Thymeleaf (`src/main/resources/templates/`, gabarit `fragments/layout.html`) |
+| écouteurs `MarquageRetardsListener` et `JpaContextListener` | tâche `@Scheduled` de `service/paiement/MarquageRetards` ; démarrage et arrêt de JPA par Spring Boot |
+| `persistence.xml` et `persistence/DatabaseConfig` | `application.properties` (mêmes variables d'environnement, schéma vérifié par `ddl-auto=validate`) |

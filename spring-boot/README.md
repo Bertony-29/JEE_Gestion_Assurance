@@ -4,10 +4,10 @@ Portage de l'application J2EE (racine du dépôt) en Spring Boot 3.5.16 : Spring
 (Hibernate 6.6), Spring Security (BCrypt), Bean Validation. Mêmes adresses, mêmes noms de champs, mêmes textes et même
 base PostgreSQL que la version J2EE ; le chemin de contexte reste `/j2e_assurance`.
 
-## Pour les modules
+## Écrire ou modifier un module
 
-Ce que la fondation fournit et comment s'en servir. La fondation (sécurité, gabarit, `application.properties`,
-entités, repositories, bean `vue`) ne se modifie pas dans une mission de module : un besoin se fait remonter.
+Ce que le socle commun fournit (sécurité, gabarit, `application.properties`, entités, repositories, bean `vue`) et
+comment s'en servir pour écrire un contrôleur, une vue, un service ou un test.
 
 **Déclarer un contrôleur.** `@Controller` dans `controller/<module>/`, un par ancienne servlet (`ContratServlet` donne
 `ContratController`), mêmes adresses. Identifiants reçus en `String` puis `ValidationUtil.identifiantOuNull(...)` :
@@ -20,6 +20,12 @@ garde son 405 :
 @RequestMapping(value = "/admin/utilisateurs/**", method = {RequestMethod.GET, RequestMethod.POST})
 public void inconnue() { throw new ResponseStatusException(HttpStatus.NOT_FOUND); }
 ```
+
+Un attrape-tout ne sert que s'il existe une adresse à variable sous le préfixe, et il se limite au préfixe propre au
+contrôleur : sur un préfixe partagé (`/espace-client/**`), il capturerait le 405 attendu sur les adresses d'un autre
+module. Un paramètre présent deux fois (identifiant dans l'adresse `modifier?id=5` et en champ caché, comme dans les
+formulaires de modification) arrive en `"5,5"` dans un `@RequestParam String` : le lire alors par
+`request.getParameter("id")`, qui rend la première valeur comme la servlet.
 
 Les règles par préfixe d'adresse sont dans `config/SecurityConfig` (anonyme : 302 vers `/connexion`, rôle
 insuffisant : 403). Les contrôles fins se font dans le contrôleur, dans le même ordre que la servlet : objet absent
@@ -67,7 +73,7 @@ jeton dans l'adresse, `th:action="@{/espace-client/sinistres/declarer(_csrf=${_c
 `request.getParts()` (API `Part` gardée, résolveur multipart de Spring coupé, voir `config/MultipartConfig`).
 
 **Lever une erreur métier.** Les services lèvent `RegleMetierException` (message destiné à l'utilisateur ;
-`RefusSinistreException` et `ContratIntrouvableException` en héritent). Le contrôleur l'attrape et réaffiche le
+`service/sinistre/RefusSinistreException` et `service/contrat/ContratIntrouvableException` en héritent). Le contrôleur l'attrape et réaffiche le
 formulaire (avec `response.setStatus(400)` si la servlet le faisait) ou pose un flash d'erreur. Objet absent :
 `throw new ResponseStatusException(HttpStatus.NOT_FOUND)`. Base injoignable : rien à faire, `ErreursAdvice` répond
 503. Les pages d'erreur sont toujours en HTML, avec le menu du rôle (`controller/ErreurController`, y compris pour curl). Transactions : `@Transactional` sur les méthodes de service publiques ; `saveAndFlush` ou `flush` dans la méthode
@@ -76,7 +82,18 @@ pour attraper une erreur d'unicité ou de version ; attraper à la fois `Persist
 sa propre classe. Les services exposent des noms français (`trouverParContrat`), les repositories aussi (requêtes
 `@Query` recopiées du J2EE).
 
-**Pièges de conversion JSP vers Thymeleaf** (section 8 du plan) : une chaîne vide et une liste vide sont *vraies*
+**Transactions qui rattrapent une erreur, verrous, lecture seule.** Une méthode qui rattrape un refus de la base
+(23505, 23503) pour rendre un résultat au lieu de relancer ne peut pas être `@Transactional` : la violation au
+`flush` marque la transaction « à annuler » et le `commit` échoue (`UnexpectedRollbackException`). Elle passe par un
+`TransactionTemplate` : l'erreur arrive au `catch` après l'annulation (`service/typeassurance/TypeAssuranceService`).
+Verrou d'une ligne : `em.find(..., LockModeType.PESSIMISTIC_WRITE)` ou `em.lock(...)` sur l'`EntityManager` partagé
+(`@PersistenceContext`), ou `PaiementRepository.verrouiller`, toujours dans une transaction. Une entité lue par une
+méthode `@Transactional(readOnly = true)` reste en lecture seule jusqu'à la fin de la requête (`open-in-view`) : si le
+contrôleur la relit avant d'écrire dans la même requête, Hibernate ignore la modification au `flush`. Écrire d'abord
+et ne relire qu'après ; une ligne déjà chargée dans la requête se relit (`em.refresh`) après son verrou
+(`PaiementService.payer`).
+
+**Pièges de conversion JSP vers Thymeleaf** : une chaîne vide et une liste vide sont *vraies*
 pour `th:if` (`${not #strings.isEmpty(s)}`, `${not #lists.isEmpty(l)}`, `${not #maps.isEmpty(erreurs)}`) ; objet du
 formulaire absent au premier affichage : `th:value="${saisie?.nom} ?: ''"` (garde `value=""` comme la JSP) ; `${erreurs['nom']}` et non `${erreurs.nom}` ;
 une énumération se compare par `${statut.name() == 'PAYE'}` ; `${param.x}` est un tableau ; `th:selected` et
@@ -99,6 +116,13 @@ class ContratControllerTest {
 }
 ```
 
+Dans ces tests : chaque compte simulé a besoin de `when(utilisateurs.roleSiActif(id)).thenReturn(Optional.of(role))`
+(sans lui, le filtre de rafraîchissement ferme la session) ; une redirection vers la connexion se vérifie par
+`redirectedUrlPattern("**/connexion")` (Spring Security écrit une adresse absolue) ; un envoi de fichiers s'écrit
+`multipart(...).part(new MockPart(...))` **avant** `.param(...)` (`param` rend un constructeur sans `part`), avec des
+`MockPart` (lues par `getParts()`) et non des `MockMultipartFile` ; un bean qui n'est pas un service à simuler (comme
+`AssistantServiceFactory.Selection`) se fournit par un `@TestConfiguration` importé.
+
 Repository sur base : `@DataJpaTest` + `@AutoConfigureTestDatabase(replace = NONE)` + `@BaseLocale` (et `@Import`
 des classes `@Repository` comme `StatsRepository`). Service sur base : `@SpringBootTest(webEnvironment = NONE)` +
 `@BaseLocale`, sans `@Transactional` sur la classe quand le test vérifie un vrai `commit`. `@BaseLocale` ignore le test
@@ -114,12 +138,14 @@ mvn -q -f spring-boot/pom.xml -DskipTests package
 java -Xmx384m -jar spring-boot/target/j2e_assurance_spring.jar
 ```
 
-Adresse : `http://localhost:8085/j2e_assurance/` (port changé par `--server.port=8090`). Outillage local :
-`env-module.sh <module> creer-base | deployer | arreter | journal | tests` (modules `sb`, `sbp2` à `sbp6`) ; ne pas
-passer `deployer` dans un tube (`| tail`) : Java hérite du tube et la commande ne rend pas la main. Le schéma n'est jamais
+Adresse : `http://localhost:8085/j2e_assurance/` (port changé par `--server.port=8090`). Le schéma n'est jamais
 modifié : l'application vérifie au démarrage que les tables correspondent aux entités (`ddl-auto=validate`) et
 s'arrête avec un message clair si la base est injoignable ou différente. Les tables se créent avec les scripts `sql/`
 de la racine, comme pour la version J2EE.
+
+Sans `SUPABASE_DB_PASSWORD` (ni `SUPABASE_MOT_DE_PASSE`), le démarrage s'arrête en quelques secondes avec le code 1,
+sans servir de page (la version J2EE démarrait et répondait 503) ; la première ligne `ERROR` du journal donne la cause
+renvoyée par PostgreSQL, par exemple « The server requested SCRAM-based authentication, but no password was provided ».
 
 ## Variables d'environnement
 
@@ -132,7 +158,7 @@ Les mêmes noms que la version J2EE (voir `.env.example` à la racine) ; aucun s
 | `SUPABASE_DB_PASSWORD` | mot de passe (repli : `SUPABASE_MOT_DE_PASSE`) | aucun |
 | `ASSURANCE_DOSSIER_PIECES` | dossier des pièces justificatives | `<temp>/assurance-pieces` |
 | `GROQ_API_KEY` | clé de l'assistant (absente : assistant simulé) | aucune |
-| `GROQ_MODEL` | modèle demandé à Groq | `openai/gpt-oss-20b` |
+| `GROQ_MODEL` | modèle demandé à Groq (vide : défaut) | `openai/gpt-oss-20b` |
 
 ## Tests
 
