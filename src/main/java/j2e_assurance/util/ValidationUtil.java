@@ -3,6 +3,7 @@ package j2e_assurance.util;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -217,6 +218,28 @@ public final class ValidationUtil {
             erreurs.put(champ, "Valeur non reconnue.");
             return null;
         }
+    }
+
+    /**
+     * Valeur obligatoire choisie dans une liste fermée (filtre d'une liste, par exemple).
+     *
+     * @param valeur     saisie brute
+     * @param champ      clé de l'erreur
+     * @param erreurs    erreurs de validation, complétées si besoin
+     * @param autorisees valeurs acceptées
+     * @return la valeur sans espaces autour, ou null si elle est vide ou absente de la liste
+     */
+    public static String dansListe(String valeur, String champ, Map<String, String> erreurs, String... autorisees) {
+        if (estVide(valeur)) {
+            erreurs.put(champ, MESSAGE_OBLIGATOIRE);
+            return null;
+        }
+        String texte = valeur.trim();
+        if (!Arrays.asList(autorisees).contains(texte)) {
+            erreurs.put(champ, "Valeur non autorisée.");
+            return null;
+        }
+        return texte;
     }
 
     /**

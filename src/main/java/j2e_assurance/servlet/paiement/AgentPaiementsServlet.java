@@ -5,8 +5,8 @@ import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.paiement.ModePaiement;
 import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.model.paiement.StatutPaiement;
-import j2e_assurance.util.paiement.SessionP5;
-import j2e_assurance.util.paiement.Validateur;
+import j2e_assurance.util.SessionUtil;
+import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -37,7 +37,7 @@ public class AgentPaiementsServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!SessionP5.exiger(req, resp, "AGENT", "ADMIN")) {
+        if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT, SessionUtil.ADMIN)) {
             return;
         }
         afficher(req, resp, paiementDAO, new LinkedHashMap<>());
@@ -51,7 +51,7 @@ public class AgentPaiementsServlet extends HttpServlet {
      */
     static void afficher(HttpServletRequest req, HttpServletResponse resp, PaiementDAO paiementDAO,
                          Map<String, String> erreurs) throws ServletException, IOException {
-        String filtre = lireFiltre(req);
+        String filtre = PaiementDAO.lireFiltre(req.getParameter("filtre"), PaiementDAO.FILTRE_ATTENTE);
         Long contratId = lireContratId(req, erreurs);
 
         Contrat contrat = null;
@@ -76,20 +76,10 @@ public class AgentPaiementsServlet extends HttpServlet {
         req.setAttribute("aujourdhui", LocalDate.now().toString());
         req.setAttribute("nomsTypes", paiementDAO.nomsTypesAssurance());
         req.setAttribute("erreurs", erreurs);
-        SessionP5.poserLayout(req, contrat == null ? "Paiements" : "Échéancier du contrat " + contrat.getNumero(),
-                "paiements");
+        req.setAttribute("pageTitle", contrat == null ? "Paiements" : "Échéancier du contrat " + contrat.getNumero());
+        req.setAttribute("activePage", "paiements");
         req.getRequestDispatcher(VUE).forward(req, resp);
     }
-
-    /**
-     * Lit le paramètre {@code filtre} contre la liste blanche ; absent ou inconnu : {@code attente}.
-     */
-    static String lireFiltre(HttpServletRequest req) {
-        String filtre = Validateur.dansListe(req.getParameter("filtre"), "filtre", new HashMap<>(),
-                PaiementDAO.FILTRES);
-        return filtre != null ? filtre : PaiementDAO.FILTRE_ATTENTE;
-    }
-
     /**
      * Lit le paramètre facultatif {@code contratId}.
      *
@@ -101,7 +91,7 @@ public class AgentPaiementsServlet extends HttpServlet {
         if (valeur == null || valeur.isBlank()) {
             return null;
         }
-        return Validateur.entierPositif(valeur, "Contrat", erreurs);
+        return ValidationUtil.identifiant(valeur, "Contrat", erreurs);
     }
 
     /**
@@ -110,7 +100,8 @@ public class AgentPaiementsServlet extends HttpServlet {
      */
     static String urlListe(HttpServletRequest req) {
         Long contratId = lireContratId(req, new HashMap<>());
-        return req.getContextPath() + "/paiements?filtre=" + lireFiltre(req)
+        String filtre = PaiementDAO.lireFiltre(req.getParameter("filtre"), PaiementDAO.FILTRE_ATTENTE);
+        return req.getContextPath() + "/paiements?filtre=" + filtre
                 + (contratId != null ? "&contratId=" + contratId : "");
     }
 }

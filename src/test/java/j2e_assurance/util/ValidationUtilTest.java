@@ -124,6 +124,18 @@ class ValidationUtilTest {
     }
 
     @Test
+    void valeurDansUneListeFermee() {
+        Map<String, String> erreurs = new HashMap<>();
+        assertEquals("tout", ValidationUtil.dansListe(" tout ", "filtre", erreurs, "tout", "attente"));
+        assertTrue(erreurs.isEmpty());
+        assertNull(ValidationUtil.dansListe("autre", "filtre", erreurs, "tout", "attente"));
+        assertEquals("Valeur non autorisée.", erreurs.get("filtre"));
+        erreurs.clear();
+        assertNull(ValidationUtil.dansListe(null, "filtre", erreurs, "tout"));
+        assertEquals(ValidationUtil.MESSAGE_OBLIGATOIRE, erreurs.get("filtre"));
+    }
+
+    @Test
     void identifiantStrictementPositif() {
         Map<String, String> erreurs = new HashMap<>();
         assertEquals(7L, ValidationUtil.identifiant("7", "id", erreurs));

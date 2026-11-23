@@ -1,7 +1,7 @@
 <%--
   Page « Mes paiements » du client connecté (module P5), préparée par ClientPaiementsServlet.
   Attributs : filtre, paiements, totaux (paye, du, total), modes, nomsTypes (identifiant de type vers nom),
-  erreurs, ligneEnErreur (après un refus), flash, et ceux du layout commun (pageTitle, activePage...).
+  erreurs, ligneEnErreur (après un refus), et ceux du layout commun (pageTitle, activePage...).
 --%>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
@@ -24,10 +24,6 @@
             <a href="${ctx}/espace-client/paiements?filtre=echeances" class="${filtre == 'echeances' ? 'primary-button' : 'secondary-button'}">Échéances à 30 jours</a>
         </nav>
     </div>
-
-    <c:if test="${not empty flash}">
-        <p class="alert alert-success"><c:out value="${flash}"/></p>
-    </c:if>
 
     <c:if test="${not empty erreurs}">
         <div class="alert alert-error">

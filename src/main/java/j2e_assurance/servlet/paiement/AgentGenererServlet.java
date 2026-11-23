@@ -3,8 +3,8 @@ package j2e_assurance.servlet.paiement;
 import j2e_assurance.dao.paiement.PaiementDAO;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.paiement.Paiement;
-import j2e_assurance.util.paiement.SessionP5;
-import j2e_assurance.util.paiement.Validateur;
+import j2e_assurance.util.SessionUtil;
+import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -33,11 +33,11 @@ public class AgentGenererServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!SessionP5.exiger(req, resp, "AGENT", "ADMIN")) {
+        if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT, SessionUtil.ADMIN)) {
             return;
         }
         Map<String, String> erreurs = new LinkedHashMap<>();
-        Long contratId = Validateur.entierPositif(req.getParameter("contratId"), "Contrat", erreurs);
+        Long contratId = ValidationUtil.identifiant(req.getParameter("contratId"), "Contrat", erreurs);
         if (!erreurs.isEmpty()) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             AgentPaiementsServlet.afficher(req, resp, paiementDAO, erreurs);
@@ -52,7 +52,7 @@ public class AgentGenererServlet extends HttpServlet {
         try {
             List<Paiement> crees = paiementDAO.genererEcheances(contrat);
             if (!crees.isEmpty()) {
-                SessionP5.flash(req, crees.size() + " échéances ont été générées pour le contrat "
+                SessionUtil.flash(req, SessionUtil.SUCCES, crees.size() + " échéances ont été générées pour le contrat "
                         + contrat.getNumero() + ".");
                 resp.sendRedirect(AgentPaiementsServlet.urlListe(req));
                 return;

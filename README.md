@@ -114,7 +114,7 @@ Chaque membre a un module de bout en bout. Dans chaque couche, le code d'un modu
 | P2 Types d'assurance et garanties | Allan | `model.typeassurance`, `dao.typeassurance`, `service.typeassurance`, `servlet.typeassurance` | `typeassurance/`, `garantie/` | `02_types_garanties.sql` |
 | P3 Contrats | Ryan | `model.contrat`, `dao.contrat`, `service.contrat`, `servlet.contrat`, `dto.contrat` | `contrat/` | `03_contrats.sql` |
 | P4 Sinistres | billly117 | `model.sinistre`, `dao.sinistre`, `service.sinistre`, `servlet.sinistre`, `dto.sinistre` | `sinistre/` | `04_sinistres.sql` |
-| P5 Paiements et statistiques | Maikel | `model.paiement`, `dao.paiement`, `dao.stats`, `servlet.paiement`, `servlet.stats`, `util.paiement` | `paiement/`, `stats/` | `05_paiements.sql` |
+| P5 Paiements et statistiques | Maikel | `model.paiement`, `dao.paiement`, `dao.stats`, `servlet.paiement`, `servlet.stats` | `paiement/`, `stats/` | `05_paiements.sql` |
 | P6 Espace client, assistant, gabarit commun | Ryan | `model.assistant`, `dao.assistant`, `service.assistant`, `servlet.client` | `client/`, `WEB-INF/jspf/` | aucun |
 
 Le socle commun (`filter`, `persistence`, `util`, `exceptions`, `dao.GenericDAO`, pages d'erreur) est partagé.

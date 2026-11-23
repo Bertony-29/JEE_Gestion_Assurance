@@ -1,14 +1,14 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%-- En-tête commun. Lit sessionScope.role et sessionScope.prenom (posés par /connexion), avec repli
-     sur les attributs de requête roleUtilisateur et prenomClient. Affiche puis retire le message flash
-     de session (SessionUtil.flash). Attributs de requête : pageTitle, activePage.
+<%-- En-tête commun. Lit sessionScope.role et sessionScope.prenom (posés par /connexion, rafraîchis par
+     FiltreAcces et /profil). Affiche puis retire le message flash de session (SessionUtil.flash).
+     Attributs de requête : pageTitle, activePage.
 
      Un seul balisage pour tous les écrans : la feuille de style en fait une barre latérale sur
      ordinateur et, sur téléphone, une barre en haut dont le bouton « Menu » ouvre le panneau
      (attribut popover du HTML : aucun script n'est nécessaire). --%>
-<c:set var="roleCourant" value="${not empty sessionScope.role ? sessionScope.role : roleUtilisateur}" />
-<c:set var="nomAffiche" value="${not empty sessionScope.prenom ? sessionScope.prenom : prenomClient}" />
+<c:set var="roleCourant" value="${sessionScope.role}" />
+<c:set var="nomAffiche" value="${sessionScope.prenom}" />
 <c:set var="ctx"><c:out value="${pageContext.request.contextPath}"/></c:set>
 <!DOCTYPE html>
 <html lang="fr">

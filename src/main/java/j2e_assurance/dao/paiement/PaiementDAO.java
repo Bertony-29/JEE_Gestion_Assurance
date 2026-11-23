@@ -6,6 +6,7 @@ import j2e_assurance.model.paiement.ModePaiement;
 import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.model.paiement.StatutPaiement;
 import j2e_assurance.util.JPAUtil;
+import j2e_assurance.util.ValidationUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
@@ -15,6 +16,7 @@ import jakarta.persistence.TypedQuery;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +48,18 @@ public class PaiementDAO {
     public static final String FILTRE_ECHEANCES = "echeances";
     /** Liste blanche des filtres acceptés par les écrans. */
     public static final String[] FILTRES = {FILTRE_TOUT, FILTRE_EFFECTUES, FILTRE_ATTENTE, FILTRE_ECHEANCES};
+
+    /**
+     * Filtre demandé dans l'adresse, s'il fait partie de {@link #FILTRES}.
+     *
+     * @param valeur paramètre {@code filtre} de la requête, éventuellement absent
+     * @param defaut filtre retenu quand la valeur est absente ou inconnue
+     * @return le filtre à appliquer
+     */
+    public static String lireFiltre(String valeur, String defaut) {
+        String filtre = ValidationUtil.dansListe(valeur, "filtre", new HashMap<>(), FILTRES);
+        return filtre != null ? filtre : defaut;
+    }
 
     /** Horizon du filtre « échéances », en jours. */
     public static final int JOURS_ECHEANCES = 30;

@@ -2,8 +2,8 @@ package j2e_assurance.servlet.paiement;
 
 import j2e_assurance.dao.paiement.PaiementDAO;
 import j2e_assurance.model.paiement.ModePaiement;
-import j2e_assurance.util.paiement.SessionP5;
-import j2e_assurance.util.paiement.Validateur;
+import j2e_assurance.util.SessionUtil;
+import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -31,14 +31,14 @@ public class ClientPayerServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!SessionP5.exiger(req, resp, "CLIENT")) {
+        if (!SessionUtil.exiger(req, resp, SessionUtil.CLIENT)) {
             return;
         }
-        Long clientId = SessionP5.utilisateurId(req);
+        Long clientId = SessionUtil.utilisateurId(req);
 
         Map<String, String> erreurs = new LinkedHashMap<>();
-        Long id = Validateur.entierPositif(req.getParameter("id"), "Paiement", erreurs);
-        ModePaiement mode = Validateur.enumValeur(ModePaiement.class, req.getParameter("mode"),
+        Long id = ValidationUtil.identifiant(req.getParameter("id"), "Paiement", erreurs);
+        ModePaiement mode = ValidationUtil.enumeration(ModePaiement.class, req.getParameter("mode"),
                 "Mode de paiement", erreurs);
 
         if (id != null && !paiementDAO.appartientAuClient(id, clientId)) {
@@ -49,9 +49,9 @@ public class ClientPayerServlet extends HttpServlet {
         if (erreurs.isEmpty()) {
             try {
                 paiementDAO.payer(id, mode, LocalDate.now());
-                SessionP5.flash(req, "Votre paiement a bien été enregistré.");
+                SessionUtil.flash(req, SessionUtil.SUCCES, "Votre paiement a bien été enregistré.");
                 resp.sendRedirect(req.getContextPath() + "/espace-client/paiements?filtre="
-                        + ClientPaiementsServlet.lireFiltre(req));
+                        + PaiementDAO.lireFiltre(req.getParameter("filtre"), PaiementDAO.FILTRE_TOUT));
                 return;
             } catch (IllegalArgumentException | IllegalStateException e) {
                 erreurs.put("", e.getMessage());
