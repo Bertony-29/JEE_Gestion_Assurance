@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!--/* Assistant assurance. Adresse : GET /espace-client/assistant (et réaffichage d'un POST refusé : 400 ou 429).
+     Modèle : historique (List<MessageConversation>), erreurAssistant, questionSaisie, avertissementAssistant,
+     assistantIaActive, longueurMax, pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+
+<section class="assistant-page">
+    <div class="assistant-page-heading">
+        <div>
+            <p class="eyebrow">Assistant assurance</p>
+            <h1>Comment puis-je vous aider ?</h1>
+            <p>Posez une question sur vos contrats, garanties, sinistres ou paiements.</p>
+        </div>
+        <div class="assistant-heading-actions">
+            <span class="demo-badge ai-badge" th:if="${assistantIaActive}">IA connectée</span>
+            <span class="demo-badge" th:unless="${assistantIaActive}">Mode démonstration</span>
+            <form method="post" th:action="@{/espace-client/assistant}" th:unless="${#lists.isEmpty(historique)}">
+                <input type="hidden" name="action" value="effacer">
+                <button class="secondary-button" type="submit">Nouvelle conversation</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="chat-panel">
+        <div class="chat-messages" aria-live="polite">
+            <div class="chat-empty-state" th:if="${#lists.isEmpty(historique)}">
+                <span class="assistant-symbol">GA</span>
+                <h2>Bienvenue dans votre assistant</h2>
+                <p>Choisissez une suggestion ou écrivez votre propre question.</p>
+            </div>
+
+            <article class="chat-message" th:each="message : ${historique}"
+                     th:classappend="${message.client} ? 'chat-message-client' : 'chat-message-assistant'">
+                <span class="message-author" th:text="${message.client} ? 'Vous' : 'Assistant'">Assistant</span>
+                <p th:text="${message.contenu}">Message</p>
+            </article>
+        </div>
+
+        <p class="form-error" role="alert" th:if="${not #strings.isEmpty(erreurAssistant)}" th:text="${erreurAssistant}">Erreur</p>
+        <p class="form-warning" role="status" th:if="${not #strings.isEmpty(avertissementAssistant)}" th:text="${avertissementAssistant}">Avertissement</p>
+
+        <div class="question-suggestions">
+            <form method="post" th:action="@{/espace-client/assistant}">
+                <button name="question" value="Quels sont mes contrats actifs ?">Quels sont mes contrats actifs ?</button>
+                <button name="question" value="Quelles garanties possède mon assurance automobile ?">Quelles garanties possède mon assurance automobile ?</button>
+                <button name="question" value="Comment déclarer un sinistre ?">Comment déclarer un sinistre ?</button>
+                <button name="question" value="Quels documents dois-je fournir pour mon sinistre ?">Quels documents dois-je fournir pour mon sinistre ?</button>
+                <button name="question" value="Quelle est la différence entre deux garanties ?">Quelle est la différence entre deux garanties ?</button>
+                <button name="question" value="Où en est mon dernier sinistre ?">Où en est mon dernier sinistre ?</button>
+            </form>
+        </div>
+
+        <form id="assistant-question-form" class="chat-form" method="post" th:action="@{/espace-client/assistant}">
+            <label for="question" class="visually-hidden">Votre question</label>
+            <textarea id="question" name="question" rows="2" th:maxlength="${longueurMax}"
+                      placeholder="Écrivez votre question..." th:text="${questionSaisie}"></textarea>
+            <button type="submit" data-loading-label="Réponse en cours…">Envoyer</button>
+        </form>
+        <p class="assistant-disclaimer">
+            <th:block th:if="${assistantIaActive}">
+                Les réponses sont générées par une IA et peuvent contenir des erreurs. Vérifiez les informations importantes.
+            </th:block>
+            <th:block th:unless="${assistantIaActive}">
+                Mode simulé : les réponses sont construites à partir de vos données.
+            </th:block>
+        </p>
+    </div>
+</section>
+
+<script th:src="@{/assets/js/assistant.js}" defer></script>
+
+</th:block>
+</body>
+</html>

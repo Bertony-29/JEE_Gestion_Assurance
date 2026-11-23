@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<!--/* Accueil de l'espace client. Adresse : GET /espace-client.
+     Modèle : contexte (ContexteClient), contratsActifs (List<ContratInfo>), derniersSinistres (List<SinistreInfo>),
+     pageTitle, activePage.
+     Composition : salutation, trois chiffres clés (la prochaine échéance en carte sombre), puis les listes
+     (contrats, sinistres, paiements) à gauche et les actions rapides à droite sur grand écran.
+     Chaque date est dans un <time datetime="2026-11-20"> : affichée en français, gardée au format machine. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+
+<div class="entete-page">
+    <div>
+        <p class="surtitre">Espace client</p>
+        <h1>Bonjour [[${contexte.prenom}]]</h1>
+        <p class="chapo">Retrouvez ici l'essentiel de vos contrats, sinistres et paiements.</p>
+    </div>
+    <div class="entete-actions">
+        <a class="bouton bouton-principal" th:href="@{/espace-client/assistant}">
+            <svg class="icone" aria-hidden="true"><use href="#i-assistant"/></svg>Poser une question</a>
+    </div>
+</div>
+
+<div class="pile-large">
+    <!--/* Chiffres clés : la prochaine échéance (première de la liste, triée par date) passe en carte sombre. */-->
+    <div class="grille-chiffres chiffres-accueil">
+        <article class="carte carte-inverse chiffre">
+            <p class="chiffre-libelle">Prochaine échéance</p>
+            <th:block th:if="${#lists.isEmpty(contexte.prochainesEcheances)}">
+                <p class="chiffre-valeur chiffre-valeur-texte">Aucune échéance à venir.</p>
+            </th:block>
+            <th:block th:unless="${#lists.isEmpty(contexte.prochainesEcheances)}"
+                      th:with="prochaine=${contexte.prochainesEcheances[0]}">
+                <p class="chiffre-valeur"><th:block th:text="${@vue.decimal(prochaine.montant, 2)}">0,00</th:block>
+                    <span class="chiffre-unite">€</span></p>
+                <p class="chiffre-note">
+                    <time class="num" th:datetime="${prochaine.dateEcheance}" th:text="${@vue.date(prochaine.dateEcheance)}">20/11/2026</time>
+                    · <th:block th:text="${prochaine.numeroContrat}">CTR-000</th:block>
+                </p>
+            </th:block>
+        </article>
+        <article class="carte chiffre">
+            <p class="chiffre-libelle">Nombre de contrats</p>
+            <p class="chiffre-valeur" th:text="${contexte.nombreContrats}">0</p>
+            <p class="chiffre-note">dont <strong class="num" th:text="${#lists.size(contratsActifs)}">0</strong> actif(s).</p>
+        </article>
+        <article class="carte chiffre">
+            <p class="chiffre-libelle">Sinistres en cours</p>
+            <p class="chiffre-valeur" th:text="${contexte.nombreSinistresEnCours}">0</p>
+        </article>
+    </div>
+
+    <div class="tableau-bord">
+        <div class="pile-large">
+            <section id="contrats">
+                <div class="section-titre">
+                    <div>
+                        <p class="surtitre">Contrats</p>
+                        <h2>Mes contrats</h2>
+                    </div>
+                    <a th:href="@{/espace-client/contrats}">Voir mes contrats</a>
+                </div>
+                <div class="carte vide vide-compact" th:if="${#lists.isEmpty(contratsActifs)}">
+                    <span class="vide-icone"><svg class="icone" aria-hidden="true"><use href="#i-contrats"/></svg></span>
+                    <p>Aucun contrat actif.</p>
+                </div>
+                <div class="tableau-cadre" th:unless="${#lists.isEmpty(contratsActifs)}">
+                    <table class="tableau tableau-cartes">
+                        <thead>
+                        <tr>
+                            <th>Numéro</th>
+                            <th>Type</th>
+                            <th>Échéance</th>
+                            <th class="num">Prime</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="contrat : ${contratsActifs}">
+                            <td class="fort" data-libelle="Numéro" th:text="${contrat.numero}">CTR-000</td>
+                            <td data-libelle="Type" th:text="${contrat.typeAssurance}">Automobile</td>
+                            <td data-libelle="Échéance"><time class="num" th:datetime="${contrat.dateFin}" th:text="${@vue.date(contrat.dateFin)}">20/11/2026</time></td>
+                            <td class="num" data-libelle="Prime" th:text="${@vue.euros(contrat.prime)}">0,00 €</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="sinistres">
+                <div class="section-titre">
+                    <div>
+                        <p class="surtitre">Sinistres</p>
+                        <h2>Mes derniers sinistres</h2>
+                    </div>
+                    <a th:href="@{/espace-client/sinistres}">Voir mes sinistres</a>
+                </div>
+                <div class="carte vide vide-compact" th:if="${#lists.isEmpty(derniersSinistres)}">
+                    <span class="vide-icone"><svg class="icone" aria-hidden="true"><use href="#i-sinistres"/></svg></span>
+                    <p>Aucun sinistre déclaré.</p>
+                </div>
+                <div class="tableau-cadre" th:unless="${#lists.isEmpty(derniersSinistres)}">
+                    <table class="tableau tableau-cartes tableau-titree">
+                        <thead>
+                        <tr>
+                            <th>Numéro</th>
+                            <th>Contrat</th>
+                            <th>Type</th>
+                            <th>Date</th>
+                            <th>Statut</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="sinistre : ${derniersSinistres}">
+                            <td class="fort" data-libelle="Numéro" th:text="${sinistre.numero}">SIN-000</td>
+                            <td data-libelle="Contrat" th:text="${sinistre.numeroContrat}">CTR-000</td>
+                            <td data-libelle="Type" th:text="${sinistre.typeSinistre}">ACCIDENT</td>
+                            <td data-libelle="Date"><time class="num" th:datetime="${sinistre.dateSinistre}" th:text="${@vue.date(sinistre.dateSinistre)}">20/11/2026</time></td>
+                            <td data-libelle="Statut"><span class="pastille" th:classappend="${'pastille-' + sinistre.statut}" th:text="${sinistre.statutLibelle}">Déclaré</span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="paiements">
+                <div class="section-titre">
+                    <div>
+                        <p class="surtitre">Paiements</p>
+                        <h2>Prochaines échéances</h2>
+                    </div>
+                    <a th:href="@{/espace-client/paiements}">Voir mes paiements</a>
+                </div>
+                <div class="carte vide vide-compact" th:if="${#lists.isEmpty(contexte.prochainesEcheances)}">
+                    <span class="vide-icone"><svg class="icone" aria-hidden="true"><use href="#i-paiements"/></svg></span>
+                    <p>Aucune échéance à venir.</p>
+                </div>
+                <div class="tableau-cadre" th:unless="${#lists.isEmpty(contexte.prochainesEcheances)}">
+                    <table class="tableau tableau-cartes tableau-lignes">
+                        <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th class="num">Montant</th>
+                            <th>Contrat</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="echeance : ${contexte.prochainesEcheances}">
+                            <td data-libelle="Date"><time class="num" th:datetime="${echeance.dateEcheance}" th:text="${@vue.date(echeance.dateEcheance)}">20/11/2026</time></td>
+                            <td class="num" data-libelle="Montant" th:text="${@vue.euros(echeance.montant)}">0,00 €</td>
+                            <td data-libelle="Contrat" th:text="${echeance.numeroContrat}">CTR-000</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="section-note texte-doux texte-petit" th:if="${#lists.isEmpty(contexte.retards)}">Aucun paiement en retard.</p>
+                <th:block th:unless="${#lists.isEmpty(contexte.retards)}">
+                    <h3 class="section-sous-titre">Paiements en retard</h3>
+                    <div class="tableau-cadre">
+                        <table class="tableau tableau-cartes tableau-lignes">
+                            <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th class="num">Montant</th>
+                                <th>Contrat</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="retard : ${contexte.retards}">
+                                <td data-libelle="Date"><time class="num" th:datetime="${retard.dateEcheance}" th:text="${@vue.date(retard.dateEcheance)}">20/11/2026</time></td>
+                                <td class="num" data-libelle="Montant" th:text="${@vue.euros(retard.montant)}">0,00 €</td>
+                                <td data-libelle="Contrat" th:text="${retard.numeroContrat}">CTR-000</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </th:block>
+            </section>
+        </div>
+
+        <!--/* Colonne latérale : actions rapides en tuiles cliquables (sous les listes sur téléphone). */-->
+        <aside class="carte-creusee">
+            <div class="carte-titre section-titre">
+                <div>
+                    <p class="surtitre">Liens rapides</p>
+                    <h2>Que souhaitez-vous faire ?</h2>
+                </div>
+            </div>
+            <a class="tuile tuile-action" th:href="@{/espace-client/sinistres/declarer}">
+                <span class="tuile-action-icone"><svg class="icone" aria-hidden="true"><use href="#i-sinistres"/></svg></span>
+                <span><strong>Déclarer un sinistre</strong></span>
+            </a>
+            <a class="tuile tuile-action" th:href="@{/espace-client/assistant}">
+                <span class="tuile-action-icone"><svg class="icone" aria-hidden="true"><use href="#i-assistant"/></svg></span>
+                <span><strong>Assistant</strong></span>
+            </a>
+            <a class="tuile tuile-action" th:href="@{/profil}">
+                <span class="tuile-action-icone"><svg class="icone" aria-hidden="true"><use href="#i-profil"/></svg></span>
+                <span><strong>Mon profil</strong></span>
+            </a>
+        </aside>
+    </div>
+</div>
+
+</th:block>
+</body>
+</html>
