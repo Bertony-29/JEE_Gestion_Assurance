@@ -10,6 +10,7 @@ import j2e_assurance.model.utilisateur.Role;
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.service.utilisateur.SaisieUtilisateur;
 import j2e_assurance.util.JPAUtil;
+import j2e_assurance.util.SessionUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.PersistenceException;
@@ -41,7 +42,7 @@ public class AuthService {
      */
     public Long inscrire(String email, String motDePasse, String nom, String prenom, String telephone, String adresse) {
         return enregistrer(email, motDePasse, nom, prenom, telephone, adresse,
-                em -> new RoleDAO(em).trouverParLibelle("CLIENT")
+                em -> new RoleDAO(em).trouverParLibelle(SessionUtil.CLIENT)
                         .orElseThrow(() -> new IllegalStateException("Le rôle CLIENT n'existe pas.")));
     }
 

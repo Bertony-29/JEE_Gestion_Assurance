@@ -1,6 +1,5 @@
 package j2e_assurance.util.paiement;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
@@ -58,35 +57,6 @@ public final class Validateur {
             return nombre;
         } catch (NumberFormatException e) {
             erreurs.put(champ, "La valeur doit être un entier strictement positif.");
-            return null;
-        }
-    }
-
-    /**
-     * Montant strictement positif avec au plus 2 décimales ; la virgule est acceptée
-     * comme séparateur décimal (« 45,08 » vaut « 45.08 »).
-     *
-     * @return le montant, ou {@code null} si la saisie est vide, invalide, nulle, négative
-     *         ou a plus de 2 décimales
-     */
-    public static BigDecimal decimalPositif(String valeur, String champ, Map<String, String> erreurs) {
-        String texte = requis(valeur, champ, erreurs);
-        if (texte == null) {
-            return null;
-        }
-        try {
-            BigDecimal montant = new BigDecimal(texte.replace(',', '.'));
-            if (montant.signum() <= 0) {
-                erreurs.put(champ, "Le montant doit être strictement positif.");
-                return null;
-            }
-            if (montant.stripTrailingZeros().scale() > 2) {
-                erreurs.put(champ, "Le montant accepte au plus 2 décimales.");
-                return null;
-            }
-            return montant;
-        } catch (NumberFormatException e) {
-            erreurs.put(champ, "Le montant doit être un nombre (exemple : 45,08).");
             return null;
         }
     }

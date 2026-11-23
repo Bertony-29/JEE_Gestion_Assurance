@@ -133,7 +133,7 @@ class FiltreAccesTest {
     @Test
     void uneConnexionPerdueEnCoursDeRouteEstUneBaseIndisponible() {
         SQLTransientConnectionException delai = new SQLTransientConnectionException(
-                "AssurFlowPool - Connection is not available, request timed out after 10000ms.", "08001");
+                "GestionAssurancePool - Connection is not available, request timed out after 10000ms.", "08001");
         assertNotNull(FiltreAcces.trouverBaseIndisponible(
                 new JDBCConnectionException("Unable to acquire JDBC Connection", delai)));
         assertNotNull(FiltreAcces.trouverBaseIndisponible(

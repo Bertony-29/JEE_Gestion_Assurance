@@ -16,9 +16,9 @@ import java.util.function.Supplier;
 /**
  * Requêtes d'agrégation du tableau de bord (module P5).
  *
- * Chaque méthode exécute en SQL natif ({@code createNativeQuery}) une requête du fichier
- * {@code stats.sql}, dont le code (C1, K3, F4, I2...) est rappelé en commentaire. Les calculs
- * sont faits par PostgreSQL : on ne charge jamais une table entière en Java. Les séries
+ * Chaque méthode exécute en SQL natif ({@code createNativeQuery}) une requête dont le code
+ * (C1, K3, F4, I2...) est rappelé en commentaire. Les calculs sont faits par PostgreSQL : on ne
+ * charge jamais une table entière en Java. Les séries
  * mensuelles ont toujours 12 points (mois sans donnée à 0, grâce à {@code generate_series}),
  * et un taux dont le dénominateur vaut 0 vaut {@code null}.
  */

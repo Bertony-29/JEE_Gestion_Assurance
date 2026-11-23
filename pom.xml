@@ -9,47 +9,45 @@
   <version>0.0.1-SNAPSHOT</version>
   <packaging>war</packaging>
 
-  <name>j2e_assurance Maven Webapp</name>
-  <url>https://www.j2e_Assurance.com</url>
+  <name>Gestion Assurance</name>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.compiler.source>21</maven.compiler.source>
-    <maven.compiler.target>21</maven.compiler.target>
+    <maven.compiler.release>21</maven.compiler.release>
   </properties>
 
   <dependencies>
-	<!-- Client officiel OpenAI utilisé avec l'API compatible de Groq. -->
-	<dependency>
-		<groupId>com.openai</groupId>
-		<artifactId>openai-java</artifactId>
-		<version>4.101.0</version>
-	</dependency>
+    <!-- Client officiel OpenAI utilisé avec l'API compatible de Groq. -->
+    <dependency>
+      <groupId>com.openai</groupId>
+      <artifactId>openai-java</artifactId>
+      <version>4.101.0</version>
+    </dependency>
 
-	<dependency>
-		<groupId>jakarta.servlet</groupId>
-		<artifactId>jakarta.servlet-api</artifactId>
-		<version>6.0.0</version>
-		<scope>provided</scope>
-	</dependency>
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <version>6.0.0</version>
+      <scope>provided</scope>
+    </dependency>
 
-	<dependency>
-		<groupId>jakarta.servlet.jsp.jstl</groupId>
-		<artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
-		<version>3.0.2</version>
-	</dependency>
+    <dependency>
+      <groupId>jakarta.servlet.jsp.jstl</groupId>
+      <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
+      <version>3.0.2</version>
+    </dependency>
 
-	<dependency>
-		<groupId>org.glassfish.web</groupId>
-		<artifactId>jakarta.servlet.jsp.jstl</artifactId>
-		<version>3.0.1</version>
-	</dependency>
+    <dependency>
+      <groupId>org.glassfish.web</groupId>
+      <artifactId>jakarta.servlet.jsp.jstl</artifactId>
+      <version>3.0.1</version>
+    </dependency>
 
-	<dependency>
-		<groupId>jakarta.persistence</groupId>
-		<artifactId>jakarta.persistence-api</artifactId>
-		<version>3.1.0</version>
-	</dependency>
+    <dependency>
+      <groupId>jakarta.persistence</groupId>
+      <artifactId>jakarta.persistence-api</artifactId>
+      <version>3.1.0</version>
+    </dependency>
 
     <dependency>
       <groupId>org.junit.jupiter</groupId>
@@ -57,43 +55,43 @@
       <version>5.11.4</version>
       <scope>test</scope>
     </dependency>
-    
+
     <dependency>
-		<groupId>org.hibernate.orm</groupId>
-		<artifactId>hibernate-core</artifactId>
-		<version>6.6.0.Final</version>
-	</dependency>
+      <groupId>org.hibernate.orm</groupId>
+      <artifactId>hibernate-core</artifactId>
+      <version>6.6.0.Final</version>
+    </dependency>
 
-	<dependency>
-		<groupId>org.hibernate.orm</groupId>
-		<artifactId>hibernate-hikaricp</artifactId>
-		<version>6.6.0.Final</version>
-	</dependency>
-
-	<!-- Version moderne compatible Java 21 et SLF4J 2. -->
-	<dependency>
-		<groupId>com.zaxxer</groupId>
-		<artifactId>HikariCP</artifactId>
-		<version>5.1.0</version>
-	</dependency>
-
-	<dependency>
-		<groupId>org.slf4j</groupId>
-		<artifactId>slf4j-api</artifactId>
-		<version>2.0.16</version>
-	</dependency>
-
-	<dependency>
-		<groupId>org.slf4j</groupId>
-		<artifactId>slf4j-jdk14</artifactId>
-		<version>2.0.16</version>
-	</dependency>
-	
     <dependency>
-		<groupId>org.postgresql</groupId>
-		<artifactId>postgresql</artifactId>
-		<version>42.7.3</version>
-	</dependency>
+      <groupId>org.hibernate.orm</groupId>
+      <artifactId>hibernate-hikaricp</artifactId>
+      <version>6.6.0.Final</version>
+    </dependency>
+
+    <!-- Version moderne compatible Java 21 et SLF4J 2. -->
+    <dependency>
+      <groupId>com.zaxxer</groupId>
+      <artifactId>HikariCP</artifactId>
+      <version>5.1.0</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>2.0.16</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-jdk14</artifactId>
+      <version>2.0.16</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>42.7.3</version>
+    </dependency>
 
     <dependency>
       <groupId>at.favre.lib</groupId>
@@ -104,13 +102,12 @@
 
   <build>
     <finalName>j2e_assurance</finalName>
-    <pluginManagement><!-- lock down plugins versions to avoid using Maven defaults (may be moved to parent pom) -->
+    <pluginManagement>
       <plugins>
         <plugin>
           <artifactId>maven-clean-plugin</artifactId>
           <version>3.4.0</version>
         </plugin>
-        <!-- see http://maven.apache.org/ref/current/maven-core/default-bindings.html#Plugin_bindings_for_war_packaging -->
         <plugin>
           <artifactId>maven-resources-plugin</artifactId>
           <version>3.3.1</version>
