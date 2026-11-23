@@ -1,10 +1,10 @@
 package j2e_assurance.model.sinistre;
 
+import j2e_assurance.dto.sinistre.FormulaireSinistre;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.EnumSet;
-import java.util.List;
 import java.util.Set;
 
 import static j2e_assurance.model.sinistre.StatutSinistre.*;
@@ -14,10 +14,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * Machine à états des sinistres et indemnisation, sans base de données.
  */
 class StatutSinistreTest {
-
-    /** Types de sinistre proposés au formulaire (même liste que {@code SinistreForm.TYPES}, copié avec le module des sinistres). */
-    private static final List<String> TYPES_PROPOSES = List.of(
-            "ACCIDENT", "VOL", "INCENDIE", "DEGATS_DES_EAUX", "BRIS_DE_GLACE", "AUTRE");
 
     private static Set<StatutSinistre> autorisees(StatutSinistre depart) {
         return switch (depart) {
@@ -136,7 +132,7 @@ class StatutSinistreTest {
 
     @Test
     void chaqueTypeProposeAUnLibelleFrancais() {
-        for (String code : TYPES_PROPOSES) {
+        for (String code : FormulaireSinistre.TYPES) {
             String libelle = Sinistre.libelleType(code);
             assertNotNull(libelle, code);
             assertNotEquals(code, libelle, "code brut affiché pour " + code);
