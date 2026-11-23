@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!--/* Suivi d'un sinistre par le client (module P4). Adresses : GET /espace-client/sinistres/{id} et
+     POST /espace-client/sinistres/{id}/pieces (réaffichage avec erreur). Modèle : sinistre, pieces, commentaires,
+     peutAjouterPieces, maxPieces, erreurs (Map champ vers message), pageTitle, activePage. Envoi multipart : le jeton
+     CSRF est aussi dans l'adresse, pour qu'un fichier trop gros reçoive le message de taille et non une erreur 403. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <a class="retour" th:href="@{/espace-client/sinistres}">Retour à mes sinistres</a>
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">SINISTRE</p>
+            <h1>Sinistre <th:block th:text="${sinistre.numero}">SIN</th:block></h1>
+        </div>
+    </div>
+
+    <p class="alert alert-error" th:if="${not #strings.isEmpty(erreurs['general'])}" th:text="${erreurs['general']}"></p>
+    <p class="alert alert-error" th:if="${not #strings.isEmpty(erreurs['statut'])}" th:text="${erreurs['statut']}"></p>
+
+    <section class="contract-panel">
+        <dl class="detail-list">
+            <div><dt>Numéro</dt><dd th:text="${sinistre.numero}">SIN</dd></div>
+            <div><dt>Statut</dt><dd><span th:class="${'pastille pastille-' + sinistre.statut.name()}" th:text="${sinistre.statut.libelle}">Statut</span></dd></div>
+            <div><dt>Contrat</dt><dd th:text="${sinistre.contrat.numero}">Contrat</dd></div>
+            <div><dt>Date du sinistre</dt><dd th:text="${@vue.date(sinistre.dateSinistre)}">Date</dd></div>
+            <div><dt>Date de déclaration</dt><dd th:text="${@vue.date(sinistre.dateDeclaration)}">Date</dd></div>
+            <div><dt>Type</dt><dd th:text="${sinistre.typeSinistreLibelle}">Type</dd></div>
+            <div><dt>Description</dt><dd th:text="${sinistre.description}">Description</dd></div>
+            <div><dt>Montant estimé</dt><dd th:text="${@vue.euros(sinistre.montantEstime)}">Montant</dd></div>
+            <div th:if="${sinistre.montantIndemnisation != null}"><dt>Montant d'indemnisation</dt><dd th:text="${@vue.euros(sinistre.montantIndemnisation)}">Montant</dd></div>
+        </dl>
+    </section>
+
+    <section class="contract-panel">
+        <h2>Pièces justificatives</h2>
+        <p class="muted-text" th:if="${#lists.isEmpty(pieces)}">Aucune pièce.</p>
+        <ul th:unless="${#lists.isEmpty(pieces)}">
+            <li th:each="p : ${pieces}">
+                <a class="table-link" th:href="@{/espace-client/sinistres/pieces/{id}(id=${p.id})}" th:text="${p.nomFichier}">piece.pdf</a>
+                (ajoutée le <th:block th:text="${@vue.date(p.dateAjout)}">date</th:block>)
+            </li>
+        </ul>
+
+        <form class="contract-form" method="post" enctype="multipart/form-data" th:if="${peutAjouterPieces}"
+              th:action="@{/espace-client/sinistres/{id}/pieces(id=${sinistre.id},_csrf=${_csrf.token})}">
+            <label>
+                <span>Ajouter des pièces</span>
+                <input type="file" name="pieces" multiple accept=".pdf,.jpg,.jpeg,.png">
+                <small>PDF, JPEG ou PNG, 5 Mo au plus, <th:block th:text="${maxPieces}">5</th:block> pièces au plus.</small>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['pieces'])}" th:text="${erreurs['pieces']}"></small>
+            </label>
+            <div class="form-actions">
+                <button class="secondary-button button-reset" type="submit">Envoyer</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="contract-panel">
+        <h2>Commentaires</h2>
+        <p class="muted-text" th:if="${#lists.isEmpty(commentaires)}">Aucun commentaire.</p>
+        <ul th:unless="${#lists.isEmpty(commentaires)}">
+            <li th:each="cm : ${commentaires}">
+                <strong th:text="${cm.auteur.prenom + ' ' + cm.auteur.nom}">Auteur</strong>
+                <span class="muted-text">le <th:block th:text="${@vue.date(cm.dateCreation)}">date</th:block></span><br>
+                <th:block th:text="${cm.contenu}">Contenu</th:block>
+            </li>
+        </ul>
+    </section>
+</section>
+</th:block>
+</body>
+</html>

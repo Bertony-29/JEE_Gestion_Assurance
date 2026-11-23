@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!--/* Détail d'un sinistre côté agent et admin (module P4). Adresses : GET /sinistres/{id} et POST
+     /sinistres/{id}/{statut|commentaires|indemnisation} (réaffichage avec erreur). Modèle : sinistre, pieces,
+     commentaires, transitions (statuts visables), peutIndemniser, peutEcrire (faux pour l'admin, qui ne voit alors
+     aucun formulaire), erreurs (Map champ vers message), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <a class="retour" th:href="@{/sinistres}">Retour à la liste des sinistres</a>
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">SINISTRE</p>
+            <h1>Sinistre <th:block th:text="${sinistre.numero}">SIN</th:block></h1>
+        </div>
+    </div>
+
+    <p class="alert alert-error" th:if="${not #strings.isEmpty(erreurs['general'])}" th:text="${erreurs['general']}"></p>
+    <p class="alert alert-error" th:if="${not #strings.isEmpty(erreurs['statut']) and (not peutEcrire or #lists.isEmpty(transitions))}" th:text="${erreurs['statut']}"></p>
+
+    <section class="contract-panel">
+        <dl class="detail-list">
+            <div><dt>Numéro</dt><dd th:text="${sinistre.numero}">SIN</dd></div>
+            <div><dt>Statut</dt><dd><span th:class="${'pastille pastille-' + sinistre.statut.name()}" th:text="${sinistre.statut.libelle}">Statut</span></dd></div>
+            <div><dt>Client</dt><dd><th:block th:text="${sinistre.contrat.client.prenom + ' ' + sinistre.contrat.client.nom}">Client</th:block> (<th:block th:text="${sinistre.contrat.client.email}">email</th:block>)</dd></div>
+            <div><dt>Contrat</dt><dd><a class="table-link" th:href="@{/sinistres(contratId=${sinistre.contrat.id})}" th:text="${sinistre.contrat.numero}">Contrat</a></dd></div>
+            <div><dt>Date du sinistre</dt><dd th:text="${@vue.date(sinistre.dateSinistre)}">Date</dd></div>
+            <div><dt>Date de déclaration</dt><dd th:text="${@vue.date(sinistre.dateDeclaration)}">Date</dd></div>
+            <div><dt>Type</dt><dd th:text="${sinistre.typeSinistreLibelle}">Type</dd></div>
+            <div><dt>Description</dt><dd th:text="${sinistre.description}">Description</dd></div>
+            <div><dt>Montant estimé</dt><dd th:text="${@vue.euros(sinistre.montantEstime)}">Montant</dd></div>
+            <div th:if="${sinistre.montantIndemnisation != null}"><dt>Montant d'indemnisation</dt><dd th:text="${@vue.euros(sinistre.montantIndemnisation)}">Montant</dd></div>
+        </dl>
+    </section>
+
+    <section class="contract-panel">
+        <h2>Pièces justificatives</h2>
+        <p class="muted-text" th:if="${#lists.isEmpty(pieces)}">Aucune pièce.</p>
+        <ul th:unless="${#lists.isEmpty(pieces)}">
+            <li th:each="p : ${pieces}">
+                <a class="table-link" th:href="@{/sinistres/pieces/{id}(id=${p.id})}" th:text="${p.nomFichier}">piece.pdf</a>
+                (ajoutée le <th:block th:text="${@vue.date(p.dateAjout)}">date</th:block>)
+            </li>
+        </ul>
+    </section>
+
+    <th:block th:if="${peutEcrire}">
+        <section class="contract-panel" th:unless="${#lists.isEmpty(transitions)}">
+            <h2>Changer le statut</h2>
+            <form class="contract-form" method="post" th:action="@{/sinistres/{id}/statut(id=${sinistre.id})}">
+                <label>
+                    <span>Nouveau statut *</span>
+                    <select name="statut" required>
+                        <option th:each="t : ${transitions}" th:value="${t.name()}"
+                                th:selected="${param.statut != null and t.name() == param.statut[0]}" th:text="${t.libelle}">Statut</option>
+                    </select>
+                    <small class="field-error" th:if="${not #strings.isEmpty(erreurs['statut'])}" th:text="${erreurs['statut']}"></small>
+                </label>
+                <label>
+                    <span>Motif (obligatoire en cas de refus)</span>
+                    <textarea name="motif" rows="3" maxlength="2000" th:text="${param.motif != null ? param.motif[0] : ''}"></textarea>
+                    <small class="field-error" th:if="${not #strings.isEmpty(erreurs['motif'])}" th:text="${erreurs['motif']}"></small>
+                </label>
+                <div class="form-actions">
+                    <button class="primary-button button-reset" type="submit">Changer le statut</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="contract-panel" th:if="${peutIndemniser}">
+            <h2>Indemnisation</h2>
+            <form class="contract-form" method="post" th:action="@{/sinistres/{id}/indemnisation(id=${sinistre.id})}">
+                <label>
+                    <span>Montant d'indemnisation (€) *</span>
+                    <input type="text" name="montant" inputmode="decimal" required placeholder="350,00" th:value="${param.montant != null ? param.montant[0] : ''}">
+                    <small class="field-error" th:if="${not #strings.isEmpty(erreurs['montant'])}" th:text="${erreurs['montant']}"></small>
+                </label>
+                <div class="form-actions">
+                    <button class="primary-button button-reset" type="submit">Indemniser</button>
+                </div>
+            </form>
+        </section>
+    </th:block>
+
+    <section class="contract-panel">
+        <h2>Commentaires</h2>
+        <p class="muted-text" th:if="${#lists.isEmpty(commentaires)}">Aucun commentaire.</p>
+        <ul th:unless="${#lists.isEmpty(commentaires)}">
+            <li th:each="cm : ${commentaires}">
+                <strong th:text="${cm.auteur.prenom + ' ' + cm.auteur.nom}">Auteur</strong>
+                <span class="muted-text">le <th:block th:text="${@vue.date(cm.dateCreation)}">date</th:block></span><br>
+                <th:block th:text="${cm.contenu}">Contenu</th:block>
+            </li>
+        </ul>
+
+        <form class="contract-form" method="post" th:if="${peutEcrire}" th:action="@{/sinistres/{id}/commentaires(id=${sinistre.id})}">
+            <label>
+                <span>Ajouter un commentaire *</span>
+                <textarea name="contenu" rows="4" maxlength="2000" required th:text="${param.contenu != null ? param.contenu[0] : ''}"></textarea>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['contenu'])}" th:text="${erreurs['contenu']}"></small>
+            </label>
+            <div class="form-actions">
+                <button class="secondary-button button-reset" type="submit">Ajouter le commentaire</button>
+            </div>
+        </form>
+    </section>
+</section>
+</th:block>
+</body>
+</html>

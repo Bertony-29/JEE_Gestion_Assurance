@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!--/* Formulaire de déclaration d'un sinistre par le client (module P4). Adresse : GET et POST
+     /espace-client/sinistres/declarer. Modèle : contrats (contrats actifs du client), types (code vers libellé),
+     form (valeurs saisies), erreurs (Map champ vers message), maxPieces, aujourdhui (AAAA-MM-JJ), pageTitle,
+     activePage. Envoi multipart : le jeton CSRF est aussi dans l'adresse, pour qu'un fichier trop gros reçoive le
+     message de taille et non une erreur 403. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page contract-form-page">
+    <a class="retour" th:href="@{/espace-client/sinistres}">Retour à mes sinistres</a>
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">NOUVEAU SINISTRE</p>
+            <h1>Déclarer un sinistre</h1>
+            <p>Les informations sont vérifiées avant leur enregistrement.</p>
+        </div>
+    </div>
+
+    <p class="alert alert-error" th:if="${not #strings.isEmpty(erreurs['general'])}" th:text="${erreurs['general']}"></p>
+    <p class="alert alert-error" th:if="${not #strings.isEmpty(erreurs['statut'])}" th:text="${erreurs['statut']}"></p>
+
+    <section class="contract-panel" th:if="${#lists.isEmpty(contrats)}">
+        <p class="muted-text">Vous n'avez aucun contrat actif : un sinistre ne peut être déclaré que sur un contrat actif.</p>
+    </section>
+    <form class="contract-panel contract-form" method="post" enctype="multipart/form-data"
+          th:unless="${#lists.isEmpty(contrats)}"
+          th:action="@{/espace-client/sinistres/declarer(_csrf=${_csrf.token})}">
+        <div class="form-grid">
+            <label>
+                <span>Contrat *</span>
+                <select name="contratId" required>
+                    <option value="">Sélectionner</option>
+                    <option th:each="ct : ${contrats}" th:value="${ct.id}" th:selected="${form.contratId == ct.id.toString()}"
+                            th:text="${ct.numero + ' (du ' + @vue.date(ct.dateDebut) + ' au ' + @vue.date(ct.dateFin) + ')'}">Contrat</option>
+                </select>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['contratId'])}" th:text="${erreurs['contratId']}"></small>
+            </label>
+            <label>
+                <span>Date du sinistre *</span>
+                <input type="date" name="dateSinistre" required th:max="${aujourdhui}" th:value="${form.dateSinistre}">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['dateSinistre'])}" th:text="${erreurs['dateSinistre']}"></small>
+            </label>
+            <label>
+                <span>Type de sinistre *</span>
+                <select name="typeSinistre" required>
+                    <option value="">Sélectionner</option>
+                    <option th:each="t : ${types}" th:value="${t.key}" th:selected="${form.typeSinistre == t.key}"
+                            th:text="${t.value}">Type</option>
+                </select>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['typeSinistre'])}" th:text="${erreurs['typeSinistre']}"></small>
+            </label>
+            <label>
+                <span>Montant estimé (€) *</span>
+                <input type="text" name="montantEstime" inputmode="decimal" required placeholder="350,00" th:value="${form.montantEstime}">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['montantEstime'])}" th:text="${erreurs['montantEstime']}"></small>
+            </label>
+            <label class="form-field-wide">
+                <span>Description *</span>
+                <textarea name="description" rows="6" minlength="10" maxlength="2000" required th:text="${form.description}"></textarea>
+                <small>10 à 2000 caractères.</small>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['description'])}" th:text="${erreurs['description']}"></small>
+            </label>
+            <label class="form-field-wide">
+                <span>Pièces justificatives</span>
+                <input type="file" name="pieces" multiple accept=".pdf,.jpg,.jpeg,.png">
+                <small>PDF, JPEG ou PNG, 5 Mo au plus, <th:block th:text="${maxPieces}">5</th:block> pièces au plus.</small>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['pieces'])}" th:text="${erreurs['pieces']}"></small>
+            </label>
+        </div>
+        <div class="form-actions">
+            <a class="secondary-button" th:href="@{/espace-client/sinistres}">Annuler</a>
+            <button class="primary-button button-reset" type="submit">Déclarer le sinistre</button>
+        </div>
+    </form>
+</section>
+</th:block>
+</body>
+</html>

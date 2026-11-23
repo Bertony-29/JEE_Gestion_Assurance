@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!--/* Liste des sinistres du client connecté (module P4). Adresse : GET /espace-client/sinistres.
+     Modèle : sinistres, statuts (tableau d'énumération), statutChoisi ("" = tous), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">MES SINISTRES</p>
+            <h1>Mes sinistres</h1>
+            <p>Suivez l'avancement de vos déclarations.</p>
+        </div>
+        <div class="contract-heading-actions">
+            <a class="primary-button" th:href="@{/espace-client/sinistres/declarer}">Déclarer un sinistre</a>
+        </div>
+    </div>
+
+    <form class="contract-filters" method="get" th:action="@{/espace-client/sinistres}">
+        <label>
+            <span>Statut</span>
+            <select name="statut">
+                <option value="">Tous</option>
+                <option th:each="s : ${statuts}" th:value="${s.name()}" th:selected="${s.name() == statutChoisi}"
+                        th:text="${s.libelle}">Statut</option>
+            </select>
+        </label>
+        <button class="secondary-button" type="submit">Filtrer</button>
+    </form>
+
+    <section class="contract-panel">
+        <p class="muted-text" th:if="${#lists.isEmpty(sinistres)}">Aucun sinistre.</p>
+        <div class="contract-table-wrapper" th:unless="${#lists.isEmpty(sinistres)}">
+            <table class="contract-table">
+                <thead>
+                <tr>
+                    <th>Numéro</th>
+                    <th>Contrat</th>
+                    <th>Date du sinistre</th>
+                    <th>Type</th>
+                    <th>Montant estimé</th>
+                    <th>Statut</th>
+                    <th>Indemnisation</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${sinistres}">
+                    <td><a class="table-link" th:href="@{/espace-client/sinistres/{id}(id=${s.id})}" th:text="${s.numero}">SIN</a></td>
+                    <td th:text="${s.contrat.numero}">Contrat</td>
+                    <td th:text="${@vue.date(s.dateSinistre)}">Date</td>
+                    <td th:text="${s.typeSinistreLibelle}">Type</td>
+                    <td class="sans-retour" th:text="${@vue.euros(s.montantEstime)}">Montant</td>
+                    <td><span th:class="${'pastille pastille-' + s.statut.name()}" th:text="${s.statut.libelle}">Statut</span></td>
+                    <td class="sans-retour"><th:block th:if="${s.montantIndemnisation != null}" th:text="${@vue.euros(s.montantIndemnisation)}"></th:block></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</th:block>
+</body>
+</html>
