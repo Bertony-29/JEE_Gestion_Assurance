@@ -12,10 +12,12 @@ entités, repositories, bean `vue`) ne se modifie pas dans une mission de module
 **Déclarer un contrôleur.** `@Controller` dans `controller/<module>/`, un par ancienne servlet (`ContratServlet` donne
 `ContratController`), mêmes adresses. Identifiants reçus en `String` puis `ValidationUtil.identifiantOuNull(...)` :
 un `@PathVariable Long` répondrait 400 là où la version J2EE et les parcours attendent 404. Un contrôleur par préfixe
-porte un attrape-tout qui répond 404 à toute méthode, sinon Spring répond 405 à `POST /prefixe/inconnu` :
+porte un attrape-tout qui répond 404 pour les méthodes que la servlet traitait (sinon Spring répond 405 à
+`POST /prefixe/inconnu` quand un `GET` existe sur la même forme d'adresse) ; une méthode que la servlet ne traitait pas
+garde son 405 :
 
 ```java
-@RequestMapping("/admin/utilisateurs/**")
+@RequestMapping(value = "/admin/utilisateurs/**", method = {RequestMethod.GET, RequestMethod.POST})
 public void inconnue() { throw new ResponseStatusException(HttpStatus.NOT_FOUND); }
 ```
 
@@ -30,7 +32,8 @@ modifiés : `connexions.mettreAJour(request, response, moi.avecIdentite(prenom, 
 **Poser un message flash.** Avant une redirection : `redirectAttributes.addFlashAttribute("flash",
 Flash.succes("Contrat créé."))` puis `return "redirect:/contrats/" + id;` (`Flash.erreur(...)` pour une erreur). Une
 servlet qui posait un message puis affichait directement la vue : `model.addAttribute("flash", Flash.erreur(...))`.
-Le gabarit affiche le message en haut de `<main>` (`alerte-succes` ou `alerte-erreur`).
+Le gabarit affiche le message en haut de `<main>` (`alerte-succes` ou `alerte-erreur`). Un nouveau message remplace le
+précédent (`util/GestionnaireFlashUnique`), comme l'attribut de session de la version J2EE.
 
 **Afficher une page dans le gabarit.** Le contrôleur pose `pageTitle` et `activePage` (entrée du menu en
 surbrillance) puis rend la vue ; la vue ne contient que son bloc `contenu` :
@@ -67,19 +70,21 @@ jeton dans l'adresse, `th:action="@{/espace-client/sinistres/declarer(_csrf=${_c
 `RefusSinistreException` et `ContratIntrouvableException` en héritent). Le contrôleur l'attrape et réaffiche le
 formulaire (avec `response.setStatus(400)` si la servlet le faisait) ou pose un flash d'erreur. Objet absent :
 `throw new ResponseStatusException(HttpStatus.NOT_FOUND)`. Base injoignable : rien à faire, `ErreursAdvice` répond
-503. Transactions : `@Transactional` sur les méthodes de service publiques ; `saveAndFlush` ou `flush` dans la méthode
+503. Les pages d'erreur sont toujours en HTML, avec le menu du rôle (`controller/ErreurController`, y compris pour curl). Transactions : `@Transactional` sur les méthodes de service publiques ; `saveAndFlush` ou `flush` dans la méthode
 pour attraper une erreur d'unicité ou de version ; attraper à la fois `PersistenceException | DataAccessException` et
 `OptimisticLockException | OptimisticLockingFailureException` ; jamais d'appel d'une méthode `@Transactional` depuis
 sa propre classe. Les services exposent des noms français (`trouverParContrat`), les repositories aussi (requêtes
 `@Query` recopiées du J2EE).
 
 **Pièges de conversion JSP vers Thymeleaf** (section 8 du plan) : une chaîne vide et une liste vide sont *vraies*
-pour `th:if` (`${not #strings.isEmpty(s)}`, `${not #lists.isEmpty(l)}`) ; `${erreurs['nom']}` et non `${erreurs.nom}` ;
+pour `th:if` (`${not #strings.isEmpty(s)}`, `${not #lists.isEmpty(l)}`, `${not #maps.isEmpty(erreurs)}`) ; objet du
+formulaire absent au premier affichage : `th:value="${saisie?.nom} ?: ''"` (garde `value=""` comme la JSP) ; `${erreurs['nom']}` et non `${erreurs.nom}` ;
 une énumération se compare par `${statut.name() == 'PAYE'}` ; `${param.x}` est un tableau ; `th:selected` et
 `th:checked` pour les attributs booléens ; un texte fixe reste dans le gabarit (un texte passé par `th:text` échappe
 l'apostrophe en `&#39;`) ; classes CSS, `id`, `name` et textes recopiés à l'identique (les parcours les cherchent).
 
-**Tester.** MockMvc sans base :
+**Tester.** MockMvc sans base, en nommant toujours le contrôleur testé : `@WebMvcTest` sans argument charge tous les
+contrôleurs de l'application, donc tous leurs services, à simuler un par un.
 
 ```java
 @WebMvcTest(ContratController.class)
@@ -109,7 +114,9 @@ mvn -q -f spring-boot/pom.xml -DskipTests package
 java -Xmx384m -jar spring-boot/target/j2e_assurance_spring.jar
 ```
 
-Adresse : `http://localhost:8085/j2e_assurance/` (port changé par `--server.port=8090`). Le schéma n'est jamais
+Adresse : `http://localhost:8085/j2e_assurance/` (port changé par `--server.port=8090`). Outillage local :
+`env-module.sh <module> creer-base | deployer | arreter | journal | tests` (modules `sb`, `sbp2` à `sbp6`) ; ne pas
+passer `deployer` dans un tube (`| tail`) : Java hérite du tube et la commande ne rend pas la main. Le schéma n'est jamais
 modifié : l'application vérifie au démarrage que les tables correspondent aux entités (`ddl-auto=validate`) et
 s'arrête avec un message clair si la base est injoignable ou différente. Les tables se créent avec les scripts `sql/`
 de la racine, comme pour la version J2EE.

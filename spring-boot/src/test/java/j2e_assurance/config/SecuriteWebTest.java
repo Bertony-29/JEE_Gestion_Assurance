@@ -12,14 +12,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import j2e_assurance.controller.RacineController;
 import j2e_assurance.repository.utilisateur.UtilisateurRepository;
 import j2e_assurance.security.Connexions;
 import j2e_assurance.security.JetonCsrfRepository;
 import j2e_assurance.security.RefusAccesHandler;
 import j2e_assurance.security.UtilisateurConnecte;
-import j2e_assurance.service.AuthService;
-import j2e_assurance.service.utilisateur.RoleService;
-import j2e_assurance.service.utilisateur.UtilisateurService;
 import j2e_assurance.support.SessionDeTest;
 import j2e_assurance.util.Flash;
 import java.util.List;
@@ -44,8 +42,11 @@ import org.springframework.web.servlet.support.SessionFlashMapManager;
 /**
  * Règles d'accès, jeton anti-falsification et réponses de refus, sans base (dépôt des utilisateurs simulé). Les
  * codes attendus sont ceux de la version J2EE et des parcours ({@code fondation.sh}, {@code csrf.sh}).
+ *
+ * <p>Seul {@link RacineController} est chargé : les règles se jouent avant les contrôleurs, et une adresse autorisée
+ * sans contrôleur répond 404. Ainsi, un module qui ajoute ses contrôleurs ne touche pas à ce test.</p>
  */
-@WebMvcTest
+@WebMvcTest(RacineController.class)
 @Import({SecurityConfig.class, JetonCsrfRepository.class, RefusAccesHandler.class, Connexions.class, VueFormat.class})
 class SecuriteWebTest {
 
@@ -56,15 +57,6 @@ class SecuriteWebTest {
 
     @MockitoBean
     private UtilisateurRepository utilisateurs;
-
-    @MockitoBean
-    private AuthService auth;
-
-    @MockitoBean
-    private UtilisateurService utilisateurService;
-
-    @MockitoBean
-    private RoleService roleService;
 
     @BeforeEach
     void comptesActifs() {
@@ -246,7 +238,7 @@ class SecuriteWebTest {
     @Test
     void lectureSansJetonAutorisee() throws Exception {
         MockHttpSession session = new MockHttpSession();
-        mvc.perform(get("/connexion").session(session)).andExpect(status().isOk());
+        mvc.perform(get("/").session(session)).andExpect(status().isFound());
         assertNull(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY));
     }
 
