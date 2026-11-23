@@ -4,7 +4,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.Serializable;
 import org.springframework.web.servlet.FlashMap;
-import org.springframework.web.servlet.support.SessionFlashMapManager;
 
 /**
  * Message affiché une fois, en haut de la page suivante (après une redirection).
@@ -67,7 +66,7 @@ public final class Flash implements Serializable {
         FlashMap flashMap = new FlashMap();
         flashMap.put(ATTRIBUT, flash);
         flashMap.setTargetRequestPath(request.getContextPath() + cible);
-        new SessionFlashMapManager().saveOutputFlashMap(flashMap, request, response);
+        new GestionnaireFlashUnique().saveOutputFlashMap(flashMap, request, response);
     }
 
     /**
