@@ -48,8 +48,8 @@
                                     <td>${fn:length(t.garanties)}</td>
                                     <td>
                                         <c:choose>
-                                            <c:when test="${t.actif}"><span class="status-badge status-ACTIF">Actif</span></c:when>
-                                            <c:otherwise><span class="status-badge status-EXPIRE">Inactif</span></c:otherwise>
+                                            <c:when test="${t.actif}"><span class="pastille pastille-ACTIF">Actif</span></c:when>
+                                            <c:otherwise><span class="pastille pastille-EXPIRE">Inactif</span></c:otherwise>
                                         </c:choose>
                                     </td>
                                 </tr>

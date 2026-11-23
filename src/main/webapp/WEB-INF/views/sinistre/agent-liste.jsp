@@ -66,7 +66,7 @@
                         <td><ga:date valeur="${s.dateSinistre}"/></td>
                         <td><c:out value="${s.typeSinistreLibelle}"/></td>
                         <td class="sans-retour"><fmt:formatNumber value="${s.montantEstime}" pattern="#,##0.00 €"/></td>
-                        <td><span class="status-badge"><c:out value="${s.statut.libelle}"/></span></td>
+                        <td><span class="pastille pastille-<c:out value='${s.statut}'/>"><c:out value="${s.statut.libelle}"/></span></td>
                         <td data-libelle="Traité par"><c:choose>
                             <c:when test="${not empty traitePar[s.id]}"><c:out value="${traitePar[s.id]}"/></c:when>
                             <c:otherwise><span class="muted-text">Pas encore traité</span></c:otherwise>
