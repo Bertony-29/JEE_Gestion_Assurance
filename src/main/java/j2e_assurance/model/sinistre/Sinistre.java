@@ -1,8 +1,16 @@
 package j2e_assurance.model.sinistre;
 
 import j2e_assurance.model.contrat.Contrat;
-import jakarta.persistence.*;
-
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -71,7 +79,7 @@ public class Sinistre {
     /**
      * Libellé français d'un code de type de sinistre.
      *
-     * @param code code enregistré en base (voir {@code SinistreForm.TYPES})
+     * @param code code enregistré en base (voir {@code FormulaireSinistre.TYPES})
      * @return le libellé, ou le code lui-même s'il est inconnu (null si le code est null)
      */
     public static String libelleType(String code) {

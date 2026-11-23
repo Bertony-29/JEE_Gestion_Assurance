@@ -18,11 +18,8 @@ import java.util.Locale;
  */
 public class SinistreDAO extends GenericDAO<Sinistre> {
 
-    private final EntityManager em;
-
     public SinistreDAO(EntityManager em) {
         super(em, Sinistre.class);
-        this.em = em;
     }
 
     /**
@@ -50,34 +47,6 @@ public class SinistreDAO extends GenericDAO<Sinistre> {
                         "SELECT s FROM Sinistre s WHERE s.contrat.client.id = :clientId "
                                 + "ORDER BY s.dateDeclaration DESC, s.id DESC", Sinistre.class)
                 .setParameter("clientId", clientId)
-                .getResultList();
-    }
-
-    /**
-     * Récupère les sinistres ayant un statut donné.
-     *
-     * @param statut le statut recherché
-     * @return la liste des sinistres, éventuellement vide
-     */
-    public List<Sinistre> trouverParStatut(StatutSinistre statut) {
-        return em.createQuery(
-                        "SELECT s FROM Sinistre s WHERE s.statut = :statut "
-                                + "ORDER BY s.dateDeclaration DESC, s.id DESC", Sinistre.class)
-                .setParameter("statut", statut)
-                .getResultList();
-    }
-
-    /**
-     * Récupère les sinistres rattachés à un contrat.
-     *
-     * @param contratId identifiant du contrat
-     * @return la liste des sinistres, éventuellement vide
-     */
-    public List<Sinistre> trouverParContrat(Long contratId) {
-        return em.createQuery(
-                        "SELECT s FROM Sinistre s WHERE s.contrat.id = :contratId "
-                                + "ORDER BY s.dateDeclaration DESC, s.id DESC", Sinistre.class)
-                .setParameter("contratId", contratId)
                 .getResultList();
     }
 

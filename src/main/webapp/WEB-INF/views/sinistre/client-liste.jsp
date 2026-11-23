@@ -63,7 +63,7 @@
                                 <td><ga:date valeur="${s.dateSinistre}"/></td>
                                 <td><c:out value="${s.typeSinistreLibelle}"/></td>
                                 <td class="sans-retour"><fmt:formatNumber value="${s.montantEstime}" pattern="#,##0.00 €"/></td>
-                                <td><span class="status-badge"><c:out value="${s.statut.libelle}"/></span></td>
+                                <td><span class="pastille pastille-<c:out value='${s.statut}'/>"><c:out value="${s.statut.libelle}"/></span></td>
                                 <td class="sans-retour">
                                     <c:if test="${not empty s.montantIndemnisation}">
                                         <fmt:formatNumber value="${s.montantIndemnisation}" pattern="#,##0.00 €"/>

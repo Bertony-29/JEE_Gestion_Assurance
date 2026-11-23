@@ -40,7 +40,7 @@
                         <td><ga:date valeur="${c.dateDebut}"/></td>
                         <td><ga:date valeur="${c.dateFin}"/></td>
                         <td class="sans-retour"><fmt:formatNumber value="${c.prime}" pattern="#,##0.00 €"/></td>
-                        <td><span class="status-badge status-<c:out value='${c.statut}'/>"><c:out value="${c.statut.libelle}"/></span></td>
+                        <td><span class="pastille pastille-<c:out value='${c.statut}'/>"><c:out value="${c.statut.libelle}"/></span></td>
                     </tr>
                 </c:forEach>
                 <c:if test="${empty contrats}">

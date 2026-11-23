@@ -27,7 +27,7 @@
     <section class="contract-panel">
         <dl class="detail-list">
             <div><dt>Numéro</dt><dd><c:out value="${sinistre.numero}"/></dd></div>
-            <div><dt>Statut</dt><dd><span class="status-badge"><c:out value="${sinistre.statut.libelle}"/></span></dd></div>
+            <div><dt>Statut</dt><dd><span class="pastille pastille-<c:out value='${sinistre.statut}'/>"><c:out value="${sinistre.statut.libelle}"/></span></dd></div>
             <div><dt>Client</dt><dd><c:out value="${sinistre.contrat.client.prenom} ${sinistre.contrat.client.nom}"/> (<c:out value="${sinistre.contrat.client.email}"/>)</dd></div>
             <div><dt>Contrat</dt><dd><a class="table-link" href="${ctx}/sinistres?contratId=<c:out value='${sinistre.contrat.id}'/>"><c:out value="${sinistre.contrat.numero}"/></a></dd></div>
             <div><dt>Date du sinistre</dt><dd><ga:date valeur="${sinistre.dateSinistre}"/></dd></div>

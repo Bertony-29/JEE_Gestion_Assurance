@@ -1,6 +1,6 @@
 package j2e_assurance.model.sinistre;
 
-import j2e_assurance.dto.sinistre.SinistreForm;
+import j2e_assurance.dto.sinistre.FormulaireSinistre;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -132,7 +132,7 @@ class StatutSinistreTest {
 
     @Test
     void chaqueTypeProposeAUnLibelleFrancais() {
-        for (String code : SinistreForm.TYPES) {
+        for (String code : FormulaireSinistre.TYPES) {
             String libelle = Sinistre.libelleType(code);
             assertNotNull(libelle, code);
             assertNotEquals(code, libelle, "code brut affiché pour " + code);

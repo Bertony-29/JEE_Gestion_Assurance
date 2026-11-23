@@ -1,18 +1,19 @@
 package j2e_assurance.service.contrat;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.RollbackException;
 import j2e_assurance.dao.contrat.ContratDAO;
-import j2e_assurance.dao.paiement.PaiementDAO;
 import j2e_assurance.dao.typeassurance.TypeAssuranceDAO;
+import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.contrat.StatutContrat;
 import j2e_assurance.model.typeassurance.Garantie;
 import j2e_assurance.model.typeassurance.TypeAssurance;
 import j2e_assurance.model.utilisateur.Utilisateur;
+import j2e_assurance.service.paiement.PaiementService;
+import j2e_assurance.util.JPAUtil;
 import org.hibernate.exception.ConstraintViolationException;
 
 import java.math.BigDecimal;
@@ -23,16 +24,18 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Règles métier des contrats, persistées par JPA. Une instance travaille avec l'EntityManager
- * de la requête ; chaque écriture tient dans une seule transaction, y compris les effets sur
- * les paiements (échéances à l'activation, annulation des impayés à la résiliation).
- * Erreurs : {@link ContratIntrouvableException} (404), {@link IllegalArgumentException} (saisie
- * refusée), {@link IllegalStateException} (règle de statut), {@link OptimisticLockException}
- * (contrat modifié entre-temps).
+ * Règles métier des contrats, persistées par JPA. Comme les autres services, chaque méthode ouvre
+ * son propre EntityManager et le referme ({@link JPAUtil#lire} et {@link JPAUtil#ecrire}) ;
+ * chaque écriture tient dans une seule transaction, y compris les effets sur les paiements
+ * (échéances à l'activation, annulation des impayés à la résiliation).
+ * Erreurs : {@link RegleMetierException} pour tout refus à montrer à l'utilisateur (saisie refusée,
+ * règle de statut du contrat, contrat modifié entre-temps avec le message {@link #MESSAGE_CONFLIT}),
+ * dont {@link ContratIntrouvableException} quand le contrat n'existe pas (404).
  */
 public class ContratService {
 
@@ -44,16 +47,24 @@ public class ContratService {
     /** Nombre d'essais d'une création quand le numéro tiré est pris au même moment par une autre. */
     static final int ESSAIS_NUMERO = 3;
 
-    private final EntityManager em;
-    private final ContratDAO contratDAO;
-    private final PaiementDAO paiementDAO = new PaiementDAO();
+    /** Fournit un EntityManager neuf à chaque opération (JPAUtil en production, base de test sinon). */
+    private final Supplier<EntityManager> fournisseurEm;
+    private final PaiementService paiementService = new PaiementService();
 
     /**
-     * @param em gestionnaire d'entités de la requête, fermé par l'appelant
+     * Service branché sur la base de l'application ({@link JPAUtil#getEntityManager()}).
      */
-    public ContratService(EntityManager em) {
-        this.em = Objects.requireNonNull(em);
-        this.contratDAO = new ContratDAO(em);
+    public ContratService() {
+        this(JPAUtil::getEntityManager);
+    }
+
+    /**
+     * Service branché sur une autre base, par exemple la base locale des tests.
+     *
+     * @param fournisseurEm fournit un EntityManager neuf à chaque appel
+     */
+    public ContratService(Supplier<EntityManager> fournisseurEm) {
+        this.fournisseurEm = Objects.requireNonNull(fournisseurEm);
     }
 
     // ----- Lectures -----
@@ -62,15 +73,15 @@ public class ContratService {
      * @see ContratDAO#rechercher(String, StatutContrat, Long, Long)
      */
     public List<Contrat> rechercher(String terme, StatutContrat statut, Long typeId, Long clientId) {
-        return contratDAO.rechercher(terme, statut, typeId, clientId);
+        return lire(dao -> dao.rechercher(terme, statut, typeId, clientId));
     }
 
     /**
      * @param id identifiant du contrat
-     * @return le contrat avec client, type et garanties, ou vide
+     * @return le contrat avec client, type, garanties et contrat précédent, ou vide
      */
     public Optional<Contrat> detail(Long id) {
-        return contratDAO.trouverDetail(id);
+        return lire(dao -> dao.trouverDetail(id));
     }
 
     /**
@@ -79,7 +90,7 @@ public class ContratService {
      * @return le contrat s'il appartient à ce client, sinon vide
      */
     public Optional<Contrat> detailPourClient(Long id, Long clientId) {
-        return contratDAO.trouverDetailPourClient(id, clientId);
+        return lire(dao -> dao.trouverDetailPourClient(id, clientId));
     }
 
     /**
@@ -87,7 +98,7 @@ public class ContratService {
      * @return ses contrats
      */
     public List<Contrat> contratsDuClient(Long clientId) {
-        return contratDAO.trouverParClient(clientId);
+        return lire(dao -> dao.trouverParClient(clientId));
     }
 
     /**
@@ -95,11 +106,11 @@ public class ContratService {
      * @return le contrat qui le renouvelle, ou vide
      */
     public Optional<Contrat> renouvellementDe(Long contratId) {
-        return contratDAO.trouverRenouvellement(contratId);
+        return lire(dao -> dao.trouverRenouvellement(contratId));
     }
 
     /**
-     * @param contrat contrat chargé
+     * @param contrat contrat chargé par {@link #detail(Long)}
      * @return les garanties de son type qu'il n'a pas encore, triées par nom
      */
     public List<Garantie> garantiesDisponibles(Contrat contrat) {
@@ -111,18 +122,18 @@ public class ContratService {
 
     /** @return les clients actifs, pour le formulaire de création */
     public List<Utilisateur> clientsActifs() {
-        return contratDAO.clientsActifs();
+        return lire(ContratDAO::clientsActifs);
     }
 
     /** @return les types actifs avec leurs garanties, pour le formulaire de création */
     public List<TypeAssurance> typesActifs() {
-        return new TypeAssuranceDAO(em).trouverActifs();
+        return JPAUtil.lire(fournisseurEm, em -> new TypeAssuranceDAO(em).trouverActifs());
     }
 
     /** @return tous les types, pour le filtre de la liste */
     public List<TypeAssurance> tousLesTypes() {
-        return em.createQuery("SELECT t FROM TypeAssurance t ORDER BY t.nom", TypeAssurance.class)
-                .getResultList();
+        return JPAUtil.lire(fournisseurEm, em -> em.createQuery(
+                "SELECT t FROM TypeAssurance t ORDER BY t.nom", TypeAssurance.class).getResultList());
     }
 
     // ----- Écritures -----
@@ -137,28 +148,29 @@ public class ContratService {
      * @param prime       prime annuelle
      * @param garantieIds garanties choisies parmi celles du type, au moins une
      * @return le contrat créé
-     * @throws IllegalArgumentException si le client ou le type est invalide, si le type ne propose
-     *                                  aucune garantie ou si aucune garantie n'est choisie
+     * @throws RegleMetierException si le client ou le type est invalide, si le type ne propose
+     *                              aucune garantie ou si aucune garantie n'est choisie
      */
     public Contrat creer(Long clientId, Long typeId, LocalDate debut, LocalDate fin,
                          BigDecimal prime, Collection<Long> garantieIds) {
-        return avecNouvelEssaiSiNumeroPris(() -> dansTransaction(() -> {
+        return avecNouvelEssaiSiNumeroPris(() -> ecrire(em -> {
+            ContratDAO contratDAO = new ContratDAO(em);
             Utilisateur client = contratDAO.trouverClientActif(clientId).orElseThrow(() ->
-                    new IllegalArgumentException("Le client choisi n'existe pas ou n'est pas un client actif."));
+                    new RegleMetierException("Le client choisi n'existe pas ou n'est pas un client actif."));
             TypeAssurance type = em.find(TypeAssurance.class, typeId);
             if (type == null || !type.isActif()) {
-                throw new IllegalArgumentException("Le type d'assurance choisi n'existe pas ou n'est plus proposé.");
+                throw new RegleMetierException("Le type d'assurance choisi n'existe pas ou n'est plus proposé.");
             }
             if (type.getGaranties().isEmpty()) {
-                throw new IllegalArgumentException("Le type « " + type.getNom() + " » ne propose aucune garantie :"
+                throw new RegleMetierException("Le type « " + type.getNom() + " » ne propose aucune garantie :"
                         + " ajoutez-lui une garantie avant de créer un contrat.");
             }
             if (garantieIds == null || garantieIds.isEmpty()) {
-                throw new IllegalArgumentException("Choisissez au moins une garantie.");
+                throw new RegleMetierException("Choisissez au moins une garantie.");
             }
-            Contrat contrat = new Contrat(genererNumero(), debut, fin, prime, client, type);
+            Contrat contrat = new Contrat(genererNumero(contratDAO), debut, fin, prime, client, type);
             for (Long garantieId : garantieIds) {
-                contrat.ajouterGarantie(exigerGarantie(garantieId));
+                contrat.ajouterGarantie(exigerGarantie(em, garantieId));
             }
             contratDAO.ajouter(contrat);
             return contrat;
@@ -172,7 +184,7 @@ public class ContratService {
      * @return le contrat modifié
      */
     public Contrat modifier(Long id, Long version, LocalDate debut, LocalDate fin, BigDecimal prime) {
-        return agir(id, version, c -> c.modifier(debut, fin, prime));
+        return agir(id, version, (em, c) -> c.modifier(debut, fin, prime));
     }
 
     /**
@@ -182,20 +194,20 @@ public class ContratService {
      * @return le contrat activé
      */
     public Contrat activer(Long id, Long version) {
-        return agir(id, version, c -> {
+        return agir(id, version, (em, c) -> {
             c.activer();
-            paiementDAO.genererEcheances(em, c);
+            paiementService.genererEcheances(em, c);
         });
     }
 
     /** @return le contrat suspendu */
     public Contrat suspendre(Long id, Long version) {
-        return agir(id, version, Contrat::suspendre);
+        return agir(id, version, (em, c) -> c.suspendre());
     }
 
     /** @return le contrat repris (SUSPENDU vers ACTIF) */
     public Contrat reprendre(Long id, Long version) {
-        return agir(id, version, Contrat::reprendre);
+        return agir(id, version, (em, c) -> c.reprendre());
     }
 
     /**
@@ -206,9 +218,9 @@ public class ContratService {
      * @return le contrat résilié
      */
     public Contrat resilier(Long id, Long version) {
-        return agir(id, version, c -> {
+        return agir(id, version, (em, c) -> {
             c.resilier();
-            paiementDAO.annulerNonPayes(em, c.getId());
+            paiementService.annulerNonPayes(em, c.getId());
         });
     }
 
@@ -218,7 +230,7 @@ public class ContratService {
      * @return le contrat expiré
      */
     public Contrat expirer(Long id, Long version, LocalDate aujourdhui) {
-        return agir(id, version, c -> c.expirer(aujourdhui));
+        return agir(id, version, (em, c) -> c.expirer(aujourdhui));
     }
 
     /**
@@ -227,7 +239,7 @@ public class ContratService {
      * @return le contrat modifié
      */
     public Contrat ajouterGarantie(Long id, Long version, Long garantieId) {
-        return agir(id, version, c -> c.ajouterGarantie(exigerGarantie(garantieId)));
+        return agir(id, version, (em, c) -> c.ajouterGarantie(exigerGarantie(em, garantieId)));
     }
 
     /**
@@ -236,7 +248,7 @@ public class ContratService {
      * @return le contrat modifié
      */
     public Contrat retirerGarantie(Long id, Long version, Long garantieId) {
-        return agir(id, version, c -> c.retirerGarantie(exigerGarantie(garantieId)));
+        return agir(id, version, (em, c) -> c.retirerGarantie(exigerGarantie(em, garantieId)));
     }
 
     /**
@@ -244,63 +256,92 @@ public class ContratService {
      * garanties. Un contrat ne se renouvelle qu'une fois, sauf si ce renouvellement a été résilié
      * avant son activation (il est alors détaché, voir {@link Contrat#resilier()}). Deux renouvellements simultanés passent
      * tous deux le premier contrôle ; le second bute alors sur la contrainte d'unicité de
-     * {@code contrat_precedent_id}, et ce refus est rendu comme le premier (même message).
+     * {@code contrat_precedent_id}, et ce refus est rendu comme le premier (même message), après
+     * relecture du renouvellement gagnant.
      *
      * @return le nouveau contrat
      */
     public Contrat renouveler(Long id, Long version, LocalDate debut, LocalDate fin, BigDecimal prime) {
         try {
-            return dansTransaction(() -> {
-                Contrat actuel = exigerContrat(id, version);
+            return ecrire(em -> {
+                ContratDAO contratDAO = new ContratDAO(em);
+                Contrat actuel = exigerContrat(contratDAO, id, version);
                 contratDAO.trouverRenouvellement(id).ifPresent(r -> {
                     throw dejaRenouvele(r, null);
                 });
-                Contrat nouveau = actuel.renouveler(genererNumero(), debut, fin, prime);
+                Contrat nouveau = actuel.renouveler(genererNumero(contratDAO), debut, fin, prime);
                 contratDAO.ajouter(nouveau);
                 return nouveau;
             });
         } catch (PersistenceException e) {
-            if (e instanceof OptimisticLockException) {
-                throw e;
-            }
-            Contrat suite = contratDAO.trouverRenouvellement(id).orElseThrow(() -> e);
+            Contrat suite = renouvellementDe(id).orElseThrow(() -> e);
             throw dejaRenouvele(suite, e);
         }
     }
 
-    private static IllegalStateException dejaRenouvele(Contrat suite, Exception cause) {
-        return new IllegalStateException("Ce contrat a déjà été renouvelé par le contrat " + suite.getNumero() + ".",
+    private static RegleMetierException dejaRenouvele(Contrat suite, Exception cause) {
+        return new RegleMetierException("Ce contrat a déjà été renouvelé par le contrat " + suite.getNumero() + ".",
                 cause);
     }
 
     // ----- Outils -----
 
-    private Contrat agir(Long id, Long version, Consumer<Contrat> action) {
-        return dansTransaction(() -> {
-            Contrat contrat = exigerContrat(id, version);
-            action.accept(contrat);
+    private <R> R lire(Function<ContratDAO, R> lecture) {
+        return JPAUtil.lire(fournisseurEm, em -> lecture.apply(new ContratDAO(em)));
+    }
+
+    /**
+     * Écriture dans une transaction ({@link JPAUtil#ecrire}). Le flush avant la validation fait
+     * apparaître ici les refus de la base ; un conflit de version devient le message
+     * {@link #MESSAGE_CONFLIT}. Les règles de l'entité {@link Contrat} (transition de statut
+     * interdite, dates incohérentes, dernière garantie) deviennent des {@link RegleMetierException}
+     * au même message.
+     */
+    private <R> R ecrire(Function<EntityManager, R> ecriture) {
+        try {
+            return JPAUtil.ecrire(fournisseurEm, em -> {
+                R resultat = ecriture.apply(em);
+                em.flush();
+                return resultat;
+            });
+        } catch (OptimisticLockException e) {
+            throw new RegleMetierException(MESSAGE_CONFLIT, e);
+        } catch (RollbackException e) {
+            if (e.getCause() instanceof OptimisticLockException) {
+                throw new RegleMetierException(MESSAGE_CONFLIT, e);
+            }
+            throw e;
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new RegleMetierException(e.getMessage(), e);
+        }
+    }
+
+    private Contrat agir(Long id, Long version, BiConsumer<EntityManager, Contrat> action) {
+        return ecrire(em -> {
+            Contrat contrat = exigerContrat(new ContratDAO(em), id, version);
+            action.accept(em, contrat);
             return contrat;
         });
     }
 
-    private Contrat exigerContrat(Long id, Long version) {
+    private static Contrat exigerContrat(ContratDAO contratDAO, Long id, Long version) {
         Contrat contrat = contratDAO.trouverDetail(id).orElseThrow(() -> new ContratIntrouvableException(id));
         if (version != null && version != contrat.getVersion()) {
-            throw new OptimisticLockException(MESSAGE_CONFLIT);
+            throw new RegleMetierException(MESSAGE_CONFLIT);
         }
         return contrat;
     }
 
-    private Garantie exigerGarantie(Long garantieId) {
+    private static Garantie exigerGarantie(EntityManager em, Long garantieId) {
         Garantie garantie = garantieId == null ? null : em.find(Garantie.class, garantieId);
         if (garantie == null) {
-            throw new IllegalArgumentException("Garantie introuvable : " + garantieId + ".");
+            throw new RegleMetierException("Garantie introuvable : " + garantieId + ".");
         }
         return garantie;
     }
 
     /** Numéro CTR-AAAA-NNNNNN, tiré jusqu'à en trouver un libre (contrainte UNIQUE en dernier recours). */
-    private String genererNumero() {
+    private static String genererNumero(ContratDAO contratDAO) {
         int annee = LocalDate.now().getYear();
         for (int essai = 0; essai < 20; essai++) {
             String numero = String.format("CTR-%d-%06d", annee, HASARD.nextInt(1_000_000));
@@ -308,12 +349,13 @@ public class ContratService {
                 return numero;
             }
         }
-        throw new IllegalStateException("Impossible de générer un numéro de contrat libre, réessayez.");
+        throw new RegleMetierException("Impossible de générer un numéro de contrat libre, réessayez.");
     }
 
     /**
      * Rejoue une création quand une création simultanée a pris le même numéro entre la vérification
-     * et l'écriture (contrainte UNIQUE sur {@code numero}) : chaque essai tire un nouveau numéro.
+     * et l'écriture (contrainte UNIQUE sur {@code numero}) : chaque essai rouvre un EntityManager et
+     * tire un nouveau numéro.
      */
     static <T> T avecNouvelEssaiSiNumeroPris(Supplier<T> creation) {
         for (int essai = 1; ; essai++) {
@@ -335,36 +377,5 @@ public class ContratService {
             }
         }
         return false;
-    }
-
-    private <T> T dansTransaction(Supplier<T> operation) {
-        EntityTransaction transaction = em.getTransaction();
-        transaction.begin();
-        try {
-            T resultat = operation.get();
-            em.flush();
-            transaction.commit();
-            return resultat;
-        } catch (RollbackException e) {
-            em.clear();
-            if (e.getCause() instanceof OptimisticLockException) {
-                throw new OptimisticLockException(MESSAGE_CONFLIT, e);
-            }
-            throw e;
-        } catch (OptimisticLockException e) {
-            annuler(transaction);
-            throw new OptimisticLockException(MESSAGE_CONFLIT, e);
-        } catch (RuntimeException e) {
-            annuler(transaction);
-            throw e;
-        }
-    }
-
-    /** Annule la transaction et vide le contexte : aucune modification en mémoire ne survit. */
-    private void annuler(EntityTransaction transaction) {
-        if (transaction.isActive()) {
-            transaction.rollback();
-        }
-        em.clear();
     }
 }

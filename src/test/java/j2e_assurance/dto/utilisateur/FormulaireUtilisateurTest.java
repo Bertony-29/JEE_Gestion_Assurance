@@ -1,4 +1,4 @@
-package j2e_assurance.service.utilisateur;
+package j2e_assurance.dto.utilisateur;
 
 import org.junit.jupiter.api.Test;
 
@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Lecture et validation de la saisie d'un utilisateur, sans base de données. */
-class SaisieUtilisateurTest {
+class FormulaireUtilisateurTest {
 
     private static Map<String, String> valide() {
         Map<String, String> p = new HashMap<>();
@@ -27,14 +27,14 @@ class SaisieUtilisateurTest {
 
     private static Map<String, String> lire(Map<String, String> parametres, boolean avecMotDePasse) {
         Map<String, String> erreurs = new HashMap<>();
-        SaisieUtilisateur.lire(parametres::get, avecMotDePasse, erreurs);
+        FormulaireUtilisateur.lire(parametres::get, avecMotDePasse, erreurs);
         return erreurs;
     }
 
     @Test
     void saisieCompleteValideEtEmailEnMinuscules() {
         Map<String, String> erreurs = new HashMap<>();
-        SaisieUtilisateur saisie = SaisieUtilisateur.lire(valide()::get, true, erreurs);
+        FormulaireUtilisateur saisie = FormulaireUtilisateur.lire(valide()::get, true, erreurs);
         assertTrue(erreurs.isEmpty(), erreurs.toString());
         assertEquals("Dupont", saisie.getNom());
         assertEquals("Jean", saisie.getPrenom());
@@ -61,7 +61,7 @@ class SaisieUtilisateurTest {
         parametres.remove("telephone");
         parametres.put("adresse", "   ");
         Map<String, String> erreurs = new HashMap<>();
-        SaisieUtilisateur saisie = SaisieUtilisateur.lire(parametres::get, true, erreurs);
+        FormulaireUtilisateur saisie = FormulaireUtilisateur.lire(parametres::get, true, erreurs);
         assertTrue(erreurs.isEmpty(), erreurs.toString());
         assertNull(saisie.getTelephone());
         assertNull(saisie.getAdresse());
@@ -69,7 +69,7 @@ class SaisieUtilisateurTest {
         parametres.put("telephone", "");
         parametres.put("adresse", "");
         erreurs.clear();
-        saisie = SaisieUtilisateur.lire(parametres::get, true, erreurs);
+        saisie = FormulaireUtilisateur.lire(parametres::get, true, erreurs);
         assertTrue(erreurs.isEmpty(), erreurs.toString());
         assertNull(saisie.getTelephone());
         assertNull(saisie.getAdresse());
@@ -81,7 +81,7 @@ class SaisieUtilisateurTest {
         parametres.put("telephone", " 0612 ");
         parametres.put("adresse", "x".repeat(256));
         Map<String, String> erreurs = new HashMap<>();
-        SaisieUtilisateur saisie = SaisieUtilisateur.lire(parametres::get, true, erreurs);
+        FormulaireUtilisateur saisie = FormulaireUtilisateur.lire(parametres::get, true, erreurs);
         assertTrue(erreurs.containsKey("telephone"));
         assertTrue(erreurs.containsKey("adresse"));
         assertEquals("0612", saisie.getTelephone());
@@ -108,7 +108,7 @@ class SaisieUtilisateurTest {
         Map<String, String> parametres = valide();
         parametres.put("email", " Pas-Un-Email ");
         Map<String, String> erreurs = new HashMap<>();
-        SaisieUtilisateur saisie = SaisieUtilisateur.lire(parametres::get, true, erreurs);
+        FormulaireUtilisateur saisie = FormulaireUtilisateur.lire(parametres::get, true, erreurs);
         assertEquals("Pas-Un-Email", saisie.getEmail());
     }
 
@@ -181,7 +181,7 @@ class SaisieUtilisateurTest {
         parametres.remove("motDePasse");
         parametres.remove("confirmation");
         Map<String, String> erreurs = new HashMap<>();
-        SaisieUtilisateur saisie = SaisieUtilisateur.lire(parametres::get, false, erreurs);
+        FormulaireUtilisateur saisie = FormulaireUtilisateur.lire(parametres::get, false, erreurs);
         assertTrue(erreurs.isEmpty(), erreurs.toString());
         assertNull(saisie.getMotDePasse());
     }
@@ -191,7 +191,7 @@ class SaisieUtilisateurTest {
         Map<String, String> parametres = valide();
         parametres.put("motDePasse", "court");
         Map<String, String> erreurs = new HashMap<>();
-        SaisieUtilisateur saisie = SaisieUtilisateur.lire(parametres::get, false, erreurs);
+        FormulaireUtilisateur saisie = FormulaireUtilisateur.lire(parametres::get, false, erreurs);
         assertTrue(erreurs.isEmpty());
         assertNull(saisie.getMotDePasse());
     }

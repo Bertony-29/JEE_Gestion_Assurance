@@ -5,7 +5,6 @@ import j2e_assurance.service.AuthService;
 import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,7 +34,6 @@ import java.util.function.Function;
  * </ul>
  * Chaque servlet garde en plus son propre contrôle {@code SessionUtil.exiger(...)}.
  */
-@WebFilter(filterName = "FiltreAcces", urlPatterns = "/*")
 public class FiltreAcces extends HttpFilter {
     private static final long serialVersionUID = 1L;
 

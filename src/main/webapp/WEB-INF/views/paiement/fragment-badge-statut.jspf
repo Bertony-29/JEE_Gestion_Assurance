@@ -2,7 +2,7 @@
   Pastille du statut d'un paiement (module P5), réutilisable par d'autres vues (ex. détail de contrat de P3).
   Inclusion statique, après avoir posé la variable statutBadge :
     <c:set var="statutBadge" value="${p.statut}"/>
-    <%@ include file="/WEB-INF/views/paiement/fragment-badge-statut.jsp" %>
+    <%@ include file="/WEB-INF/views/paiement/fragment-badge-statut.jspf" %>
   Les couleurs et la forme du point viennent de app.css (classes pastille-PAYE, pastille-EN_ATTENTE,
   pastille-EN_RETARD, pastille-ANNULE) : payé en vert, en attente en ambre, en retard en rouge, annulé en gris.
   L'encodage se déclare dans chaque fichier, inclus compris : sans pageEncoding (ou le jsp-config de web.xml),

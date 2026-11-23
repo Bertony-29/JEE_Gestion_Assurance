@@ -28,7 +28,7 @@
                 <button class="secondary-button" type="submit">${type.actif ? 'Désactiver' : 'Activer'}</button>
             </form>
             <form method="post" action="${ctx}/admin/types-assurance/supprimer"
-                  onsubmit="return confirm('Supprimer ce type ?')">
+                  data-confirmer="Supprimer ce type ?">
                 <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                 <input type="hidden" name="id" value="<c:out value='${type.id}'/>">
                 <button class="danger-button" type="submit">Supprimer</button>
@@ -46,8 +46,8 @@
                 <dt>État</dt>
                 <dd>
                     <c:choose>
-                        <c:when test="${type.actif}"><span class="status-badge status-ACTIF">Actif</span></c:when>
-                        <c:otherwise><span class="status-badge status-EXPIRE">Inactif</span></c:otherwise>
+                        <c:when test="${type.actif}"><span class="pastille pastille-ACTIF">Actif</span></c:when>
+                        <c:otherwise><span class="pastille pastille-EXPIRE">Inactif</span></c:otherwise>
                     </c:choose>
                 </dd>
             </div>

@@ -22,7 +22,7 @@
     <section class="contract-panel">
         <dl class="detail-list">
             <div><dt>Numéro</dt><dd><c:out value="${contrat.numero}"/></dd></div>
-            <div><dt>Statut</dt><dd><span class="status-badge status-<c:out value='${contrat.statut}'/>"><c:out value="${contrat.statut.libelle}"/></span></dd></div>
+            <div><dt>Statut</dt><dd><span class="pastille pastille-<c:out value='${contrat.statut}'/>"><c:out value="${contrat.statut.libelle}"/></span></dd></div>
             <div><dt>Type d'assurance</dt><dd><c:out value="${contrat.typeAssurance.nom}"/></dd></div>
             <div><dt>Début</dt><dd><ga:date valeur="${contrat.dateDebut}"/></dd></div>
             <div><dt>Fin</dt><dd><ga:date valeur="${contrat.dateFin}"/></dd></div>

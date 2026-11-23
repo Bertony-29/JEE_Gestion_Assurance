@@ -5,13 +5,15 @@ import jakarta.persistence.EntityManager;
 import java.util.List;
 
 /**
- * DAO générique fournissant les opérations CRUD
- * communes à toutes les entités de l'application.
+ * DAO générique fournissant les opérations CRUD communes (trouver, ajouter, modifier,
+ * supprimer, trouverTous) aux DAO qui travaillent avec un EntityManager reçu du service.
  *
  * @param <T> le type de l'entité manipulée, comme Utilisateur, Role,...
  */
 public abstract class GenericDAO<T> {
-    private final EntityManager em;
+    /** EntityManager reçu du service, partagé avec les sous-classes pour leurs requêtes propres. */
+    protected final EntityManager em;
+
     private final Class<T> entityClass;
 
     /**

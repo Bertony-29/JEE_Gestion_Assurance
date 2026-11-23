@@ -12,14 +12,12 @@ import java.util.Optional;
  * Accès aux rôles.
  */
 public class RoleDAO extends GenericDAO<Role> {
-    private EntityManager entityManager;
 
     /**
-     * @param entityManager gestionnaire d'entités de la requête en cours
+     * @param em gestionnaire d'entités de la requête en cours
      */
-    public RoleDAO(EntityManager entityManager) {
-        super(entityManager,Role.class);
-        this.entityManager = entityManager;
+    public RoleDAO(EntityManager em) {
+        super(em, Role.class);
     }
 
     /**
@@ -34,7 +32,7 @@ public class RoleDAO extends GenericDAO<Role> {
             throw new IllegalArgumentException("Le libelle ne doit pas être vide.");
         }
 
-        return entityManager.createQuery("Select r from Role r WHERE r.libelle = :libelle",Role.class)
+        return em.createQuery("Select r from Role r WHERE r.libelle = :libelle",Role.class)
                 .setParameter("libelle", libelle)
                 .getResultStream()
                 .findFirst();
@@ -47,7 +45,7 @@ public class RoleDAO extends GenericDAO<Role> {
      * @param libelle libellé du rôle
      */
     public void verrouillerParLibelle(String libelle) {
-        entityManager.createQuery("Select r from Role r WHERE r.libelle = :libelle", Role.class)
+        em.createQuery("Select r from Role r WHERE r.libelle = :libelle", Role.class)
                 .setParameter("libelle", libelle)
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                 .getResultList();
@@ -59,7 +57,7 @@ public class RoleDAO extends GenericDAO<Role> {
      * @return les rôles
      */
     public List<Role> listerTries() {
-        return entityManager.createQuery("select r from Role r order by r.libelle", Role.class).getResultList();
+        return em.createQuery("select r from Role r order by r.libelle", Role.class).getResultList();
     }
 
     /**
@@ -68,7 +66,7 @@ public class RoleDAO extends GenericDAO<Role> {
      * @return des paires {@code [Role, Long]}
      */
     public List<Object[]> listerAvecNombreUtilisateurs() {
-        return entityManager.createQuery("select r, count(u) from Role r left join Utilisateur u on u.role = r"
+        return em.createQuery("select r, count(u) from Role r left join Utilisateur u on u.role = r"
                 + " group by r order by r.libelle", Object[].class).getResultList();
     }
 
@@ -79,7 +77,7 @@ public class RoleDAO extends GenericDAO<Role> {
      * @return le nombre d'utilisateurs
      */
     public long compterUtilisateurs(Long roleId) {
-        return entityManager.createQuery("select count(u) from Utilisateur u where u.role.id = :id", Long.class)
+        return em.createQuery("select count(u) from Utilisateur u where u.role.id = :id", Long.class)
                 .setParameter("id", roleId)
                 .getSingleResult();
     }

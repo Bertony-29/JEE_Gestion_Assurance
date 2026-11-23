@@ -13,11 +13,8 @@ import java.util.List;
  */
 public class CommentaireSinistreDAO extends GenericDAO<CommentaireSinistre> {
 
-    private final EntityManager em;
-
     public CommentaireSinistreDAO(EntityManager em) {
         super(em, CommentaireSinistre.class);
-        this.em = em;
     }
 
     /**

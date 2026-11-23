@@ -14,7 +14,7 @@ import java.util.Map;
  * Tous les champs sont conservés sous forme de texte, tels que saisis,
  * pour pouvoir réafficher le formulaire en cas d'erreur.
  */
-public class SinistreForm {
+public class FormulaireSinistre {
 
     /**
      * Types de sinistre acceptés.
@@ -37,7 +37,7 @@ public class SinistreForm {
     private final String description;
     private final String montantEstime;
 
-    public SinistreForm(String contratId, String dateSinistre, String typeSinistre,
+    public FormulaireSinistre(String contratId, String dateSinistre, String typeSinistre,
                         String description, String montantEstime) {
         this.contratId = nettoyer(contratId);
         this.dateSinistre = nettoyer(dateSinistre);

@@ -42,7 +42,7 @@
             </label>
             <label class="form-field-wide">
                 <span>Description</span>
-                <textarea name="description" rows="4" maxlength="2000" style="width:100%"><c:out value="${formulaire.description}"/></textarea>
+                <textarea name="description" rows="4" maxlength="2000"><c:out value="${formulaire.description}"/></textarea>
                 <c:if test="${not empty erreurs.description}"><small class="field-error"><c:out value="${erreurs.description}"/></small></c:if>
             </label>
         </div>

@@ -3,8 +3,9 @@ package j2e_assurance.servlet.paiement;
 import j2e_assurance.dao.paiement.PaiementDAO;
 import j2e_assurance.model.paiement.ModePaiement;
 import j2e_assurance.model.paiement.Paiement;
-import j2e_assurance.util.paiement.SessionP5;
-import j2e_assurance.util.paiement.Validateur;
+import j2e_assurance.service.paiement.PaiementService;
+import j2e_assurance.util.RequeteUtil;
+import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -12,7 +13,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,14 +30,14 @@ public class ClientPaiementsServlet extends HttpServlet {
 
     static final String VUE = "/WEB-INF/views/paiement/client-liste.jsp";
 
-    private final PaiementDAO paiementDAO = new PaiementDAO();
+    private final PaiementService paiementService = new PaiementService();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!SessionP5.exiger(req, resp, "CLIENT")) {
+        if (!SessionUtil.exiger(req, resp, SessionUtil.CLIENT)) {
             return;
         }
-        afficher(req, resp, paiementDAO, new LinkedHashMap<>());
+        afficher(req, resp, paiementService, new LinkedHashMap<>());
     }
 
     /**
@@ -46,28 +46,18 @@ public class ClientPaiementsServlet extends HttpServlet {
      *
      * @param erreurs erreurs à afficher en haut de la page (vide si aucune)
      */
-    static void afficher(HttpServletRequest req, HttpServletResponse resp, PaiementDAO paiementDAO,
+    static void afficher(HttpServletRequest req, HttpServletResponse resp, PaiementService paiementService,
                          Map<String, String> erreurs) throws ServletException, IOException {
-        Long clientId = SessionP5.utilisateurId(req);
-        String filtre = lireFiltre(req);
-        List<Paiement> paiements = paiementDAO.findByClient(clientId, filtre);
+        Long clientId = SessionUtil.utilisateurId(req);
+        String filtre = PaiementDAO.lireFiltre(req.getParameter("filtre"), PaiementDAO.FILTRE_TOUT);
+        List<Paiement> paiements = paiementService.trouverParClient(clientId, filtre);
 
         req.setAttribute("filtre", filtre);
         req.setAttribute("paiements", paiements);
-        req.setAttribute("totaux", PaiementDAO.totaux(paiements));
+        req.setAttribute("totaux", PaiementService.totaux(paiements));
         req.setAttribute("modes", ModePaiement.values());
-        req.setAttribute("nomsTypes", paiementDAO.nomsTypesAssurance());
+        req.setAttribute("nomsTypes", paiementService.nomsTypesAssurance());
         req.setAttribute("erreurs", erreurs);
-        SessionP5.poserLayout(req, "Mes paiements", "paiements");
-        req.getRequestDispatcher(VUE).forward(req, resp);
-    }
-
-    /**
-     * Lit le paramètre {@code filtre} contre la liste blanche ; absent ou inconnu : {@code tout}.
-     */
-    static String lireFiltre(HttpServletRequest req) {
-        String filtre = Validateur.dansListe(req.getParameter("filtre"), "filtre", new HashMap<>(),
-                PaiementDAO.FILTRES);
-        return filtre != null ? filtre : PaiementDAO.FILTRE_TOUT;
+        RequeteUtil.afficher(req, resp, VUE, "Mes paiements", "paiements");
     }
 }

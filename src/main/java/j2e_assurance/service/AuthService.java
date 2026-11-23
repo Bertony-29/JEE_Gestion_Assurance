@@ -8,10 +8,10 @@ import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.model.utilisateur.Role;
 import j2e_assurance.model.utilisateur.Utilisateur;
-import j2e_assurance.service.utilisateur.SaisieUtilisateur;
+import j2e_assurance.dto.utilisateur.FormulaireUtilisateur;
 import j2e_assurance.util.JPAUtil;
+import j2e_assurance.util.SessionUtil;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.PersistenceException;
 
 import java.nio.charset.StandardCharsets;
@@ -41,7 +41,7 @@ public class AuthService {
      */
     public Long inscrire(String email, String motDePasse, String nom, String prenom, String telephone, String adresse) {
         return enregistrer(email, motDePasse, nom, prenom, telephone, adresse,
-                em -> new RoleDAO(em).trouverParLibelle("CLIENT")
+                em -> new RoleDAO(em).trouverParLibelle(SessionUtil.CLIENT)
                         .orElseThrow(() -> new IllegalStateException("Le rôle CLIENT n'existe pas.")));
     }
 
@@ -73,34 +73,26 @@ public class AuthService {
         String emailNormalise = email.trim().toLowerCase(Locale.ROOT);
         String motDePasseHash = hacher(motDePasse);
 
-        EntityManager entityManager = JPAUtil.getEntityManager();
-        EntityTransaction et = entityManager.getTransaction();
         try {
-            UtilisateurDAO udao = new UtilisateurDAO(entityManager);
-            et.begin();
-            if (udao.emailExiste(emailNormalise)) {
-                throw new EmailDejaUtiliseException("Cette adresse email est déjà utilisée.");
-            }
-            Utilisateur utilisateur = new Utilisateur(nom.trim(), prenom.trim());
-            utilisateur.setEmail(emailNormalise);
-            utilisateur.setMotDePasseHash(motDePasseHash);
-            utilisateur.setNumero(videEnNull(telephone));
-            utilisateur.setAdresse(videEnNull(adresse));
-            utilisateur.setRole(choixRole.apply(entityManager));
-            udao.ajouter(utilisateur);
-            et.commit();
-            return utilisateur.getId();
+            return JPAUtil.ecrire(em -> {
+                UtilisateurDAO udao = new UtilisateurDAO(em);
+                if (udao.emailExiste(emailNormalise)) {
+                    throw new EmailDejaUtiliseException("Cette adresse email est déjà utilisée.");
+                }
+                Utilisateur utilisateur = new Utilisateur(nom.trim(), prenom.trim());
+                utilisateur.setEmail(emailNormalise);
+                utilisateur.setMotDePasseHash(motDePasseHash);
+                utilisateur.setNumero(videEnNull(telephone));
+                utilisateur.setAdresse(videEnNull(adresse));
+                utilisateur.setRole(choixRole.apply(em));
+                udao.ajouter(utilisateur);
+                return utilisateur.getId();
+            });
         } catch (PersistenceException e) {
-            annuler(et);
             if (estViolationUnicite(e)) {
                 throw new EmailDejaUtiliseException("Cette adresse email est déjà utilisée.");
             }
             throw e;
-        } catch (RuntimeException e) {
-            annuler(et);
-            throw e;
-        } finally {
-            entityManager.close();
         }
     }
 
@@ -113,9 +105,9 @@ public class AuthService {
      */
     public Utilisateur authentifier(String email, String motDePasse) throws AuthentificationException{
         if (email == null || email.isBlank())
-            throw new IllegalArgumentException("L'email est obligatoire.");
+            throw new RegleMetierException("L'email est obligatoire.");
         if (motDePasse == null || motDePasse.isBlank())
-            throw new IllegalArgumentException("Le mot de passe est obligatoire.");
+            throw new RegleMetierException("Le mot de passe est obligatoire.");
 
         EntityManager entityManager = JPAUtil.getEntityManager();
         try {
@@ -140,12 +132,7 @@ public class AuthService {
      * @return le libellé du rôle, ou vide si le compte est introuvable ou désactivé
      */
     public Optional<String> roleSiActif(Long utilisateurId) {
-        EntityManager entityManager = JPAUtil.getEntityManager();
-        try {
-            return new UtilisateurDAO(entityManager).roleSiActif(utilisateurId);
-        } finally {
-            entityManager.close();
-        }
+        return JPAUtil.lire(em -> new UtilisateurDAO(em).roleSiActif(utilisateurId));
     }
 
     /**
@@ -154,48 +141,25 @@ public class AuthService {
      *
      * @throws RegleMetierException si l'ancien mot de passe est faux
      */
-    public void modifierMotDePasse(long utilisateurId,
-    String ancienMotDePasse, String nouveauMotDePasse) {
-
-            if (ancienMotDePasse == null || ancienMotDePasse.isBlank()
-                    || nouveauMotDePasse == null || nouveauMotDePasse.isBlank()) {
-                throw new IllegalArgumentException("Tous les champs sont obligatoires.");
+    public void modifierMotDePasse(long utilisateurId, String ancienMotDePasse, String nouveauMotDePasse) {
+        if (ancienMotDePasse == null || ancienMotDePasse.isBlank()
+                || nouveauMotDePasse == null || nouveauMotDePasse.isBlank()) {
+            throw new RegleMetierException("Tous les champs sont obligatoires.");
+        }
+        if (nouveauMotDePasse.length() < 8) {
+            throw new RegleMetierException("Le nouveau mot de passe doit contenir au moins 8 caractères.");
+        }
+        JPAUtil.ecrire(em -> {
+            Utilisateur utilisateur = new UtilisateurDAO(em).trouver(utilisateurId);
+            if (utilisateur == null) {
+                throw new RegleMetierException("Utilisateur introuvable.");
             }
-
-            if (nouveauMotDePasse.length() < 8) {
-                throw new IllegalArgumentException(
-                        "Le nouveau mot de passe doit contenir au moins 8 caractères."
-                );
+            if (!verifier(ancienMotDePasse, utilisateur.getMotDePasseHash())) {
+                throw new RegleMetierException("L'ancien mot de passe est incorrect.");
             }
-
-            EntityManager em = JPAUtil.getEntityManager();
-            EntityTransaction transaction = em.getTransaction();
-
-            try {
-                transaction.begin();
-
-                UtilisateurDAO utilisateurDAO = new UtilisateurDAO(em);
-                Utilisateur utilisateur = utilisateurDAO.trouver(utilisateurId);
-
-                if (utilisateur == null) {
-                    throw new IllegalArgumentException("Utilisateur introuvable.");
-                }
-
-                if (!verifier(ancienMotDePasse, utilisateur.getMotDePasseHash())) {
-                    throw new RegleMetierException("L'ancien mot de passe est incorrect.");
-                }
-
-                utilisateur.setMotDePasseHash(hacher(nouveauMotDePasse));
-
-                transaction.commit();
-
-            } catch (RuntimeException e) {
-                annuler(transaction);
-                throw e;
-
-            } finally {
-                em.close();
-            }
+            utilisateur.setMotDePasseHash(hacher(nouveauMotDePasse));
+            return null;
+        });
     }
 
     /**
@@ -223,7 +187,7 @@ public class AuthService {
      * est donc simplement faux, comme n'importe quel mot de passe erroné.
      */
     private static boolean verifier(String motDePasse, String hache) {
-        if (motDePasse.getBytes(StandardCharsets.UTF_8).length > SaisieUtilisateur.MOT_DE_PASSE_MAX_OCTETS) {
+        if (motDePasse.getBytes(StandardCharsets.UTF_8).length > FormulaireUtilisateur.MOT_DE_PASSE_MAX_OCTETS) {
             return false;
         }
         return BCrypt.verifyer().verify(motDePasse.toCharArray(), hache).verified;
@@ -231,17 +195,11 @@ public class AuthService {
 
     private static void exigerTexte(String valeur, String message) {
         if (valeur == null || valeur.isBlank()) {
-            throw new IllegalArgumentException(message);
+            throw new RegleMetierException(message);
         }
     }
 
     private static String videEnNull(String valeur) {
         return valeur == null || valeur.isBlank() ? null : valeur.trim();
-    }
-
-    private static void annuler(EntityTransaction transaction) {
-        if (transaction.isActive()) {
-            transaction.rollback();
-        }
     }
 }

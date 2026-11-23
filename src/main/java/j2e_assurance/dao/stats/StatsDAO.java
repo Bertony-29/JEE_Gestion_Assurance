@@ -3,10 +3,13 @@ package j2e_assurance.dao.stats;
 import j2e_assurance.util.JPAUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.Tuple;
-import jakarta.persistence.TupleElement;
+import org.hibernate.Session;
 
 import java.math.BigDecimal;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,9 +19,10 @@ import java.util.function.Supplier;
 /**
  * Requêtes d'agrégation du tableau de bord (module P5).
  *
- * Chaque méthode exécute en SQL natif ({@code createNativeQuery}) une requête du fichier
- * {@code stats.sql}, dont le code (C1, K3, F4, I2...) est rappelé en commentaire. Les calculs
- * sont faits par PostgreSQL : on ne charge jamais une table entière en Java. Les séries
+ * Chaque méthode exécute en JDBC une requête SQL dont le code (C1, K3, F4, I2...) est rappelé en
+ * commentaire : un {@link PreparedStatement} sur la connexion de la session Hibernate
+ * ({@link Session#doReturningWork}), puis lecture du {@link ResultSet}. Les calculs sont faits par
+ * PostgreSQL : on ne charge jamais une table entière en Java. Les séries
  * mensuelles ont toujours 12 points (mois sans donnée à 0, grâce à {@code generate_series}),
  * et un taux dont le dénominateur vaut 0 vaut {@code null}.
  */
@@ -330,6 +334,8 @@ public class StatsDAO {
         t.contratsParMois = contratsParMois();
         t.encaisseParMois = encaisseParMois();
         t.montantsParStatutPaiement = montantsParStatutPaiement();
+        t.contratsParType = contratsParType();
+        t.indemnisationsParMois = indemnisationsParMois();
         return t;
     }
 
@@ -433,23 +439,19 @@ public class StatsDAO {
      * Clés : {@code client_id}, {@code nom}, {@code prenom}, {@code email}, {@code nb_en_retard},
      * {@code montant_en_retard}, {@code plus_ancienne_echeance}.
      */
-    @SuppressWarnings("unchecked")
     public List<Map<String, Object>> retardsParClient() {
-        EntityManager em = fournisseurEm.get();
-        try {
-            List<Tuple> lignes = em.createNativeQuery(F8_RETARDS_PAR_CLIENT, Tuple.class).getResultList();
-            List<Map<String, Object>> resultat = new ArrayList<>();
-            for (Tuple ligne : lignes) {
+        return executer(F8_RETARDS_PAR_CLIENT, resultat -> {
+            ResultSetMetaData colonnes = resultat.getMetaData();
+            List<Map<String, Object>> lignes = new ArrayList<>();
+            while (resultat.next()) {
                 Map<String, Object> valeurs = new LinkedHashMap<>();
-                for (TupleElement<?> colonne : ligne.getElements()) {
-                    valeurs.put(colonne.getAlias(), ligne.get(colonne));
+                for (int i = 1; i <= colonnes.getColumnCount(); i++) {
+                    valeurs.put(colonnes.getColumnLabel(i), resultat.getObject(i));
                 }
-                resultat.add(valeurs);
+                lignes.add(valeurs);
             }
-            return resultat;
-        } finally {
-            em.close();
-        }
+            return lignes;
+        });
     }
 
     // ---------------------------------------------------------------- indicateurs admin
@@ -474,25 +476,49 @@ public class StatsDAO {
         return uneLigne(I4_RATIO_SINISTRES_PRIMES).get("ratio_pct");
     }
 
-    // ---------------------------------------------------------------- outils
+    // ---------------------------------------------------------------- outils (JDBC)
+
+    /**
+     * Lecture d'un {@link ResultSet} JDBC ; peut lever {@link SQLException}, que Hibernate traduit.
+     *
+     * @param <R> type du résultat
+     */
+    @FunctionalInterface
+    private interface LectureJdbc<R> {
+        R lire(ResultSet resultat) throws SQLException;
+    }
+
+    /**
+     * Exécute une requête en JDBC : la session Hibernate prête sa connexion, la requête part dans un
+     * {@link PreparedStatement}, le {@link ResultSet} est confié à {@code lecture}, puis requête,
+     * résultat et EntityManager sont fermés.
+     */
+    private <R> R executer(String sql, LectureJdbc<R> lecture) {
+        EntityManager em = fournisseurEm.get();
+        try {
+            return em.unwrap(Session.class).doReturningWork(connexion -> {
+                try (PreparedStatement requete = connexion.prepareStatement(sql);
+                     ResultSet resultat = requete.executeQuery()) {
+                    return lecture.lire(resultat);
+                }
+            });
+        } finally {
+            em.close();
+        }
+    }
 
     /**
      * Exécute une requête qui renvoie plusieurs lignes et en fait une série : la première colonne
      * donne le libellé, la colonne {@code colonneValeur} (comptée à partir de 0) donne la valeur.
      */
-    @SuppressWarnings("unchecked")
     private List<PointSerie> serie(String sql, int colonneValeur) {
-        EntityManager em = fournisseurEm.get();
-        try {
-            List<Object[]> lignes = em.createNativeQuery(sql).getResultList();
+        return executer(sql, resultat -> {
             List<PointSerie> points = new ArrayList<>();
-            for (Object[] ligne : lignes) {
-                points.add(new PointSerie(String.valueOf(ligne[0]), enDecimal(ligne[colonneValeur])));
+            while (resultat.next()) {
+                points.add(new PointSerie(resultat.getString(1), enDecimal(resultat.getObject(colonneValeur + 1))));
             }
             return points;
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -500,17 +526,16 @@ public class StatsDAO {
      * (par exemple {@code taux_retard_pct}). Une colonne {@code NULL} donne {@code null}.
      */
     private Map<String, BigDecimal> uneLigne(String sql) {
-        EntityManager em = fournisseurEm.get();
-        try {
-            Tuple ligne = (Tuple) em.createNativeQuery(sql, Tuple.class).getSingleResult();
+        return executer(sql, resultat -> {
+            ResultSetMetaData colonnes = resultat.getMetaData();
             Map<String, BigDecimal> valeurs = new LinkedHashMap<>();
-            for (TupleElement<?> colonne : ligne.getElements()) {
-                valeurs.put(colonne.getAlias(), enDecimal(ligne.get(colonne)));
+            if (resultat.next()) {
+                for (int i = 1; i <= colonnes.getColumnCount(); i++) {
+                    valeurs.put(colonnes.getColumnLabel(i), enDecimal(resultat.getObject(i)));
+                }
             }
             return valeurs;
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /** Convertit un nombre renvoyé par PostgreSQL (COUNT donne un Long, SUM un BigDecimal) en BigDecimal. */

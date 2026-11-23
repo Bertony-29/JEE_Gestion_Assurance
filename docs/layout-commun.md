@@ -2,9 +2,11 @@
 
 Le layout commun est composé de :
 
-- `WEB-INF/jspf/header.jspf`
-- `WEB-INF/jspf/footer.jspf`
-- `assets/css/app.css`
+- `WEB-INF/jspf/header.jspf` : en-tête, menu selon le rôle, message flash ;
+- `WEB-INF/jspf/footer.jspf` : pied de page, fenêtre de confirmation, scripts communs ;
+- `WEB-INF/jspf/csrf.jspf` : champ caché du jeton anti-CSRF, à inclure dans chaque formulaire POST ;
+- `WEB-INF/tags/date.tag` : affichage d'une date au format français (`<ga:date valeur="${...}"/>`) ;
+- `assets/css/app.css` : feuille de style unique.
 
 ## Dans la servlet
 
@@ -17,36 +19,27 @@ request.getRequestDispatcher("/WEB-INF/views/contrat/liste.jsp")
         .forward(request, response);
 ```
 
-Valeurs prévues pour `activePage` : `accueil`, `contrats`, `sinistres`,
-`paiements`, `statistiques`, `agent`, `admin` et `utilisateurs`.
+Valeurs de `activePage` reconnues par le menu : `accueil`, `admin`, `agent`, `assistant`, `clients`,
+`contrats`, `garanties`, `paiements`, `profil`, `roles`, `sinistres`, `statistiques`, `types-assurance`
+et `utilisateurs`.
 
-Tant que l'authentification n'est pas intégrée, la servlet peut aussi fournir :
-
-```java
-request.setAttribute("roleUtilisateur", "CLIENT");
-request.setAttribute("prenomClient", "Prénom de test");
-```
-
-Quand P1 aura livré l'authentification, le layout utilisera automatiquement
-`sessionScope.utilisateurConnecte`, son prénom et `role.libelle`.
+L'en-tête lit le rôle et le prénom dans la session (`sessionScope.role`, `sessionScope.prenom`) : ils sont
+posés à la connexion (`ConnexionServlet`) et rafraîchis par `FiltreAcces` et `ProfilServlet`. Un message
+à afficher après une redirection passe par `SessionUtil.flash(request, SessionUtil.SUCCES, "...")` (ou
+`SessionUtil.ERREUR`) : l'en-tête l'affiche une fois en haut de la page suivante, puis le retire.
 
 ## Dans la JSP
 
-La vue ne doit contenir que le contenu propre à la page, placé entre les deux
-inclusions :
+La vue ne contient que le contenu propre à la page, placé entre les deux inclusions :
 
 ```jsp
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 
-<section class="panel">
+<section class="carte">
     <h1>Contenu du module</h1>
 </section>
 
 <%@ include file="/WEB-INF/jspf/footer.jspf" %>
 ```
-
-Les modules conservent leurs propres packages, servlets et JSP. Les changements
-du header, du footer ou de la feuille de style commune passent par P6 afin
-d'éviter les conflits Git.

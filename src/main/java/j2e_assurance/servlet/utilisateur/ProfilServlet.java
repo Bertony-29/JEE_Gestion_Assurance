@@ -2,8 +2,9 @@ package j2e_assurance.servlet.utilisateur;
 
 import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.model.utilisateur.Utilisateur;
-import j2e_assurance.service.utilisateur.SaisieUtilisateur;
+import j2e_assurance.dto.utilisateur.FormulaireUtilisateur;
 import j2e_assurance.service.utilisateur.UtilisateurService;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -42,7 +43,7 @@ public class ProfilServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        afficher(request, response, utilisateur, SaisieUtilisateur.depuis(utilisateur), new LinkedHashMap<>());
+        afficher(request, response, utilisateur, FormulaireUtilisateur.depuis(utilisateur), new LinkedHashMap<>());
     }
 
     /**
@@ -56,7 +57,7 @@ public class ProfilServlet extends HttpServlet {
         }
         Long id = SessionUtil.utilisateurId(request);
         Map<String, String> erreurs = new LinkedHashMap<>();
-        SaisieUtilisateur saisie = SaisieUtilisateur.lire(request::getParameter, false, erreurs);
+        FormulaireUtilisateur saisie = FormulaireUtilisateur.lire(request::getParameter, false, erreurs);
         if (erreurs.isEmpty()) {
             try {
                 Utilisateur modifie = service.modifierInformations(id, saisie);
@@ -88,12 +89,10 @@ public class ProfilServlet extends HttpServlet {
     }
 
     private void afficher(HttpServletRequest request, HttpServletResponse response, Utilisateur utilisateur,
-                          SaisieUtilisateur saisie, Map<String, String> erreurs) throws ServletException, IOException {
+                          FormulaireUtilisateur saisie, Map<String, String> erreurs) throws ServletException, IOException {
         request.setAttribute("utilisateur", utilisateur);
         request.setAttribute("saisie", saisie);
         request.setAttribute("erreurs", erreurs);
-        request.setAttribute("pageTitle", "Mon profil");
-        request.setAttribute("activePage", "profil");
-        request.getRequestDispatcher(VUE).forward(request, response);
+        RequeteUtil.afficher(request, response, VUE, "Mon profil", "profil");
     }
 }

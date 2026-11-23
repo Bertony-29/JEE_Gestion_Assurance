@@ -1,5 +1,6 @@
 package j2e_assurance.service.utilisateur;
 
+import j2e_assurance.dto.utilisateur.FormulaireUtilisateur;
 import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.model.utilisateur.Role;
@@ -67,7 +68,7 @@ class UtilisateurServiceBaseTest extends BaseDeTest {
         throw new IllegalStateException("Rôle absent : " + libelle);
     }
 
-    private static SaisieUtilisateur saisie(String nom, String email) {
+    private static FormulaireUtilisateur saisie(String nom, String email) {
         Map<String, String> parametres = new HashMap<>();
         parametres.put("nom", nom);
         parametres.put("prenom", "PrenomTestP1");
@@ -75,7 +76,7 @@ class UtilisateurServiceBaseTest extends BaseDeTest {
         parametres.put("telephone", "0612345678");
         parametres.put("adresse", "2 rue du Test");
         Map<String, String> erreurs = new HashMap<>();
-        SaisieUtilisateur saisie = SaisieUtilisateur.lire(parametres::get, false, erreurs);
+        FormulaireUtilisateur saisie = FormulaireUtilisateur.lire(parametres::get, false, erreurs);
         assertTrue(erreurs.isEmpty(), erreurs.toString());
         return saisie;
     }
@@ -158,7 +159,7 @@ class UtilisateurServiceBaseTest extends BaseDeTest {
         parametres.put("telephone", "  ");
         parametres.put("adresse", "");
         Map<String, String> erreurs = new HashMap<>();
-        service.modifierInformations(id, SaisieUtilisateur.lire(parametres::get, false, erreurs));
+        service.modifierInformations(id, FormulaireUtilisateur.lire(parametres::get, false, erreurs));
         assertTrue(erreurs.isEmpty(), erreurs.toString());
         assertNull(service.trouver(id).getNumero());
         assertNull(service.trouver(id).getAdresse());

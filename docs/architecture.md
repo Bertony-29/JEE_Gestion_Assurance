@@ -16,16 +16,20 @@ métier (modèle). Tout le code Java est sous `src/main/java/j2e_assurance/`, ra
 | `filter` | `FiltreAcces` : contrôle d'accès commun à toutes les adresses. `FiltreCsrf` : vérification du jeton des formulaires. | `filter/FiltreAcces.java` |
 | `persistence` | Connexion à la base : lecture des variables d'environnement (`DatabaseConfig`), unique fabrique JPA (`JpaManager`), démarrage et arrêt avec Tomcat (`JpaContextListener`). | `persistence/JpaManager.java` |
 | `util` | Outils communs : `JPAUtil` (façade de `JpaManager`), `SessionUtil` (session et rôles), `ValidationUtil` (contrôle des saisies). | `util/SessionUtil.java` |
-| `dto` | Objets de formulaire : les valeurs saisies avant leur conversion en entité. | `dto/contrat/ContratForm.java` |
-| `exceptions` | Erreurs métier communes (authentification, email déjà utilisé, règle métier violée). | `exceptions/RegleMetierException.java` |
+| `dto` | Objets de formulaire, un sous-paquet par module (`FormulaireContrat`, `FormulaireSinistre`, `FormulaireGarantie`, `FormulaireTypeAssurance`, `FormulaireUtilisateur`, `QuestionAssistant`) : les valeurs saisies et leur contrôle, avant leur conversion en entité. | `dto/contrat/FormulaireContrat.java` |
+| `exceptions` | Erreurs métier communes (authentification, email déjà utilisé, règle métier violée). `RegleMetierException` porte tout refus à montrer à l'utilisateur ; `RefusSinistreException` (P4) et `ContratIntrouvableException` (P3, réponse 404) en héritent, et les servlets n'ont qu'un `catch` pour elles. | `exceptions/RegleMetierException.java` |
 
 Les vues sont dans `src/main/webapp/WEB-INF/views/<module>/*.jsp`. Placées sous `WEB-INF`, elles ne sont jamais
 accessibles directement par une adresse : seule une servlet peut les afficher. Le gabarit commun (en-tête, menu par
 rôle, pied de page) est dans `WEB-INF/jspf/header.jspf` et `footer.jspf`, le jeton anti-CSRF dans
 `WEB-INF/jspf/csrf.jspf`. Les pages d'erreur (403, 404, 500, 503) sont déclarées dans `WEB-INF/web.xml`.
 
-Le module P5 (paiements) a gardé sa propre organisation : ses servlets appellent directement `PaiementDAO`, avec ses
-outils dans `util/paiement/`. Il n'y a pas de `service/paiement`.
+Le module P5 (paiements) suit le même découpage : ses servlets appellent `service/paiement/PaiementService`, qui porte
+les règles (règlement, annulation, génération de l'échéancier, totaux) et ouvre les transactions ; `PaiementDAO`
+ne fait que les requêtes. `PaiementDAO` et `StatsDAO` reçoivent une fabrique d'EntityManager (celle des tests, ou
+`JPAUtil` par défaut) au lieu d'un EntityManager unique. `StatsDAO` exécute ses requêtes d'agrégation en JDBC :
+la session Hibernate prête sa connexion (`Session.doReturningWork`), chaque requête part dans un `PreparedStatement`
+et le `ResultSet` est lu colonne par colonne.
 
 ## Le chemin d'une requête
 
@@ -59,8 +63,9 @@ sequenceDiagram
 3. **Service.** Il applique les règles métier (par exemple « une garantie n'entre dans un contrat que si son type la
    propose ») et ouvre une transaction quand plusieurs tables changent ensemble (activation d'un contrat et création
    de ses échéances, une par mois couvert, résiliation et annulation des impayés).
-4. **DAO.** Il lance la requête avec un `EntityManager` obtenu par `JPAUtil` (un par requête HTTP, refermé
-   ensuite ; c'est le service qui l'ouvre quand une même transaction couvre plusieurs DAO).
+4. **DAO.** Il lance la requête avec l'`EntityManager` que le service a ouvert par `JPAUtil.lire` ou
+   `JPAUtil.ecrire` (un par opération, refermé ensuite) ; une même transaction peut couvrir plusieurs DAO. Les
+   servlets n'ouvrent jamais d'`EntityManager` elles-mêmes.
 5. **Vue.** Après un POST réussi, la servlet redirige (une actualisation de la page ne renvoie pas le formulaire) ;
    pour un GET ou un formulaire en erreur, elle transmet les données à la JSP par `req.setAttribute(...)` puis
    `getRequestDispatcher("/WEB-INF/views/...").forward(...)`.

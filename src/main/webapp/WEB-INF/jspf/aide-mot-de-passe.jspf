@@ -1,7 +1,7 @@
 <%-- Aide sous le champ d'un nouveau mot de passe (inscription, changement de mot de passe, création d'un compte
      par l'administrateur). Directive include juste après le champ, dans le même <label>.
      La règle est visible dès l'ouverture du formulaire ; le petit script la tient à jour pendant la saisie
-     (trop court, longueur suffisante). Le serveur garde son propre contrôle (SaisieUtilisateur.MOT_DE_PASSE_MIN,
+     (trop court, longueur suffisante). Le serveur garde son propre contrôle (FormulaireUtilisateur.MOT_DE_PASSE_MIN,
      8 caractères) : sans script, l'aide reste affichée telle quelle et l'attribut minlength du champ suffit. --%>
 <%@ page pageEncoding="UTF-8" %>
 <small class="champ-aide" aria-live="polite">8 caractères au moins.</small>

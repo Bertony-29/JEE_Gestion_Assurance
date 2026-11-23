@@ -4,14 +4,13 @@ import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.model.paiement.StatutPaiement;
 import j2e_assurance.model.utilisateur.Utilisateur;
-import j2e_assurance.util.paiement.BaseTestP5;
+import j2e_assurance.persistence.BaseDeTest;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -23,19 +22,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Vérifie les requêtes du tableau de bord contre la vraie base PostgreSQL (jeu de démo chargé).
- * Ignoré si la variable {@code P5_TESTS_BASE_URL} n'est pas définie (voir {@link BaseTestP5}).
+ * Ignoré sans base de test configurée (condition commune de {@link BaseDeTest}).
  * Lecture seule : le tableau de bord n'écrit plus en base (les retards sont marqués en tâche de fond),
  * ce que vérifie un test sur un contrat et un paiement créés pour lui puis supprimés.
  */
-@EnabledIfEnvironmentVariable(named = "P5_TESTS_BASE_URL", matches = ".+")
-class StatsDAOTest {
+class StatsDAOBaseTest extends BaseDeTest {
 
     private static EntityManagerFactory emf;
     private static StatsDAO dao;
 
     @BeforeAll
     static void ouvrirBase() {
-        emf = BaseTestP5.ouvrir();
+        emf = ouvrirFabrique();
         dao = new StatsDAO(emf);
     }
 
@@ -59,6 +57,20 @@ class StatsDAOTest {
         assertEquals(compteurs.get("actifs"), valeurDe(parStatut, "ACTIF"));
         assertEquals(compteurs.get("expires"), valeurDe(parStatut, "EXPIRE"));
         assertEquals(compteurs.get("resilies"), valeurDe(parStatut, "RESILIE"));
+    }
+
+    @Test
+    void contratsParTypeCompteTousLesContrats() {
+        BigDecimal total = dao.contratsParType().stream()
+                .map(PointSerie::valeur)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        EntityManager em = emf.createEntityManager();
+        try {
+            long attendu = em.createQuery("SELECT COUNT(c) FROM Contrat c", Long.class).getSingleResult();
+            assertEquals(attendu, total.longValueExact(), "K2 : somme des contrats par type");
+        } finally {
+            em.close();
+        }
     }
 
     @Test

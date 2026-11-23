@@ -1,4 +1,4 @@
-package j2e_assurance.service.assistant;
+package j2e_assurance.dto.assistant;
 
 /**
  * Règles de validation d'une question posée à l'assistant (contrôle côté serveur).

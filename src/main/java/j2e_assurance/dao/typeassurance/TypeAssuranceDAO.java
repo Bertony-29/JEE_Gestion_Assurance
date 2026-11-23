@@ -17,12 +17,8 @@ import java.util.List;
  */
 public class TypeAssuranceDAO extends GenericDAO<TypeAssurance> {
 
-    /** GenericDAO garde son EntityManager en private : on garde notre propre référence. */
-    private final EntityManager em;
-
     public TypeAssuranceDAO(EntityManager em) {
         super(em, TypeAssurance.class);
-        this.em = em;
     }
 
     /**

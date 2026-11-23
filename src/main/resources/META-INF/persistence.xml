@@ -6,7 +6,7 @@
     xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_1.xsd"
     version="3.1">
 
-    <persistence-unit name="connexionSupabase">
+    <persistence-unit name="gestionAssurance">
 
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
         <class>j2e_assurance.model.utilisateur.Utilisateur</class>
@@ -23,12 +23,6 @@
             <property name="jakarta.persistence.jdbc.driver"
                       value="org.postgresql.Driver"/>
 
-            <property name="jakarta.persistence.jdbc.url"
-                      value="jdbc:postgresql://aws-0-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require&amp;connectTimeout=10&amp;socketTimeout=30&amp;tcpKeepAlive=true"/>
-
-            <property name="jakarta.persistence.jdbc.user"
-                      value="postgres.ijhizlqsurnohxecfryg"/>
-
             <property name="hibernate.hbm2ddl.auto"
                       value="none"/>
 
@@ -37,7 +31,7 @@
 
             <property name="hibernate.connection.provider_class"
                       value="org.hibernate.hikaricp.internal.HikariCPConnectionProvider"/>
-            <property name="hibernate.hikari.poolName" value="AssurFlowPool"/>
+            <property name="hibernate.hikari.poolName" value="GestionAssurancePool"/>
             <property name="hibernate.hikari.minimumIdle" value="0"/>
             <property name="hibernate.hikari.maximumPoolSize" value="2"/>
             <property name="hibernate.hikari.connectionTimeout" value="10000"/>

@@ -43,7 +43,7 @@
                                         <div class="contract-actions">
                                             <a class="table-link" href="${ctx}/garanties/modifier?id=${g.id}">Modifier</a>
                                             <form method="post" action="${ctx}/garanties/supprimer"
-                                                  onsubmit="return confirm('Supprimer cette garantie ?')">
+                                                  data-confirmer="Supprimer cette garantie ?">
                                                 <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                                                 <input type="hidden" name="id" value="<c:out value='${g.id}'/>">
                                                 <button class="danger-button" type="submit">Supprimer</button>

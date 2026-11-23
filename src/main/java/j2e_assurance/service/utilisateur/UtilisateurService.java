@@ -2,6 +2,7 @@ package j2e_assurance.service.utilisateur;
 
 import j2e_assurance.dao.utilisateur.RoleDAO;
 import j2e_assurance.dao.utilisateur.UtilisateurDAO;
+import j2e_assurance.dto.utilisateur.FormulaireUtilisateur;
 import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.model.utilisateur.Role;
@@ -10,7 +11,6 @@ import j2e_assurance.service.AuthService;
 import j2e_assurance.util.JPAUtil;
 import j2e_assurance.util.SessionUtil;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.PersistenceException;
 
 import java.time.LocalDate;
@@ -35,7 +35,7 @@ public class UtilisateurService {
         if (id == null) {
             return null;
         }
-        return lire(em -> {
+        return JPAUtil.lire(em -> {
             Utilisateur utilisateur = new UtilisateurDAO(em).trouver(id);
             if (utilisateur != null) {
                 utilisateur.getRole().getLibelle();
@@ -64,7 +64,7 @@ public class UtilisateurService {
      * @return les utilisateurs correspondants
      */
     public List<Utilisateur> rechercher(String texte, String libelle) {
-        return lire(em -> new UtilisateurDAO(em).rechercher(texte, libelle));
+        return JPAUtil.lire(em -> new UtilisateurDAO(em).rechercher(texte, libelle));
     }
 
     /**
@@ -77,7 +77,7 @@ public class UtilisateurService {
      * @throws EmailDejaUtiliseException si l'email est porté par un autre compte
      * @throws RegleMetierException      si l'utilisateur n'existe pas
      */
-    public Utilisateur modifierInformations(Long id, SaisieUtilisateur saisie) {
+    public Utilisateur modifierInformations(Long id, FormulaireUtilisateur saisie) {
         return ecrire(em -> {
             UtilisateurDAO dao = new UtilisateurDAO(em);
             Utilisateur utilisateur = exister(dao.trouver(id));
@@ -185,7 +185,7 @@ public class UtilisateurService {
      * @return libellé du compteur vers sa valeur, dans l'ordre d'affichage
      */
     public Map<String, Long> compteursAdmin() {
-        return lire(em -> {
+        return JPAUtil.lire(em -> {
             UtilisateurDAO dao = new UtilisateurDAO(em);
             Map<String, Long> compteurs = new LinkedHashMap<>();
             compteurs.put("Clients", dao.compterParRole(SessionUtil.CLIENT, false));
@@ -203,7 +203,7 @@ public class UtilisateurService {
      * @return libellé du compteur vers sa valeur, dans l'ordre d'affichage
      */
     public Map<String, Long> compteursAgent() {
-        return lire(em -> {
+        return JPAUtil.lire(em -> {
             UtilisateurDAO dao = new UtilisateurDAO(em);
             Map<String, Long> compteurs = new LinkedHashMap<>();
             compteurs.put("Clients", dao.compterParRole(SessionUtil.CLIENT, false));
@@ -225,14 +225,6 @@ public class UtilisateurService {
         return utilisateur;
     }
 
-    private static <R> R lire(Function<EntityManager, R> lecture) {
-        EntityManager em = JPAUtil.getEntityManager();
-        try {
-            return lecture.apply(em);
-        } finally {
-            em.close();
-        }
-    }
 
     /**
      * Compte les administrateurs actifs après avoir verrouillé le rôle ADMIN : deux changements croisés
@@ -243,31 +235,15 @@ public class UtilisateurService {
         return dao.compterParRole(SessionUtil.ADMIN, true);
     }
 
+    /** Écriture en transaction ({@link JPAUtil#ecrire}) ; une adresse email déjà prise devient un refus lisible. */
     private static <R> R ecrire(Function<EntityManager, R> ecriture) {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction transaction = em.getTransaction();
         try {
-            transaction.begin();
-            R resultat = ecriture.apply(em);
-            transaction.commit();
-            return resultat;
+            return JPAUtil.ecrire(ecriture);
         } catch (PersistenceException e) {
-            annuler(transaction);
             if (AuthService.estViolationUnicite(e)) {
                 throw new EmailDejaUtiliseException("Cette adresse email est déjà utilisée.");
             }
             throw e;
-        } catch (RuntimeException e) {
-            annuler(transaction);
-            throw e;
-        } finally {
-            em.close();
-        }
-    }
-
-    private static void annuler(EntityTransaction transaction) {
-        if (transaction.isActive()) {
-            transaction.rollback();
         }
     }
 }

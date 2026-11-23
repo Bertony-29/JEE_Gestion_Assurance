@@ -22,7 +22,7 @@
     <section class="contract-panel">
         <dl class="detail-list">
             <div><dt>Numéro</dt><dd><c:out value="${contrat.numero}"/></dd></div>
-            <div><dt>Statut</dt><dd><span class="status-badge status-<c:out value='${contrat.statut}'/>"><c:out value="${contrat.statut.libelle}"/></span></dd></div>
+            <div><dt>Statut</dt><dd><span class="pastille pastille-<c:out value='${contrat.statut}'/>"><c:out value="${contrat.statut.libelle}"/></span></dd></div>
             <div>
                 <dt>Client</dt>
                 <dd><a class="table-link" href="${ctx}/contrats?clientId=${contrat.client.id}"><c:out value="${contrat.client.prenom} ${contrat.client.nom}"/></a></dd>

@@ -2,7 +2,8 @@ package j2e_assurance.servlet.stats;
 
 import j2e_assurance.dao.stats.StatsDAO;
 import j2e_assurance.dao.stats.TableauDeBord;
-import j2e_assurance.util.paiement.SessionP5;
+import j2e_assurance.util.RequeteUtil;
+import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -27,10 +28,10 @@ public class StatistiquesServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!SessionP5.exiger(req, resp, "AGENT", "ADMIN")) {
+        if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT, SessionUtil.ADMIN)) {
             return;
         }
-        boolean estAdmin = "ADMIN".equals(SessionP5.role(req));
+        boolean estAdmin = SessionUtil.ADMIN.equals(SessionUtil.role(req));
         TableauDeBord tableau = statsDAO.tableauDeBord();
         if (estAdmin) {
             statsDAO.ajouterIndicateurs(tableau);
@@ -38,8 +39,7 @@ public class StatistiquesServlet extends HttpServlet {
         }
         poserAttributs(req, tableau);
         req.setAttribute("estAdmin", estAdmin);
-        SessionP5.poserLayout(req, "Statistiques", "statistiques");
-        req.getRequestDispatcher(VUE).forward(req, resp);
+        RequeteUtil.afficher(req, resp, VUE, "Statistiques", "statistiques");
     }
 
     /**
@@ -56,5 +56,7 @@ public class StatistiquesServlet extends HttpServlet {
         req.setAttribute("jsonContratsMois", TableauDeBord.enJson(tableau.getContratsParMois()));
         req.setAttribute("jsonEncaisseMois", TableauDeBord.enJson(tableau.getEncaisseParMois()));
         req.setAttribute("jsonPaiementsStatut", TableauDeBord.enJson(tableau.getMontantsParStatutPaiement()));
+        req.setAttribute("jsonContratsType", TableauDeBord.enJson(tableau.getContratsParType()));
+        req.setAttribute("jsonIndemnisationsMois", TableauDeBord.enJson(tableau.getIndemnisationsParMois()));
     }
 }

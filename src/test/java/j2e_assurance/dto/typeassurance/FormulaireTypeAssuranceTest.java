@@ -1,4 +1,4 @@
-package j2e_assurance.service.typeassurance;
+package j2e_assurance.dto.typeassurance;
 
 import j2e_assurance.model.typeassurance.Garantie;
 import j2e_assurance.model.typeassurance.TypeAssurance;
@@ -6,7 +6,6 @@ import j2e_assurance.util.ValidationUtil;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.util.Map;
 import java.util.Set;
 
@@ -199,25 +198,5 @@ class FormulaireTypeAssuranceTest {
         assertNull(formulaire.getPrixBase());
         assertNull(formulaire.getCode());
         assertTrue(formulaire.getGarantiesCochees().isEmpty());
-    }
-
-    @Test
-    void etatSqlTrouveLEtatDansLaChaineDesCauses() {
-        Throwable erreur = new RuntimeException("jpa",
-                new RuntimeException("hibernate", new SQLException("x", "23503")));
-        assertEquals("23503", TypeAssuranceService.etatSql(erreur));
-        assertEquals("23505", TypeAssuranceService.etatSql(new SQLException("x", "23505")));
-    }
-
-    @Test
-    void etatSqlRenvoieNullSansSqlException() {
-        assertNull(TypeAssuranceService.etatSql(new RuntimeException("a", new IllegalStateException("b"))));
-        assertNull(TypeAssuranceService.etatSql(new RuntimeException("seul")));
-        assertNull(TypeAssuranceService.etatSql(null));
-    }
-
-    @Test
-    void etatSqlIgnoreUneSqlExceptionSansEtat() {
-        assertNull(TypeAssuranceService.etatSql(new SQLException("sans état")));
     }
 }

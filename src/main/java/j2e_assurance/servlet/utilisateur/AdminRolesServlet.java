@@ -2,6 +2,7 @@ package j2e_assurance.servlet.utilisateur;
 
 import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.service.utilisateur.RoleService;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -36,8 +37,7 @@ public class AdminRolesServlet extends HttpServlet {
         if (!SessionUtil.exiger(request, response, SessionUtil.ADMIN)) {
             return;
         }
-        String chemin = request.getPathInfo();
-        if (chemin != null && !"/".equals(chemin)) {
+        if (RequeteUtil.segments(request).length > 0) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
@@ -53,8 +53,7 @@ public class AdminRolesServlet extends HttpServlet {
         if (!SessionUtil.exiger(request, response, SessionUtil.ADMIN)) {
             return;
         }
-        String chemin = request.getPathInfo() == null ? "" : request.getPathInfo();
-        switch (chemin) {
+        switch (RequeteUtil.action(request)) {
             case "/creer" -> creer(request, response);
             case "/renommer" -> renommer(request, response);
             case "/supprimer" -> supprimer(request, response);
@@ -124,8 +123,6 @@ public class AdminRolesServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setAttribute("roles", service.listerAvecNombre());
         request.setAttribute("erreurs", erreurs);
-        request.setAttribute("pageTitle", "Rôles");
-        request.setAttribute("activePage", "roles");
-        request.getRequestDispatcher(VUE).forward(request, response);
+        RequeteUtil.afficher(request, response, VUE, "Rôles", "roles");
     }
 }

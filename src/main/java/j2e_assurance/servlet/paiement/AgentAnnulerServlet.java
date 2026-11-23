@@ -1,8 +1,8 @@
 package j2e_assurance.servlet.paiement;
 
-import j2e_assurance.dao.paiement.PaiementDAO;
-import j2e_assurance.util.paiement.SessionP5;
-import j2e_assurance.util.paiement.Validateur;
+import j2e_assurance.service.paiement.PaiementService;
+import j2e_assurance.util.SessionUtil;
+import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -24,20 +24,20 @@ import java.util.Map;
 @WebServlet("/paiements/annuler")
 public class AgentAnnulerServlet extends HttpServlet {
 
-    private final PaiementDAO paiementDAO = new PaiementDAO();
+    private final PaiementService paiementService = new PaiementService();
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!SessionP5.exiger(req, resp, "AGENT", "ADMIN")) {
+        if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT, SessionUtil.ADMIN)) {
             return;
         }
         Map<String, String> erreurs = new LinkedHashMap<>();
-        Long id = Validateur.entierPositif(req.getParameter("id"), "Paiement", erreurs);
+        Long id = ValidationUtil.identifiant(req.getParameter("id"), "Paiement", erreurs);
 
         if (erreurs.isEmpty()) {
             try {
-                paiementDAO.annuler(id);
-                SessionP5.flash(req, "Le paiement n° " + id + " a été annulé.");
+                paiementService.annuler(id);
+                SessionUtil.flash(req, SessionUtil.SUCCES, "Le paiement n° " + id + " a été annulé.");
                 resp.sendRedirect(AgentPaiementsServlet.urlListe(req));
                 return;
             } catch (IllegalArgumentException | IllegalStateException e) {
@@ -46,6 +46,6 @@ public class AgentAnnulerServlet extends HttpServlet {
         }
 
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        AgentPaiementsServlet.afficher(req, resp, paiementDAO, erreurs);
+        AgentPaiementsServlet.afficher(req, resp, paiementService, erreurs);
     }
 }

@@ -1,11 +1,11 @@
 package j2e_assurance.servlet.paiement;
 
-import j2e_assurance.dao.paiement.PaiementDAO;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.paiement.ModePaiement;
 import j2e_assurance.model.paiement.Paiement;
-import j2e_assurance.util.paiement.SessionP5;
-import j2e_assurance.util.paiement.Validateur;
+import j2e_assurance.service.paiement.PaiementService;
+import j2e_assurance.util.SessionUtil;
+import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -29,18 +29,18 @@ import java.util.Map;
 @WebServlet("/paiements/enregistrer")
 public class AgentEnregistrerServlet extends HttpServlet {
 
-    private final PaiementDAO paiementDAO = new PaiementDAO();
+    private final PaiementService paiementService = new PaiementService();
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!SessionP5.exiger(req, resp, "AGENT", "ADMIN")) {
+        if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT, SessionUtil.ADMIN)) {
             return;
         }
         Map<String, String> erreurs = new LinkedHashMap<>();
-        Long id = Validateur.entierPositif(req.getParameter("id"), "Paiement", erreurs);
-        ModePaiement mode = Validateur.enumValeur(ModePaiement.class, req.getParameter("mode"),
+        Long id = ValidationUtil.identifiant(req.getParameter("id"), "Paiement", erreurs);
+        ModePaiement mode = ValidationUtil.enumeration(ModePaiement.class, req.getParameter("mode"),
                 "Mode de paiement", erreurs);
-        LocalDate date = Validateur.date(req.getParameter("date"), "Date de paiement", erreurs);
+        LocalDate date = ValidationUtil.date(req.getParameter("date"), "Date de paiement", erreurs);
         if (date != null && id != null) {
             String erreurDate = erreurDatePaiement(date, debutDuContrat(id), LocalDate.now());
             if (erreurDate != null) {
@@ -50,8 +50,8 @@ public class AgentEnregistrerServlet extends HttpServlet {
 
         if (erreurs.isEmpty()) {
             try {
-                paiementDAO.payer(id, mode, date);
-                SessionP5.flash(req, "Le paiement n° " + id + " a été enregistré.");
+                paiementService.payer(id, mode, date);
+                SessionUtil.flash(req, SessionUtil.SUCCES, "Le paiement n° " + id + " a été enregistré.");
                 resp.sendRedirect(AgentPaiementsServlet.urlListe(req));
                 return;
             } catch (IllegalArgumentException | IllegalStateException e) {
@@ -61,7 +61,7 @@ public class AgentEnregistrerServlet extends HttpServlet {
 
         req.setAttribute("ligneEnErreur", id);
         resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        AgentPaiementsServlet.afficher(req, resp, paiementDAO, erreurs);
+        AgentPaiementsServlet.afficher(req, resp, paiementService, erreurs);
     }
 
     /**
@@ -85,8 +85,8 @@ public class AgentEnregistrerServlet extends HttpServlet {
 
     /** Début du contrat de l'échéance, ou {@code null} si l'échéance ou son contrat est introuvable. */
     private LocalDate debutDuContrat(Long paiementId) {
-        Paiement paiement = paiementDAO.trouverParId(paiementId);
-        Contrat contrat = paiement == null ? null : paiementDAO.chargerContrat(paiement.getContrat().getId());
+        Paiement paiement = paiementService.trouverParId(paiementId);
+        Contrat contrat = paiement == null ? null : paiementService.chargerContrat(paiement.getContrat().getId());
         return contrat == null ? null : contrat.getDateDebut();
     }
 }

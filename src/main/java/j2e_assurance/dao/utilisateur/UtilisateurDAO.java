@@ -14,14 +14,12 @@ import java.util.Optional;
  * Accès aux utilisateurs. Les adresses email sont comparées en minuscules.
  */
 public class UtilisateurDAO extends GenericDAO<Utilisateur> {
-    private EntityManager entityManager;
 
     /**
-     * @param entityManager gestionnaire d'entités de la requête en cours
+     * @param em gestionnaire d'entités de la requête en cours
      */
-    public UtilisateurDAO(EntityManager entityManager){
-        super(entityManager, Utilisateur.class);
-        this.entityManager = entityManager;
+    public UtilisateurDAO(EntityManager em){
+        super(em, Utilisateur.class);
     }
 
     /**
@@ -36,7 +34,7 @@ public class UtilisateurDAO extends GenericDAO<Utilisateur> {
             throw new IllegalArgumentException("L'email ne doit pas être vide.");
         }
 
-        return entityManager.createQuery(
+        return em.createQuery(
                         "select u from Utilisateur u join fetch u.role where lower(u.email) = :email", Utilisateur.class)
                     .setParameter("email", email.trim().toLowerCase(Locale.ROOT))
                     .getResultStream()
@@ -50,7 +48,7 @@ public class UtilisateurDAO extends GenericDAO<Utilisateur> {
      * @return le libellé du rôle, ou vide si l'utilisateur est introuvable ou désactivé
      */
     public Optional<String> roleSiActif(Long id) {
-        return entityManager.createQuery("select r.libelle from Utilisateur u join u.role r"
+        return em.createQuery("select r.libelle from Utilisateur u join u.role r"
                         + " where u.id = :id and u.actif = true", String.class)
                 .setParameter("id", id)
                 .getResultStream()
@@ -78,42 +76,13 @@ public class UtilisateurDAO extends GenericDAO<Utilisateur> {
         if (email == null || email.isBlank()) {
             throw new IllegalArgumentException("L'email ne doit pas être vide.");
         }
-        TypedQuery<Long> requete = entityManager.createQuery("select count(u) from Utilisateur u"
+        TypedQuery<Long> requete = em.createQuery("select count(u) from Utilisateur u"
                         + " where lower(u.email) = :email" + (exclureId != null ? " and u.id <> :exclure" : ""), Long.class)
                 .setParameter("email", email.trim().toLowerCase(Locale.ROOT));
         if (exclureId != null) {
             requete.setParameter("exclure", exclureId);
         }
         return requete.getSingleResult() > 0;
-    }
-
-    /**
-     * Utilisateurs d'un rôle donné.
-     *
-     * @param libelle libellé du rôle
-     * @return les utilisateurs de ce rôle
-     */
-    public List<Utilisateur> trouverParRole(String libelle){
-        if (libelle == null || libelle.isBlank()) {
-            throw new IllegalArgumentException("Le libelle du rôle ne doit pas être vide.");
-        }
-
-        return entityManager.createQuery("select u from Utilisateur u where u.role.libelle = :libelle"
-                + " order by u.nom, u.prenom, u.id", Utilisateur.class)
-        .setParameter("libelle", libelle)
-        .getResultList();
-
-    }
-
-    /**
-     * Utilisateurs actifs.
-     *
-     * @return les utilisateurs dont le compte est actif
-     */
-    public List<Utilisateur> trouverTousActifs(){
-        return entityManager.createQuery("select u from Utilisateur u where u.actif = true"
-                + " order by u.nom, u.prenom, u.id", Utilisateur.class)
-        .getResultList();
     }
 
     /**
@@ -132,7 +101,7 @@ public class UtilisateurDAO extends GenericDAO<Utilisateur> {
             jpql.append(" and r.libelle = :libelle");
         }
         jpql.append(" order by u.nom, u.prenom, u.id");
-        TypedQuery<Utilisateur> requete = entityManager.createQuery(jpql.toString(), Utilisateur.class);
+        TypedQuery<Utilisateur> requete = em.createQuery(jpql.toString(), Utilisateur.class);
         if (texte != null) {
             requete.setParameter("motif", "%" + echapper(texte.toLowerCase(Locale.ROOT)) + "%");
         }
@@ -150,7 +119,7 @@ public class UtilisateurDAO extends GenericDAO<Utilisateur> {
      * @return le nombre d'utilisateurs
      */
     public long compterParRole(String libelle, boolean actifsSeulement) {
-        return entityManager.createQuery("select count(u) from Utilisateur u where u.role.libelle = :libelle"
+        return em.createQuery("select count(u) from Utilisateur u where u.role.libelle = :libelle"
                         + (actifsSeulement ? " and u.actif = true" : ""), Long.class)
                 .setParameter("libelle", libelle)
                 .getSingleResult();
@@ -162,7 +131,7 @@ public class UtilisateurDAO extends GenericDAO<Utilisateur> {
      * @return le nombre d'utilisateurs inactifs
      */
     public long compterInactifs() {
-        return entityManager.createQuery("select count(u) from Utilisateur u where u.actif = false", Long.class)
+        return em.createQuery("select count(u) from Utilisateur u where u.actif = false", Long.class)
                 .getSingleResult();
     }
 
@@ -174,7 +143,7 @@ public class UtilisateurDAO extends GenericDAO<Utilisateur> {
      * @return le nombre d'inscriptions
      */
     public long compterInscritsDepuis(String libelle, LocalDateTime depuis) {
-        return entityManager.createQuery("select count(u) from Utilisateur u where u.role.libelle = :libelle"
+        return em.createQuery("select count(u) from Utilisateur u where u.role.libelle = :libelle"
                         + " and u.dateInscription >= :depuis", Long.class)
                 .setParameter("libelle", libelle)
                 .setParameter("depuis", depuis)

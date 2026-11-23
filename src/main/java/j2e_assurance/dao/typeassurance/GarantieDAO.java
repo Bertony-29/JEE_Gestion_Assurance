@@ -14,11 +14,8 @@ import java.util.List;
  */
 public class GarantieDAO extends GenericDAO<Garantie> {
 
-    private final EntityManager em;
-
     public GarantieDAO(EntityManager em) {
         super(em, Garantie.class);
-        this.em = em;
     }
 
     /** Toutes les garanties, triées par nom (pour les listes et cases à cocher). */

@@ -2,6 +2,7 @@ package j2e_assurance.servlet.utilisateur;
 
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.service.utilisateur.UtilisateurService;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -37,9 +38,9 @@ public class AgentClientsServlet extends HttpServlet {
         if (!SessionUtil.exiger(request, response, SessionUtil.AGENT)) {
             return;
         }
-        String chemin = request.getPathInfo();
+        String action = RequeteUtil.action(request);
         request.setAttribute("activePage", "clients");
-        if (chemin == null || "/".equals(chemin)) {
+        if ("/".equals(action)) {
             Map<String, String> erreurs = new LinkedHashMap<>();
             String q = ValidationUtil.texteFacultatif(request.getParameter("q"), "q", 100, erreurs);
             request.setAttribute("clients", service.rechercher(q, SessionUtil.CLIENT));
@@ -47,7 +48,7 @@ public class AgentClientsServlet extends HttpServlet {
             request.setAttribute("erreurs", erreurs);
             request.setAttribute("pageTitle", "Clients");
             request.getRequestDispatcher(VUE_LISTE).forward(request, response);
-        } else if ("/fiche".equals(chemin)) {
+        } else if ("/fiche".equals(action)) {
             Utilisateur client = service.trouverClient(ValidationUtil.identifiantOuNull(request.getParameter("id")));
             if (client == null) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);

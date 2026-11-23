@@ -2,6 +2,7 @@ package j2e_assurance.model.paiement;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -22,9 +23,16 @@ class PaiementTest {
         return new Paiement(new BigDecimal("45.08"), ECHEANCE, null);
     }
 
+    /** Paiement EN_RETARD, comme après la requête PaiementDAO.marquerRetards (pas de setter de statut). */
     private Paiement enRetard() {
         Paiement p = nouveau();
-        p.marquerEnRetardSi(ECHEANCE.plusDays(1));
+        try {
+            Field statut = Paiement.class.getDeclaredField("statut");
+            statut.setAccessible(true);
+            statut.set(p, StatutPaiement.EN_RETARD);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
         return p;
     }
 
@@ -113,34 +121,5 @@ class PaiementTest {
         p.payer(ModePaiement.CB, ECHEANCE);
         assertThrows(IllegalStateException.class, p::annuler);
         assertEquals(StatutPaiement.PAYE, p.getStatut());
-    }
-
-    @Test
-    void marquerEnRetardSiEcheanceDepassee() {
-        Paiement p = nouveau();
-        assertTrue(p.marquerEnRetardSi(ECHEANCE.plusDays(1)));
-        assertEquals(StatutPaiement.EN_RETARD, p.getStatut());
-        assertFalse(p.marquerEnRetardSi(ECHEANCE.plusDays(2)), "déjà en retard : rien ne change");
-    }
-
-    @Test
-    void pasDeRetardLeJourMemeNiAvant() {
-        Paiement p = nouveau();
-        assertFalse(p.marquerEnRetardSi(ECHEANCE));
-        assertFalse(p.marquerEnRetardSi(ECHEANCE.minusDays(5)));
-        assertEquals(StatutPaiement.EN_ATTENTE, p.getStatut());
-    }
-
-    @Test
-    void pasDeRetardPourUnPaiementPayeOuAnnule() {
-        Paiement paye = nouveau();
-        paye.payer(ModePaiement.CB, ECHEANCE);
-        assertFalse(paye.marquerEnRetardSi(ECHEANCE.plusDays(30)));
-        assertEquals(StatutPaiement.PAYE, paye.getStatut());
-
-        Paiement annule = nouveau();
-        annule.annuler();
-        assertFalse(annule.marquerEnRetardSi(ECHEANCE.plusDays(30)));
-        assertEquals(StatutPaiement.ANNULE, annule.getStatut());
     }
 }

@@ -3,7 +3,7 @@ package j2e_assurance.service.sinistre;
 import j2e_assurance.dao.sinistre.CommentaireSinistreDAO;
 import j2e_assurance.dao.sinistre.PieceJustificativeDAO;
 import j2e_assurance.dao.sinistre.SinistreDAO;
-import j2e_assurance.dto.sinistre.SinistreForm;
+import j2e_assurance.dto.sinistre.FormulaireSinistre;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.contrat.StatutContrat;
 import j2e_assurance.model.sinistre.CommentaireSinistre;
@@ -13,7 +13,6 @@ import j2e_assurance.model.sinistre.StatutSinistre;
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.util.JPAUtil;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.LockModeType;
 
 import java.io.IOException;
@@ -28,6 +27,7 @@ import java.util.Map;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Règles métier des sinistres : déclaration avec pièces, propriété, machine à états,
@@ -81,57 +81,49 @@ public class SinistreService {
      * En cas d'échec, aucun fichier ni aucune ligne ne reste.
      *
      * @param clientId client connecté
-     * @param form formulaire déjà validé par {@link SinistreForm#valider()}
+     * @param form formulaire déjà validé par {@link FormulaireSinistre#valider()}
      * @param pieces pièces contrôlées (au plus {@link ControlePieces#MAX_PIECES})
      * @return le sinistre créé
      * @throws RefusSinistreException si le contrat n'est pas au client, n'est pas actif,
      *                                ou si la date sort de la période du contrat
      */
-    public Sinistre declarer(Long clientId, SinistreForm form, List<PieceRecue> pieces) {
+    public Sinistre declarer(Long clientId, FormulaireSinistre form, List<PieceRecue> pieces) {
         verifierLot(pieces, 0);
         List<String> fichiers = new ArrayList<>();
-        try (EntityManager em = JPAUtil.getEntityManager()) {
-            EntityTransaction tx = em.getTransaction();
-            try {
-                tx.begin();
-                SinistreDAO sinistreDAO = new SinistreDAO(em);
-                Contrat contrat = sinistreDAO.trouverContrat(form.getContratIdValeur());
-                if (contrat == null || !Objects.equals(contrat.getClient().getId(), clientId)) {
-                    throw RefusSinistreException.regle("contratId", "Choisissez un de vos contrats.");
-                }
-                if (contrat.getStatut() != StatutContrat.ACTIF) {
-                    throw RefusSinistreException.regle("contratId", "Le contrat doit être actif.");
-                }
-                LocalDate date = form.getDateSinistreValeur();
-                if (date.isAfter(LocalDate.now())) {
-                    throw RefusSinistreException.regle("dateSinistre",
-                            "La date du sinistre ne peut pas être dans le futur.");
-                }
-                if (date.isBefore(contrat.getDateDebut()) || date.isAfter(contrat.getDateFin())) {
-                    throw RefusSinistreException.regle("dateSinistre",
-                            "La date du sinistre doit être comprise dans la période du contrat (du "
-                                    + contrat.getDateDebut().format(FORMAT_DATE) + " au "
-                                    + contrat.getDateFin().format(FORMAT_DATE) + ").");
-                }
-
-                Sinistre sinistre = new Sinistre();
-                sinistre.setNumero(nouveauNumero(sinistreDAO));
-                sinistre.setContrat(contrat);
-                sinistre.setDateSinistre(date);
-                sinistre.setTypeSinistre(form.getTypeSinistre());
-                sinistre.setDescription(form.getDescription());
-                sinistre.setMontantEstime(form.getMontantEstimeValeur());
-                sinistreDAO.ajouter(sinistre);
-
-                enregistrerPieces(em, sinistre, pieces, fichiers);
-                tracer(em, sinistre, clientId, "Sinistre déclaré.");
-                tx.commit();
-                return sinistre;
-            } catch (RuntimeException exception) {
-                annuler(tx, fichiers);
-                throw exception;
+        return ecrireAvecPieces(fichiers, em -> {
+            SinistreDAO sinistreDAO = new SinistreDAO(em);
+            Contrat contrat = sinistreDAO.trouverContrat(form.getContratIdValeur());
+            if (contrat == null || !Objects.equals(contrat.getClient().getId(), clientId)) {
+                throw RefusSinistreException.regle("contratId", "Choisissez un de vos contrats.");
             }
-        }
+            if (contrat.getStatut() != StatutContrat.ACTIF) {
+                throw RefusSinistreException.regle("contratId", "Le contrat doit être actif.");
+            }
+            LocalDate date = form.getDateSinistreValeur();
+            if (date.isAfter(LocalDate.now())) {
+                throw RefusSinistreException.regle("dateSinistre",
+                        "La date du sinistre ne peut pas être dans le futur.");
+            }
+            if (date.isBefore(contrat.getDateDebut()) || date.isAfter(contrat.getDateFin())) {
+                throw RefusSinistreException.regle("dateSinistre",
+                        "La date du sinistre doit être comprise dans la période du contrat (du "
+                                + contrat.getDateDebut().format(FORMAT_DATE) + " au "
+                                + contrat.getDateFin().format(FORMAT_DATE) + ").");
+            }
+
+            Sinistre sinistre = new Sinistre();
+            sinistre.setNumero(nouveauNumero(sinistreDAO));
+            sinistre.setContrat(contrat);
+            sinistre.setDateSinistre(date);
+            sinistre.setTypeSinistre(form.getTypeSinistre());
+            sinistre.setDescription(form.getDescription());
+            sinistre.setMontantEstime(form.getMontantEstimeValeur());
+            sinistreDAO.ajouter(sinistre);
+
+            enregistrerPieces(em, sinistre, pieces, fichiers);
+            tracer(em, sinistre, clientId, "Sinistre déclaré.");
+            return sinistre;
+        });
     }
 
     /**
@@ -147,28 +139,21 @@ public class SinistreService {
             throw RefusSinistreException.regle("pieces", "Choisissez au moins un fichier.");
         }
         List<String> fichiers = new ArrayList<>();
-        try (EntityManager em = JPAUtil.getEntityManager()) {
-            EntityTransaction tx = em.getTransaction();
-            try {
-                tx.begin();
-                Sinistre sinistre = new SinistreDAO(em).trouverDetail(sinistreId);
-                if (sinistre == null || !Objects.equals(sinistre.getContrat().getClient().getId(), clientId)) {
-                    throw RefusSinistreException.introuvable();
-                }
-                em.lock(sinistre, LockModeType.PESSIMISTIC_WRITE);
-                if (!accepteDesPieces(sinistre.getStatut())) {
-                    throw RefusSinistreException.regle("pieces",
-                            "On ne peut plus ajouter de pièce à un sinistre "
-                                    + sinistre.getStatut().getLibelle().toLowerCase(Locale.FRENCH) + ".");
-                }
-                verifierLot(pieces, new PieceJustificativeDAO(em).compterParSinistre(sinistreId));
-                enregistrerPieces(em, sinistre, pieces, fichiers);
-                tx.commit();
-            } catch (RuntimeException exception) {
-                annuler(tx, fichiers);
-                throw exception;
+        ecrireAvecPieces(fichiers, em -> {
+            Sinistre sinistre = new SinistreDAO(em).trouverDetail(sinistreId);
+            if (sinistre == null || !Objects.equals(sinistre.getContrat().getClient().getId(), clientId)) {
+                throw RefusSinistreException.introuvable();
             }
-        }
+            em.lock(sinistre, LockModeType.PESSIMISTIC_WRITE);
+            if (!accepteDesPieces(sinistre.getStatut())) {
+                throw RefusSinistreException.regle("pieces",
+                        "On ne peut plus ajouter de pièce à un sinistre "
+                                + sinistre.getStatut().getLibelle().toLowerCase(Locale.FRENCH) + ".");
+            }
+            verifierLot(pieces, new PieceJustificativeDAO(em).compterParSinistre(sinistreId));
+            enregistrerPieces(em, sinistre, pieces, fichiers);
+            return null;
+        });
     }
 
     /**
@@ -341,7 +326,7 @@ public class SinistreService {
      *
      * @param agentId agent connecté
      * @param sinistreId sinistre visé (statut {@code ACCEPTE})
-     * @param montant montant strictement positif, au plus {@link SinistreForm#MONTANT_MAX}
+     * @param montant montant strictement positif, au plus {@link FormulaireSinistre#MONTANT_MAX}
      *                (colonne {@code NUMERIC(12,2)})
      * @throws RefusSinistreException introuvable, statut incompatible ou montant invalide
      */
@@ -350,8 +335,8 @@ public class SinistreService {
             throw RefusSinistreException.regle("montant",
                     "Le montant d'indemnisation doit être strictement positif.");
         }
-        if (montant.compareTo(SinistreForm.MONTANT_MAX) > 0) {
-            throw RefusSinistreException.regle("montant", SinistreForm.MESSAGE_MONTANT_MAX);
+        if (montant.compareTo(FormulaireSinistre.MONTANT_MAX) > 0) {
+            throw RefusSinistreException.regle("montant", FormulaireSinistre.MESSAGE_MONTANT_MAX);
         }
         ecrire(sinistreId, (em, sinistre) -> {
             StatutSinistre avant = sinistre.getStatut();
@@ -404,23 +389,14 @@ public class SinistreService {
         if (sinistreId == null) {
             throw RefusSinistreException.introuvable();
         }
-        try (EntityManager em = JPAUtil.getEntityManager()) {
-            EntityTransaction tx = em.getTransaction();
-            try {
-                tx.begin();
-                Sinistre sinistre = em.find(Sinistre.class, sinistreId, LockModeType.PESSIMISTIC_WRITE);
-                if (sinistre == null) {
-                    throw RefusSinistreException.introuvable();
-                }
-                operation.appliquer(em, sinistre);
-                tx.commit();
-            } catch (RuntimeException exception) {
-                if (tx.isActive()) {
-                    tx.rollback();
-                }
-                throw exception;
+        JPAUtil.ecrire(em -> {
+            Sinistre sinistre = em.find(Sinistre.class, sinistreId, LockModeType.PESSIMISTIC_WRITE);
+            if (sinistre == null) {
+                throw RefusSinistreException.introuvable();
             }
-        }
+            operation.appliquer(em, sinistre);
+            return null;
+        });
     }
 
     private static void transition(Sinistre sinistre, StatutSinistre cible) {
@@ -469,11 +445,17 @@ public class SinistreService {
         new CommentaireSinistreDAO(em).ajouter(commentaire);
     }
 
-    private void annuler(EntityTransaction tx, List<String> fichiers) {
-        if (tx.isActive()) {
-            tx.rollback();
+    /**
+     * Écrit en transaction ({@link JPAUtil#ecrire}) ; si l'écriture échoue, les fichiers déjà déposés sur le
+     * disque sont supprimés, pour que le disque reste d'accord avec la base.
+     */
+    private <R> R ecrireAvecPieces(List<String> fichiers, Function<EntityManager, R> ecriture) {
+        try {
+            return JPAUtil.ecrire(ecriture);
+        } catch (RuntimeException exception) {
+            fichiers.forEach(stockage::supprimer);
+            throw exception;
         }
-        fichiers.forEach(stockage::supprimer);
     }
 
     private static String nouveauNumero(SinistreDAO dao) {

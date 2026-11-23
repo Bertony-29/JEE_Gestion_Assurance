@@ -12,11 +12,8 @@ import java.util.List;
  */
 public class PieceJustificativeDAO extends GenericDAO<PieceJustificative> {
 
-    private final EntityManager em;
-
     public PieceJustificativeDAO(EntityManager em) {
         super(em, PieceJustificative.class);
-        this.em = em;
     }
 
     /**

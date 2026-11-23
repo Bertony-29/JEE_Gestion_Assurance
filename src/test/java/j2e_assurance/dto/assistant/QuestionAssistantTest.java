@@ -1,4 +1,4 @@
-package j2e_assurance.service.assistant;
+package j2e_assurance.dto.assistant;
 
 import org.junit.jupiter.api.Test;
 

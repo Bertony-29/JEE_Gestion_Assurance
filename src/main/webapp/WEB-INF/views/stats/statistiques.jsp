@@ -7,7 +7,7 @@
   guillemets en &#034;, que le navigateur ne décode pas dans un <script>, et JSON.parse échouerait.
   L'échappement est fait côté Java par TableauDeBord.enJson.
 
-  Les parcours lisent la valeur d'un chiffre clé sur la ligne qui suit son libellé (« >Encaissé</span> ») :
+  Les parcours lisent la valeur d'un chiffre clé sur la ligne qui suit son libellé (« >Chiffre d'affaires</span> ») :
   chaque libellé reste dans un <span> et sa valeur sur la ligne suivante, sans rien entre les deux.
   Mise en page et couleurs des graphiques : app.css, partie « Statistiques (graphiques) ».
 --%>
@@ -34,10 +34,10 @@
             <article class="carte carte-inverse chiffre stats-vedette">
                 <span class="chiffre-libelle">Résultat technique</span>
                 <p class="chiffre-valeur num"><fmt:formatNumber value="${tableau.resultatTechnique.resultat}" minFractionDigits="2" maxFractionDigits="2"/>&nbsp;<span class="chiffre-unite">€</span></p>
-                <p class="chiffre-note">Encaissé moins indemnisé</p>
+                <p class="chiffre-note">Chiffre d'affaires moins indemnisations</p>
             </article>
             <article class="carte chiffre">
-                <span class="chiffre-libelle">Encaissé</span>
+                <span class="chiffre-libelle">Chiffre d'affaires</span>
                 <p class="chiffre-valeur num"><fmt:formatNumber value="${tableau.resultatTechnique.encaisse}" minFractionDigits="2" maxFractionDigits="2"/>&nbsp;<span class="chiffre-unite">€</span></p>
                 <p class="chiffre-note">Paiements payés, toutes périodes</p>
             </article>
@@ -91,12 +91,20 @@
                 <div class="stats-zone"><canvas id="graphContratsStatut" role="img" aria-label="Barres horizontales du nombre de contrats par statut"></canvas></div>
             </section>
             <section class="carte stats-graphique">
+                <div class="carte-titre"><h3>Contrats par type d'assurance</h3></div>
+                <div class="stats-zone"><canvas id="graphContratsType" role="img" aria-label="Histogramme du nombre de contrats par type d'assurance, tous statuts"></canvas></div>
+            </section>
+            <section class="carte stats-graphique">
                 <div class="carte-titre"><h3>Nouveaux contrats par mois</h3></div>
                 <div class="stats-zone"><canvas id="graphContratsMois" role="img" aria-label="Courbe du nombre de nouveaux contrats par mois"></canvas></div>
             </section>
             <section class="carte stats-graphique">
                 <div class="carte-titre"><h3>Encaissé par mois (€)</h3></div>
                 <div class="stats-zone"><canvas id="graphEncaisseMois" role="img" aria-label="Courbe des montants encaissés par mois, en euros"></canvas></div>
+            </section>
+            <section class="carte stats-graphique">
+                <div class="carte-titre"><h3>Indemnisations par mois (€)</h3></div>
+                <div class="stats-zone"><canvas id="graphIndemnisationsMois" role="img" aria-label="Courbe des montants indemnisés par mois de déclaration du sinistre, en euros"></canvas></div>
             </section>
             <section class="carte stats-graphique">
                 <div class="carte-titre"><h3>Montants des paiements par statut (€)</h3></div>
@@ -111,6 +119,8 @@
     <script type="application/json" id="donnees-contrats-mois">${jsonContratsMois}</script>
     <script type="application/json" id="donnees-encaisse-mois">${jsonEncaisseMois}</script>
     <script type="application/json" id="donnees-paiements-statut">${jsonPaiementsStatut}</script>
+    <script type="application/json" id="donnees-contrats-type">${jsonContratsType}</script>
+    <script type="application/json" id="donnees-indemnisations-mois">${jsonIndemnisationsMois}</script>
 
     <section class="pile" aria-labelledby="titre-relances">
         <h2 id="titre-relances" class="stats-intertitre">Clients à relancer</h2>
