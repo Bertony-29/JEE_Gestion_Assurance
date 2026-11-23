@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!--/* Page « Mes paiements » du client connecté (module P5), préparée par ClientPaiementsController.
+     Adresses : GET /espace-client/paiements (filtre) ; formulaire POST /espace-client/paiements/payer.
+     Modèle : filtre, paiements, totaux (paye, du, total), modes, nomsTypes (identifiant de type vers nom), erreurs,
+     ligneEnErreur et modeSaisi (après un refus), pageTitle, activePage. Le message flash est affiché par le
+     gabarit. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">ESPACE CLIENT</p>
+            <h1>Mes paiements</h1>
+            <p>Consultez vos échéances et réglez celles qui sont dues.</p>
+        </div>
+        <nav class="contract-heading-actions" aria-label="Filtres des paiements">
+            <a th:href="@{/espace-client/paiements(filtre='tout')}" th:class="${filtre == 'tout'} ? 'primary-button' : 'secondary-button'">Historique</a>
+            <a th:href="@{/espace-client/paiements(filtre='effectues')}" th:class="${filtre == 'effectues'} ? 'primary-button' : 'secondary-button'">Effectués</a>
+            <a th:href="@{/espace-client/paiements(filtre='attente')}" th:class="${filtre == 'attente'} ? 'primary-button' : 'secondary-button'">En attente</a>
+            <a th:href="@{/espace-client/paiements(filtre='echeances')}" th:class="${filtre == 'echeances'} ? 'primary-button' : 'secondary-button'">Échéances à 30 jours</a>
+        </nav>
+    </div>
+
+    <div th:if="${not #maps.isEmpty(erreurs)}" class="alert alert-error">
+        <ul>
+            <li th:each="e : ${erreurs}"><th:block th:if="${not #strings.isEmpty(e.key)}">[[${e.key}]] : </th:block>[[${e.value}]]</li>
+        </ul>
+    </div>
+
+    <div class="contract-stats" aria-label="Totaux de la liste affichée">
+        <article><span>Payé</span><strong th:text="${@vue.euros(totaux['paye'])}">0,00 €</strong></article>
+        <article><span>Reste dû</span><strong th:text="${@vue.euros(totaux['du'])}">0,00 €</strong></article>
+        <article><span>Total hors annulés</span><strong th:text="${@vue.euros(totaux['total'])}">0,00 €</strong></article>
+    </div>
+
+    <section class="contract-panel">
+        <div class="contract-table-wrapper">
+            <table class="contract-table">
+                <thead>
+                <tr>
+                    <th>Échéance</th>
+                    <th>Contrat</th>
+                    <th>Montant</th>
+                    <th>Statut</th>
+                    <th>Règlement</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${paiements}" th:with="enErreur=${ligneEnErreur != null and ligneEnErreur == p.id}">
+                    <td th:text="${@vue.date(p.dateEcheance)}">01/01/2026</td>
+                    <td><strong th:text="${p.contrat.numero}">CTR</strong> ([[${nomsTypes[p.contrat.typeAssuranceId]}]])</td>
+                    <td class="sans-retour"><strong th:text="${@vue.euros(p.montant)}">0,00 €</strong></td>
+                    <td><th:block th:replace="~{fragments/paiement :: badge(${p.statut})}"/></td>
+                    <td>
+                        <span th:if="${p.statut.name() == 'PAYE'}" class="date-range">le [[${@vue.date(p.datePaiement)}]],
+                            [[${p.mode != null ? p.mode.libelle : ''}]]</span>
+                    </td>
+                    <td>
+                        <form th:if="${p.statut.estDu()}" class="contract-actions" method="post"
+                              th:action="@{/espace-client/paiements/payer}">
+                            <input type="hidden" name="id" th:value="${p.id}">
+                            <input type="hidden" name="filtre" th:value="${filtre}">
+                            <select name="mode" aria-label="Mode de paiement">
+                                <option th:each="m : ${modes}" th:value="${m.name()}"
+                                        th:selected="${enErreur and m.name() == modeSaisi}" th:text="${m.libelle}">Mode</option>
+                            </select>
+                            <button class="secondary-button" type="submit">Payer</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(paiements)}">
+                    <td class="empty-table" colspan="6">Aucun paiement pour ce filtre.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</th:block>
+</body>
+</html>
