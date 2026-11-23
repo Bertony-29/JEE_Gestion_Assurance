@@ -60,6 +60,20 @@ class StatsDAOBaseTest extends BaseDeTest {
     }
 
     @Test
+    void contratsParTypeCompteTousLesContrats() {
+        BigDecimal total = dao.contratsParType().stream()
+                .map(PointSerie::valeur)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        EntityManager em = emf.createEntityManager();
+        try {
+            long attendu = em.createQuery("SELECT COUNT(c) FROM Contrat c", Long.class).getSingleResult();
+            assertEquals(attendu, total.longValueExact(), "K2 : somme des contrats par type");
+        } finally {
+            em.close();
+        }
+    }
+
+    @Test
     void tauxRecouvrementEntreZeroEtCentOuNull() {
         BigDecimal taux = dao.tauxRecouvrement();
         if (taux != null) {

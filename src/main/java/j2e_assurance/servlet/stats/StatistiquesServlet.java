@@ -57,5 +57,7 @@ public class StatistiquesServlet extends HttpServlet {
         req.setAttribute("jsonContratsMois", TableauDeBord.enJson(tableau.getContratsParMois()));
         req.setAttribute("jsonEncaisseMois", TableauDeBord.enJson(tableau.getEncaisseParMois()));
         req.setAttribute("jsonPaiementsStatut", TableauDeBord.enJson(tableau.getMontantsParStatutPaiement()));
+        req.setAttribute("jsonContratsType", TableauDeBord.enJson(tableau.getContratsParType()));
+        req.setAttribute("jsonIndemnisationsMois", TableauDeBord.enJson(tableau.getIndemnisationsParMois()));
     }
 }

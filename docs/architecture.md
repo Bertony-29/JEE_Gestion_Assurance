@@ -27,7 +27,9 @@ rôle, pied de page) est dans `WEB-INF/jspf/header.jspf` et `footer.jspf`, le je
 Le module P5 (paiements) suit le même découpage : ses servlets appellent `service/paiement/PaiementService`, qui porte
 les règles (règlement, annulation, génération de l'échéancier, totaux) et ouvre les transactions ; `PaiementDAO`
 ne fait que les requêtes. `PaiementDAO` et `StatsDAO` reçoivent une fabrique d'EntityManager (celle des tests, ou
-`JPAUtil` par défaut) au lieu d'un EntityManager unique.
+`JPAUtil` par défaut) au lieu d'un EntityManager unique. `StatsDAO` exécute ses requêtes d'agrégation en JDBC :
+la session Hibernate prête sa connexion (`Session.doReturningWork`), chaque requête part dans un `PreparedStatement`
+et le `ResultSet` est lu colonne par colonne.
 
 ## Le chemin d'une requête
 

@@ -19,7 +19,7 @@
             <p>Consultez vos échéances et réglez celles qui sont dues.</p>
         </div>
         <nav class="contract-heading-actions" aria-label="Filtres des paiements">
-            <a href="${ctx}/espace-client/paiements?filtre=tout" class="${filtre == 'tout' ? 'primary-button' : 'secondary-button'}">Tous</a>
+            <a href="${ctx}/espace-client/paiements?filtre=tout" class="${filtre == 'tout' ? 'primary-button' : 'secondary-button'}">Historique</a>
             <a href="${ctx}/espace-client/paiements?filtre=effectues" class="${filtre == 'effectues' ? 'primary-button' : 'secondary-button'}">Effectués</a>
             <a href="${ctx}/espace-client/paiements?filtre=attente" class="${filtre == 'attente' ? 'primary-button' : 'secondary-button'}">En attente</a>
             <a href="${ctx}/espace-client/paiements?filtre=echeances" class="${filtre == 'echeances' ? 'primary-button' : 'secondary-button'}">Échéances à 30 jours</a>
