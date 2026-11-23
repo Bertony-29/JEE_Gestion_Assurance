@@ -17,6 +17,7 @@ import j2e_assurance.security.Connexions;
 import j2e_assurance.security.JetonCsrfRepository;
 import j2e_assurance.security.RefusAccesHandler;
 import j2e_assurance.security.UtilisateurConnecte;
+import j2e_assurance.support.SessionDeTest;
 import j2e_assurance.util.Flash;
 import java.util.List;
 import java.util.Optional;
@@ -27,9 +28,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -47,7 +46,7 @@ import org.springframework.web.servlet.support.SessionFlashMapManager;
 @Import({SecurityConfig.class, JetonCsrfRepository.class, RefusAccesHandler.class, Connexions.class, VueFormat.class})
 class SecuriteWebTest {
 
-    private static final String JETON = "jeton-de-test-0123456789-abcdefghijklmnopqr";
+    private static final String JETON = SessionDeTest.JETON;
 
     @Autowired
     private MockMvc mvc;
@@ -62,15 +61,8 @@ class SecuriteWebTest {
         when(utilisateurs.roleSiActif(3L)).thenReturn(Optional.of(UtilisateurConnecte.CLIENT));
     }
 
-    /** Session d'un utilisateur connecté, avec son jeton. */
     private static MockHttpSession session(long id, String role) {
-        MockHttpSession session = new MockHttpSession();
-        UtilisateurConnecte moi = new UtilisateurConnecte(id, role, "Prénom", "Nom");
-        SecurityContext contexte = new SecurityContextImpl(
-                UsernamePasswordAuthenticationToken.authenticated(moi, null, moi.autorites()));
-        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, contexte);
-        session.setAttribute(JetonCsrfRepository.ATTRIBUT_SESSION, JETON);
-        return session;
+        return SessionDeTest.session(id, role);
     }
 
     private static MockHttpSession admin() {
