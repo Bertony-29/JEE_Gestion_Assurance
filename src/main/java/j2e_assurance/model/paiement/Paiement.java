@@ -25,7 +25,8 @@ import java.util.List;
  * Une échéance est un paiement EN_ATTENTE daté ({@code dateEcheance}). Quand le règlement est
  * enregistré, le paiement passe PAYE avec une date de paiement et un mode. Les transitions
  * autorisées sont portées par {@link StatutPaiement#peutPasserA(StatutPaiement)} : le statut ne
- * change que par {@link #payer}, {@link #annuler} et {@link #marquerEnRetardSi}.
+ * change que par {@link #payer}, {@link #annuler} et par la requête de
+ * {@code PaiementDAO.marquerRetards} (passage en retard de toutes les échéances dépassées).
  */
 @Entity
 @Table(name = "paiements")
@@ -187,20 +188,6 @@ public class Paiement {
             throw new IllegalStateException("Ce paiement a déjà été enregistré ou annulé.");
         }
         this.statut = StatutPaiement.ANNULE;
-    }
-
-    /**
-     * Passe EN_RETARD si l'échéance est dépassée et le paiement encore EN_ATTENTE.
-     *
-     * @param aujourdHui date de référence (la date du jour en production)
-     * @return {@code true} si le statut a changé
-     */
-    public boolean marquerEnRetardSi(LocalDate aujourdHui) {
-        if (statut.peutPasserA(StatutPaiement.EN_RETARD) && dateEcheance.isBefore(aujourdHui)) {
-            statut = StatutPaiement.EN_RETARD;
-            return true;
-        }
-        return false;
     }
 
     // ----- Accesseurs (pas de setter pour le statut, le mode et la date de paiement) -----
