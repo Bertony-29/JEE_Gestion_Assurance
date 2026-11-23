@@ -10,7 +10,6 @@ import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.persistence.BaseDeTest;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
-import jakarta.persistence.OptimisticLockException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +39,6 @@ class ContratServiceBaseTest extends BaseDeTest {
     private static final long ID_INCONNU = 999_999_999L;
     private static final BigDecimal PRIME = new BigDecimal("480.00");
 
-    private EntityManager em;
     private ContratService service;
 
     private final List<Long> contratsCrees = new ArrayList<>();
@@ -59,8 +57,7 @@ class ContratServiceBaseTest extends BaseDeTest {
 
     @BeforeEach
     void preparer() {
-        em = nouvelEntityManager();
-        service = new ContratService(em);
+        service = new ContratService(ContratServiceBaseTest::nouvelEntityManager);
         debut = LocalDate.now();
         fin = debut.plusYears(1);
         enBase(base -> {
@@ -105,9 +102,6 @@ class ContratServiceBaseTest extends BaseDeTest {
 
     @AfterEach
     void nettoyer() {
-        if (em != null && em.isOpen()) {
-            em.close();
-        }
         EntityManager base = nouvelEntityManager();
         EntityTransaction transaction = base.getTransaction();
         try {
@@ -542,11 +536,11 @@ class ContratServiceBaseTest extends BaseDeTest {
     }
 
     @Test
-    void modifierAvecUneVersionPerimeeLeveOptimisticLockException() {
+    void modifierAvecUneVersionPerimeeEstRefuseCommeConflit() {
         Contrat contrat = creer();
         long versionLue = contrat.getVersion();
         service.modifier(contrat.getId(), versionLue, debut, fin, new BigDecimal("500.00"));
-        OptimisticLockException erreur = assertThrows(OptimisticLockException.class,
+        IllegalStateException erreur = assertThrows(IllegalStateException.class,
                 () -> service.modifier(contrat.getId(), versionLue, debut, fin, new BigDecimal("700.00")));
         assertEquals(ContratService.MESSAGE_CONFLIT, erreur.getMessage());
         BigDecimal prime = enBase(base -> base.createQuery("SELECT c.prime FROM Contrat c WHERE c.id = :id",
@@ -555,17 +549,16 @@ class ContratServiceBaseTest extends BaseDeTest {
     }
 
     @Test
-    void modifierSansControleDeVersionApresUneEcritureConcurrenteLeveOptimisticLockException() {
+    void modifierSansControleDeVersionApresUneEcritureConcurrenteEstRefuseCommeConflit() {
         Contrat contrat = creer();
-        service.detail(contrat.getId());
-        EntityManager autre = nouvelEntityManager();
-        try {
-            new ContratService(autre).modifier(contrat.getId(), null, debut, fin, new BigDecimal("500.00"));
-        } finally {
-            autre.close();
-        }
-        assertThrows(OptimisticLockException.class,
-                () -> service.modifier(contrat.getId(), null, debut, fin, new BigDecimal("700.00")));
+        EntityManager perime = nouvelEntityManager();
+        perime.find(Contrat.class, contrat.getId());
+        service.modifier(contrat.getId(), null, debut, fin, new BigDecimal("500.00"));
+        IllegalStateException erreur = assertThrows(IllegalStateException.class,
+                () -> new ContratService(() -> perime).modifier(contrat.getId(), null, debut, fin,
+                        new BigDecimal("700.00")));
+        assertEquals(ContratService.MESSAGE_CONFLIT, erreur.getMessage());
+        assertFalse(perime.isOpen());
         BigDecimal prime = enBase(base -> base.createQuery("SELECT c.prime FROM Contrat c WHERE c.id = :id",
                 BigDecimal.class).setParameter("id", contrat.getId()).getSingleResult());
         assertEquals(0, new BigDecimal("500.00").compareTo(prime));
@@ -575,7 +568,7 @@ class ContratServiceBaseTest extends BaseDeTest {
     void actionsAvecUneVersionPerimeeSontRefuseesEtNeChangentRien() {
         Contrat contrat = creer();
         long perimee = contrat.getVersion() + 1;
-        assertThrows(OptimisticLockException.class, () -> service.activer(contrat.getId(), perimee));
+        assertThrows(IllegalStateException.class, () -> service.activer(contrat.getId(), perimee));
         assertEquals(StatutContrat.EN_ATTENTE, statutEnBase(contrat.getId()));
         assertTrue(statutsPaiements(contrat.getId()).isEmpty());
     }

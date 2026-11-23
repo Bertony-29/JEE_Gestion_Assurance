@@ -1,7 +1,5 @@
 package j2e_assurance.servlet.contrat;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -13,7 +11,6 @@ import j2e_assurance.model.contrat.StatutContrat;
 import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.service.contrat.ContratIntrouvableException;
 import j2e_assurance.service.contrat.ContratService;
-import j2e_assurance.util.JPAUtil;
 import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
@@ -44,51 +41,50 @@ public class ContratServlet extends HttpServlet {
 
     private static final Set<String> ACTIONS_STATUT = Set.of("activer", "suspendre", "reprendre", "resilier", "expirer");
 
+    private final ContratService service = new ContratService();
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT, SessionUtil.ADMIN)) {
             return;
         }
         String[] segments = RequeteUtil.segments(req);
-        try (EntityManager em = JPAUtil.getEntityManager()) {
-            ContratService service = new ContratService(em);
-            if (segments.length == 0) {
-                afficherListe(req, resp, service);
-            } else if (segments.length == 1 && "nouveau".equals(segments[0])) {
-                if (SessionUtil.exiger(req, resp, SessionUtil.AGENT)) {
-                    afficherFormulaire(req, resp, service, null, new FormulaireContrat(
-                            req.getParameter("clientId"), null, null, null, null, null), new LinkedHashMap<>());
+        if (segments.length == 0) {
+            afficherListe(req, resp);
+        } else if (segments.length == 1 && "nouveau".equals(segments[0])) {
+            if (SessionUtil.exiger(req, resp, SessionUtil.AGENT)) {
+                afficherFormulaire(req, resp, null, new FormulaireContrat(
+                        req.getParameter("clientId"), null, null, null, null, null), new LinkedHashMap<>());
+            }
+        } else {
+            Long id = ValidationUtil.identifiantOuNull(segments[0]);
+            Contrat contrat = id == null ? null : service.detail(id).orElse(null);
+            if (contrat == null || segments.length > 2) {
+                resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+            } else if (segments.length == 1) {
+                afficherDetail(req, resp, contrat);
+            } else if ("modifier".equals(segments[1])) {
+                if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT)) {
+                    return;
+                }
+                if (contrat.isModifiable()) {
+                    afficherFormulaire(req, resp, contrat, formulaireDepuis(contrat), new LinkedHashMap<>());
+                } else {
+                    SessionUtil.flash(req, SessionUtil.ERREUR, "Seul un contrat en attente peut être modifié.");
+                    redirigerDetail(req, resp, contrat.getId());
+                }
+            } else if ("renouveler".equals(segments[1])) {
+                if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT)) {
+                    return;
+                }
+                if (contrat.getStatut() == StatutContrat.ACTIF || contrat.getStatut() == StatutContrat.EXPIRE) {
+                    afficherRenouvellement(req, resp, contrat, formulaireRenouvellement(contrat), new LinkedHashMap<>());
+                } else {
+                    SessionUtil.flash(req, SessionUtil.ERREUR, "Seul un contrat actif ou expiré peut être renouvelé.");
+                    redirigerDetail(req, resp, contrat.getId());
                 }
             } else {
-                Long id = ValidationUtil.identifiantOuNull(segments[0]);
-                Contrat contrat = id == null ? null : service.detail(id).orElse(null);
-                if (contrat == null || segments.length > 2) {
-                    resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-                } else if (segments.length == 1) {
-                    afficherDetail(req, resp, service, contrat);
-                } else if ("modifier".equals(segments[1])) {
-                    if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT)) {
-                        return;
-                    }
-                    if (contrat.isModifiable()) {
-                        afficherFormulaire(req, resp, service, contrat, formulaireDepuis(contrat), new LinkedHashMap<>());
-                    } else {
-                        SessionUtil.flash(req, SessionUtil.ERREUR, "Seul un contrat en attente peut être modifié.");
-                        redirigerDetail(req, resp, contrat.getId());
-                    }
-                } else if ("renouveler".equals(segments[1])) {
-                    if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT)) {
-                        return;
-                    }
-                    if (contrat.getStatut() == StatutContrat.ACTIF || contrat.getStatut() == StatutContrat.EXPIRE) {
-                        afficherRenouvellement(req, resp, contrat, formulaireRenouvellement(contrat), new LinkedHashMap<>());
-                    } else {
-                        SessionUtil.flash(req, SessionUtil.ERREUR, "Seul un contrat actif ou expiré peut être renouvelé.");
-                        redirigerDetail(req, resp, contrat.getId());
-                    }
-                } else {
-                    resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-                }
+                resp.sendError(HttpServletResponse.SC_NOT_FOUND);
             }
         }
     }
@@ -99,10 +95,9 @@ public class ContratServlet extends HttpServlet {
             return;
         }
         String[] segments = RequeteUtil.segments(req);
-        try (EntityManager em = JPAUtil.getEntityManager()) {
-            ContratService service = new ContratService(em);
+        try {
             if (segments.length == 1 && "nouveau".equals(segments[0])) {
-                creer(req, resp, service);
+                creer(req, resp);
                 return;
             }
             Long id = segments.length >= 2 ? ValidationUtil.identifiantOuNull(segments[0]) : null;
@@ -112,14 +107,14 @@ public class ContratServlet extends HttpServlet {
             }
             String action = segments[1];
             if (segments.length == 2 && "modifier".equals(action)) {
-                modifier(req, resp, service, id);
+                modifier(req, resp, id);
             } else if (segments.length == 2 && "renouveler".equals(action)) {
-                renouveler(req, resp, service, id);
+                renouveler(req, resp, id);
             } else if (segments.length == 2 && ACTIONS_STATUT.contains(action)) {
-                changerStatut(req, resp, service, id, action);
+                changerStatut(req, resp, id, action);
             } else if (segments.length == 3 && "garanties".equals(action)
                     && ("ajouter".equals(segments[2]) || "retirer".equals(segments[2]))) {
-                changerGarantie(req, resp, service, id, "ajouter".equals(segments[2]));
+                changerGarantie(req, resp, id, "ajouter".equals(segments[2]));
             } else {
                 resp.sendError(HttpServletResponse.SC_NOT_FOUND);
             }
@@ -130,7 +125,7 @@ public class ContratServlet extends HttpServlet {
 
     // ----- Lectures -----
 
-    private void afficherListe(HttpServletRequest req, HttpServletResponse resp, ContratService service)
+    private void afficherListe(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         Map<String, String> erreurs = new LinkedHashMap<>();
         String q = ValidationUtil.texteFacultatif(req.getParameter("q"), "q", 100, erreurs);
@@ -151,7 +146,7 @@ public class ContratServlet extends HttpServlet {
         afficher(req, resp, VUE_LISTE, "Contrats");
     }
 
-    private void afficherDetail(HttpServletRequest req, HttpServletResponse resp, ContratService service,
+    private void afficherDetail(HttpServletRequest req, HttpServletResponse resp,
                                 Contrat contrat) throws ServletException, IOException {
         Contrat renouvellement = service.renouvellementDe(contrat.getId()).orElse(null);
         StatutContrat statut = contrat.getStatut();
@@ -165,7 +160,7 @@ public class ContratServlet extends HttpServlet {
         afficher(req, resp, VUE_DETAIL, "Contrat " + contrat.getNumero());
     }
 
-    private void afficherFormulaire(HttpServletRequest req, HttpServletResponse resp, ContratService service,
+    private void afficherFormulaire(HttpServletRequest req, HttpServletResponse resp,
                                     Contrat contrat, FormulaireContrat form, Map<String, String> erreurs)
             throws ServletException, IOException {
         req.setAttribute("mode", contrat == null ? "creation" : "modification");
@@ -190,7 +185,7 @@ public class ContratServlet extends HttpServlet {
 
     // ----- Écritures -----
 
-    private void creer(HttpServletRequest req, HttpServletResponse resp, ContratService service)
+    private void creer(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         FormulaireContrat form = lireFormulaire(req);
         Map<String, String> erreurs = form.validerCreation();
@@ -206,10 +201,10 @@ public class ContratServlet extends HttpServlet {
                 erreurs.put("global", e.getMessage());
             }
         }
-        afficherFormulaire(req, resp, service, null, form, erreurs);
+        afficherFormulaire(req, resp, null, form, erreurs);
     }
 
-    private void modifier(HttpServletRequest req, HttpServletResponse resp, ContratService service, Long id)
+    private void modifier(HttpServletRequest req, HttpServletResponse resp, Long id)
             throws ServletException, IOException {
         FormulaireContrat form = lireFormulaire(req);
         Map<String, String> erreurs = form.validerPeriodeEtPrime();
@@ -220,15 +215,15 @@ public class ContratServlet extends HttpServlet {
                 SessionUtil.flash(req, SessionUtil.SUCCES, "Contrat modifié.");
                 redirigerDetail(req, resp, id);
                 return;
-            } catch (IllegalArgumentException | IllegalStateException | OptimisticLockException e) {
+            } catch (IllegalArgumentException | IllegalStateException e) {
                 erreurs.put("global", e.getMessage());
             }
         }
         Contrat contrat = service.detail(id).orElseThrow(() -> new ContratIntrouvableException(id));
-        afficherFormulaire(req, resp, service, contrat, form, erreurs);
+        afficherFormulaire(req, resp, contrat, form, erreurs);
     }
 
-    private void renouveler(HttpServletRequest req, HttpServletResponse resp, ContratService service, Long id)
+    private void renouveler(HttpServletRequest req, HttpServletResponse resp, Long id)
             throws ServletException, IOException {
         FormulaireContrat form = lireFormulaire(req);
         Map<String, String> erreurs = form.validerPeriodeEtPrime();
@@ -240,7 +235,7 @@ public class ContratServlet extends HttpServlet {
                         "Contrat renouvelé : nouveau contrat " + nouveau.getNumero() + " (en attente).");
                 redirigerDetail(req, resp, nouveau.getId());
                 return;
-            } catch (IllegalArgumentException | IllegalStateException | OptimisticLockException e) {
+            } catch (IllegalArgumentException | IllegalStateException e) {
                 erreurs.put("global", e.getMessage());
             }
         }
@@ -248,7 +243,7 @@ public class ContratServlet extends HttpServlet {
         afficherRenouvellement(req, resp, contrat, form, erreurs);
     }
 
-    private void changerStatut(HttpServletRequest req, HttpServletResponse resp, ContratService service,
+    private void changerStatut(HttpServletRequest req, HttpServletResponse resp,
                                Long id, String action) throws IOException {
         Long version = lireVersion(req);
         try {
@@ -278,13 +273,13 @@ public class ContratServlet extends HttpServlet {
                 }
             };
             SessionUtil.flash(req, SessionUtil.SUCCES, message);
-        } catch (IllegalArgumentException | IllegalStateException | OptimisticLockException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             SessionUtil.flash(req, SessionUtil.ERREUR, e.getMessage());
         }
         redirigerDetail(req, resp, id);
     }
 
-    private void changerGarantie(HttpServletRequest req, HttpServletResponse resp, ContratService service,
+    private void changerGarantie(HttpServletRequest req, HttpServletResponse resp,
                                  Long id, boolean ajout) throws IOException {
         Map<String, String> erreurs = new LinkedHashMap<>();
         Long garantieId = ValidationUtil.identifiant(req.getParameter("garantieId"), "garantieId", erreurs);
@@ -299,7 +294,7 @@ public class ContratServlet extends HttpServlet {
                     service.retirerGarantie(id, lireVersion(req), garantieId);
                     SessionUtil.flash(req, SessionUtil.SUCCES, "Garantie retirée du contrat.");
                 }
-            } catch (IllegalArgumentException | IllegalStateException | OptimisticLockException e) {
+            } catch (IllegalArgumentException | IllegalStateException e) {
                 SessionUtil.flash(req, SessionUtil.ERREUR, e.getMessage());
             }
         }
