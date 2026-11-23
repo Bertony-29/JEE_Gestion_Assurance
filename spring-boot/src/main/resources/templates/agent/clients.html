@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!--/* Liste des clients (agent). Adresse : GET /agent/clients.
+     Modèle : clients (nom, prenom, email, numero, id, actif), q (recherche), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">ESPACE AGENT</p>
+            <h1>Clients</h1>
+            <p>Recherchez un client par nom, prénom ou e-mail.</p>
+        </div>
+    </div>
+
+    <form class="contract-filters" method="get" th:action="@{/agent/clients}">
+        <label>
+            <span>Recherche</span>
+            <input name="q" maxlength="100" th:value="${q} ?: ''">
+        </label>
+        <span></span>
+        <button class="secondary-button" type="submit">Rechercher</button>
+    </form>
+
+    <section class="contract-panel">
+        <div class="contract-table-wrapper">
+            <table class="contract-table">
+                <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Prénom</th>
+                    <th>E-mail</th>
+                    <th>Téléphone</th>
+                    <th>État</th>
+                    <th>Fiche</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${clients}">
+                    <td th:text="${c.nom}">Nom</td>
+                    <td th:text="${c.prenom}">Prénom</td>
+                    <td th:text="${c.email}">E-mail</td>
+                    <td th:text="${c.numero}">Téléphone</td>
+                    <td th:text="${c.actif ? 'Actif' : 'Désactivé'}">État</td>
+                    <td><a class="table-link" th:href="@{/agent/clients/fiche(id=${c.id})}">Ouvrir</a></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(clients)}"><td colspan="6" class="empty-table">Aucun client.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</th:block>
+</body>
+</html>

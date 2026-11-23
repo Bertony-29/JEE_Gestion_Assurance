@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!--/* Fiche d'un utilisateur (administrateur). Adresse : GET /admin/utilisateurs/fiche?id=...
+     Formulaires : POST /admin/utilisateurs/modifier, /admin/utilisateurs/role, /admin/utilisateurs/etat.
+     Modèle : utilisateur, saisie, erreurs (Map champ vers message), roles, soiMeme (booléen), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <a class="retour" th:href="@{/admin/utilisateurs}">Retour à la liste des utilisateurs</a>
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">ADMINISTRATION</p>
+            <h1>Fiche utilisateur</h1>
+        </div>
+    </div>
+
+    <section class="contract-panel">
+        <dl class="detail-list">
+            <div><dt>Rôle</dt><dd th:text="${utilisateur.role.libelle}">ROLE</dd></div>
+            <div><dt>État du compte</dt><dd th:text="${utilisateur.actif ? 'Actif' : 'Désactivé'}">Actif</dd></div>
+            <div><dt>Inscrit le</dt><dd th:text="${@vue.date(utilisateur.dateInscription.toLocalDate())}">01/01/2026</dd></div>
+        </dl>
+    </section>
+
+    <p class="alert alert-error" th:if="${not #maps.isEmpty(erreurs)}">Le formulaire contient des erreurs.</p>
+
+    <form class="contract-panel contract-form" method="post" th:action="@{/admin/utilisateurs/modifier}">
+        <input type="hidden" name="id" th:value="${utilisateur.id}">
+        <div class="form-grid">
+            <label>
+                <span>Nom *</span>
+                <input name="nom" maxlength="100" required th:value="${saisie?.nom} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['nom'])}" th:text="${erreurs['nom']}"></small>
+            </label>
+            <label>
+                <span>Prénom *</span>
+                <input name="prenom" maxlength="100" required th:value="${saisie?.prenom} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['prenom'])}" th:text="${erreurs['prenom']}"></small>
+            </label>
+            <label>
+                <span>Adresse e-mail *</span>
+                <input type="email" name="email" maxlength="150" required th:value="${saisie?.email} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['email'])}" th:text="${erreurs['email']}"></small>
+            </label>
+            <label>
+                <span>Téléphone</span>
+                <input type="tel" name="telephone" maxlength="30" th:value="${saisie?.telephone} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['telephone'])}" th:text="${erreurs['telephone']}"></small>
+            </label>
+            <label class="form-field-wide">
+                <span>Adresse</span>
+                <input name="adresse" maxlength="255" th:value="${saisie?.adresse} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['adresse'])}" th:text="${erreurs['adresse']}"></small>
+            </label>
+        </div>
+        <div class="form-actions">
+            <button class="primary-button button-reset" type="submit">Enregistrer les informations</button>
+        </div>
+    </form>
+
+    <th:block th:unless="${soiMeme}">
+        <form class="contract-panel contract-form" method="post" th:action="@{/admin/utilisateurs/role}">
+        <input type="hidden" name="id" th:value="${utilisateur.id}">
+            <div class="form-grid">
+                <label>
+                    <span>Rôle *</span>
+                <select name="roleId" required>
+                    <option value="">Choisir</option>
+                    <option th:each="r : ${roles}" th:value="${r.id}" th:selected="${r.id == utilisateur.role.id}"
+                            th:text="${r.libelle}">ROLE</option>
+                </select>
+                    <small class="field-error" th:if="${not #strings.isEmpty(erreurs['roleId'])}" th:text="${erreurs['roleId']}"></small>
+                </label>
+            </div>
+        <div class="form-actions">
+            <button class="primary-button button-reset" type="submit">Changer le rôle</button>
+        </div>
+        </form>
+
+        <form class="contract-panel contract-form" method="post" th:action="@{/admin/utilisateurs/etat}">
+        <input type="hidden" name="id" th:value="${utilisateur.id}">
+            <input type="hidden" name="actif" th:value="${utilisateur.actif ? 'false' : 'true'}">
+            <div class="form-actions">
+                <button class="danger-button" type="submit" th:if="${utilisateur.actif}">Désactiver</button>
+                <button class="primary-button button-reset" type="submit" th:unless="${utilisateur.actif}">Activer</button>
+            </div>
+        </form>
+    </th:block>
+</section>
+</th:block>
+</body>
+</html>

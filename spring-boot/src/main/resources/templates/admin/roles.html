@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!--/* Gestion des rôles (administrateur). Adresse : GET /admin/roles ;
+     formulaires POST /admin/roles/creer, /admin/roles/renommer, /admin/roles/supprimer.
+     Modèle : roles (r.id, r.libelle, r.nombreUtilisateurs, r.protege, r.supprimable), erreurs (Map : libelle, renommer),
+     libelle (saisie de création), renommerId, renommerLibelle, pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">ADMINISTRATION</p>
+            <h1>Rôles</h1>
+            <p>Créez, renommez ou supprimez un rôle. Les rôles protégés ne sont pas modifiables.</p>
+        </div>
+    </div>
+
+    <form class="contract-panel contract-form" method="post" th:action="@{/admin/roles/creer}">
+        <div class="form-grid">
+            <label>
+                <span>Nouveau rôle *</span>
+                <input name="libelle" maxlength="50" required th:value="${libelle} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['libelle'])}" th:text="${erreurs['libelle']}"></small>
+            </label>
+        </div>
+        <div class="form-actions">
+            <button class="primary-button button-reset" type="submit">Créer le rôle</button>
+        </div>
+    </form>
+
+    <section class="contract-panel">
+        <div class="contract-table-wrapper">
+            <table class="contract-table">
+                <thead>
+                <tr>
+                    <th>Libellé</th>
+                    <th>Utilisateurs</th>
+                    <th>Renommer</th>
+                    <th>Suppression</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${roles}">
+                    <td th:text="${r.libelle}">ROLE</td>
+                    <td th:text="${r.nombreUtilisateurs}">0</td>
+                    <td>
+                        <th:block th:unless="${r.protege}">
+                            <form class="contract-actions" method="post" th:action="@{/admin/roles/renommer}">
+                                <input type="hidden" name="id" th:value="${r.id}">
+                                <input name="libelle" maxlength="50" required aria-label="Nouveau libellé"
+                                       th:value="${renommerId == r.id ? renommerLibelle : r.libelle} ?: ''">
+                                <button class="secondary-button" type="submit">Renommer</button>
+                            </form>
+                            <small class="field-error" th:if="${renommerId == r.id and not #strings.isEmpty(erreurs['renommer'])}"
+                                   th:text="${erreurs['renommer']}"></small>
+                        </th:block>
+                        <span class="muted-text" th:if="${r.protege}">Protégé</span>
+                    </td>
+                    <td>
+                        <form method="post" th:action="@{/admin/roles/supprimer}" th:if="${r.supprimable}">
+                            <input type="hidden" name="id" th:value="${r.id}">
+                            <button class="danger-button" type="submit">Supprimer</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(roles)}"><td colspan="4" class="empty-table">Aucun rôle.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</th:block>
+</body>
+</html>

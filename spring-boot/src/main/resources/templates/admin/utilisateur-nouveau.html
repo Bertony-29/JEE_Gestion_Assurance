@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!--/* Création d'un utilisateur (administrateur). Adresse : GET et POST /admin/utilisateurs/nouveau.
+     Modèle : saisie, erreurs (Map champ vers message), roles, roleId (Long, rôle choisi), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page contract-form-page">
+    <a class="retour" th:href="@{/admin/utilisateurs}">Retour à la liste des utilisateurs</a>
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">ADMINISTRATION</p>
+            <h1>Nouvel utilisateur</h1>
+        </div>
+    </div>
+
+    <p class="alert alert-error" th:if="${not #maps.isEmpty(erreurs)}">Le formulaire contient des erreurs.</p>
+
+    <form class="contract-panel contract-form" method="post" th:action="@{/admin/utilisateurs/nouveau}">
+        <div class="form-grid">
+            <label>
+                <span>Nom *</span>
+                <input name="nom" maxlength="100" required th:value="${saisie?.nom} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['nom'])}" th:text="${erreurs['nom']}"></small>
+            </label>
+            <label>
+                <span>Prénom *</span>
+                <input name="prenom" maxlength="100" required th:value="${saisie?.prenom} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['prenom'])}" th:text="${erreurs['prenom']}"></small>
+            </label>
+            <label>
+                <span>Adresse e-mail *</span>
+                <input type="email" name="email" maxlength="150" required th:value="${saisie?.email} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['email'])}" th:text="${erreurs['email']}"></small>
+            </label>
+            <label>
+                <span>Téléphone</span>
+                <input type="tel" name="telephone" maxlength="30" th:value="${saisie?.telephone} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['telephone'])}" th:text="${erreurs['telephone']}"></small>
+            </label>
+            <label class="form-field-wide">
+                <span>Adresse</span>
+                <input name="adresse" maxlength="255" th:value="${saisie?.adresse} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['adresse'])}" th:text="${erreurs['adresse']}"></small>
+            </label>
+            <label>
+                <span>Mot de passe *</span>
+                <input type="password" name="motDePasse" autocomplete="new-password" required minlength="8">
+                <th:block th:replace="~{fragments/aide-mot-de-passe :: aide}"/>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['motDePasse'])}" th:text="${erreurs['motDePasse']}"></small>
+            </label>
+            <label>
+                <span>Confirmation du mot de passe *</span>
+                <input type="password" name="confirmation" autocomplete="new-password" required>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['confirmation'])}" th:text="${erreurs['confirmation']}"></small>
+            </label>
+            <label>
+                <span>Rôle *</span>
+                <select name="roleId" required>
+                    <option value="">Choisir</option>
+                    <option th:each="r : ${roles}" th:value="${r.id}" th:selected="${r.id == roleId}"
+                            th:text="${r.libelle}">ROLE</option>
+                </select>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['roleId'])}" th:text="${erreurs['roleId']}"></small>
+            </label>
+        </div>
+        <div class="form-actions">
+            <a class="table-link" th:href="@{/admin/utilisateurs}">Annuler</a>
+            <button class="primary-button button-reset" type="submit">Créer l'utilisateur</button>
+        </div>
+    </form>
+</section>
+</th:block>
+</body>
+</html>

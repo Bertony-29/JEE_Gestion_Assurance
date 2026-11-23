@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!--/* Tableau de bord de l'administrateur. Adresse : GET /admin.
+     Modèle : compteurs (Map ordonnée libellé vers nombre), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">ADMINISTRATION</p>
+            <h1>Tableau de bord administrateur</h1>
+        </div>
+    </div>
+
+    <section class="contract-panel">
+        <dl class="detail-list">
+            <div th:each="c : ${compteurs}"><dt th:text="${c.key}">Libellé</dt><dd th:text="${c.value}">0</dd></div>
+        </dl>
+        <p class="muted-text" th:if="${#maps.isEmpty(compteurs)}">Aucune donnée à afficher.</p>
+    </section>
+
+    <nav class="contract-heading-actions" aria-label="Accès rapides">
+        <a class="secondary-button" th:href="@{/admin/utilisateurs}">Utilisateurs</a>
+        <a class="secondary-button" th:href="@{/admin/roles}">Rôles</a>
+        <a class="secondary-button" th:href="@{/admin/types-assurance}">Types d'assurance</a>
+        <a class="secondary-button" th:href="@{/garanties}">Garanties</a>
+        <a class="secondary-button" th:href="@{/contrats}">Contrats</a>
+        <a class="secondary-button" th:href="@{/sinistres}">Sinistres</a>
+        <a class="secondary-button" th:href="@{/paiements}">Paiements</a>
+        <a class="secondary-button" th:href="@{/statistiques}">Statistiques</a>
+    </nav>
+</section>
+</th:block>
+</body>
+</html>

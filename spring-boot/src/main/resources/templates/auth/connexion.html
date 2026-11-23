@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!--/* Connexion. Adresse : GET et POST /connexion.
+     Modèle : email (adresse saisie, réaffichée), erreur (message unique), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="acces">
+    <div class="acces-puits">
+        <div class="carte acces-carte">
+            <header>
+                <span class="acces-sceau" aria-hidden="true">GA</span>
+                <p class="surtitre">ESPACE PERSONNEL</p>
+                <h1>Connexion</h1>
+                <p class="texte-doux">Saisissez votre adresse e-mail et votre mot de passe.</p>
+            </header>
+
+            <p class="alerte alerte-erreur" role="alert" th:if="${not #strings.isEmpty(erreur)}" th:text="${erreur}">Message</p>
+
+            <form method="post" th:action="@{/connexion}">
+                <div class="champ">
+                    <label class="champ-libelle" for="email">Adresse e-mail *</label>
+                    <input id="email" type="email" name="email" maxlength="150" required autocomplete="username"
+                           th:value="${email} ?: ''">
+                </div>
+                <div class="champ">
+                    <label class="champ-libelle" for="motDePasse">Mot de passe *</label>
+                    <input id="motDePasse" type="password" name="motDePasse" autocomplete="current-password" required>
+                </div>
+                <button class="bouton bouton-principal bouton-grand bouton-bloc" type="submit">Se connecter</button>
+            </form>
+        </div>
+        <p class="acces-pied">Pas encore de compte ? <a th:href="@{/inscription}">Créer un compte</a></p>
+    </div>
+</section>
+</th:block>
+</body>
+</html>

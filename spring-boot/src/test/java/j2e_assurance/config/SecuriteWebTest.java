@@ -17,6 +17,9 @@ import j2e_assurance.security.Connexions;
 import j2e_assurance.security.JetonCsrfRepository;
 import j2e_assurance.security.RefusAccesHandler;
 import j2e_assurance.security.UtilisateurConnecte;
+import j2e_assurance.service.AuthService;
+import j2e_assurance.service.utilisateur.RoleService;
+import j2e_assurance.service.utilisateur.UtilisateurService;
 import j2e_assurance.support.SessionDeTest;
 import j2e_assurance.util.Flash;
 import java.util.List;
@@ -53,6 +56,15 @@ class SecuriteWebTest {
 
     @MockitoBean
     private UtilisateurRepository utilisateurs;
+
+    @MockitoBean
+    private AuthService auth;
+
+    @MockitoBean
+    private UtilisateurService utilisateurService;
+
+    @MockitoBean
+    private RoleService roleService;
 
     @BeforeEach
     void comptesActifs() {
@@ -234,7 +246,7 @@ class SecuriteWebTest {
     @Test
     void lectureSansJetonAutorisee() throws Exception {
         MockHttpSession session = new MockHttpSession();
-        mvc.perform(get("/connexion").session(session)).andExpect(status().isNotFound());
+        mvc.perform(get("/connexion").session(session)).andExpect(status().isOk());
         assertNull(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY));
     }
 

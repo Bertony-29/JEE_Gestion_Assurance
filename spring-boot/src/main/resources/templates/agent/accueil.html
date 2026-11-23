@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!--/* Tableau de bord de l'agent. Adresse : GET /agent.
+     Modèle : compteurs (Map ordonnée libellé vers nombre), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">ESPACE AGENT</p>
+            <h1>Tableau de bord agent</h1>
+        </div>
+    </div>
+
+    <section class="contract-panel">
+        <dl class="detail-list">
+            <div th:each="c : ${compteurs}"><dt th:text="${c.key}">Libellé</dt><dd th:text="${c.value}">0</dd></div>
+        </dl>
+        <p class="muted-text" th:if="${#maps.isEmpty(compteurs)}">Aucune donnée à afficher.</p>
+    </section>
+
+    <nav class="contract-heading-actions" aria-label="Accès rapides">
+        <a class="secondary-button" th:href="@{/agent/clients}">Clients</a>
+        <a class="secondary-button" th:href="@{/contrats}">Contrats</a>
+        <a class="secondary-button" th:href="@{/sinistres}">Sinistres</a>
+        <a class="secondary-button" th:href="@{/garanties}">Garanties</a>
+        <a class="secondary-button" th:href="@{/paiements}">Paiements</a>
+        <a class="secondary-button" th:href="@{/statistiques}">Statistiques</a>
+    </nav>
+</section>
+</th:block>
+</body>
+</html>

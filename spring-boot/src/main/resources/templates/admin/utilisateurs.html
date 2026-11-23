@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!--/* Liste des utilisateurs (administrateur). Adresse : GET /admin/utilisateurs.
+     Modèle : utilisateurs, roles (chaque r.libelle), q (recherche), roleFiltre (libellé du rôle filtré),
+     erreurs (Map, clé q), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">ADMINISTRATION</p>
+            <h1>Utilisateurs</h1>
+            <p>Recherchez un compte, filtrez par rôle ou créez un utilisateur.</p>
+        </div>
+        <div class="contract-heading-actions">
+            <a class="primary-button" th:href="@{/admin/utilisateurs/nouveau}">Nouvel utilisateur</a>
+        </div>
+    </div>
+
+    <form class="contract-filters" method="get" th:action="@{/admin/utilisateurs}">
+        <label>
+            <span>Recherche (nom, prénom ou e-mail)</span>
+            <input name="q" maxlength="100" th:value="${q} ?: ''">
+            <small class="field-error" th:if="${not #strings.isEmpty(erreurs['q'])}" th:text="${erreurs['q']}"></small>
+        </label>
+        <label>
+            <span>Rôle</span>
+            <select name="role">
+                <option value="">Tous</option>
+                <option th:each="r : ${roles}" th:value="${r.libelle}" th:selected="${r.libelle == roleFiltre}"
+                        th:text="${r.libelle}">ROLE</option>
+            </select>
+        </label>
+        <button class="secondary-button" type="submit">Filtrer</button>
+    </form>
+
+    <section class="contract-panel">
+        <div class="contract-table-wrapper">
+            <table class="contract-table">
+                <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Prénom</th>
+                    <th>E-mail</th>
+                    <th>Rôle</th>
+                    <th>État</th>
+                    <th>Fiche</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${utilisateurs}">
+                    <td th:text="${u.nom}">Nom</td>
+                    <td th:text="${u.prenom}">Prénom</td>
+                    <td th:text="${u.email}">E-mail</td>
+                    <td th:text="${u.role.libelle}">Rôle</td>
+                    <td th:text="${u.actif ? 'Actif' : 'Désactivé'}">État</td>
+                    <td><a class="table-link" th:href="@{/admin/utilisateurs/fiche(id=${u.id})}">Ouvrir</a></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(utilisateurs)}"><td colspan="6" class="empty-table">Aucun utilisateur.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</th:block>
+</body>
+</html>

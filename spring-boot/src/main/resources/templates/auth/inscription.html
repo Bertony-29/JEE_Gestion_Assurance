@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!--/* Inscription d'un client. Adresse : GET et POST /inscription.
+     Modèle : saisie (valeurs saisies, peut être null), erreurs (Map champ vers message), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page contract-form-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">NOUVEAU COMPTE</p>
+            <h1>Inscription</h1>
+            <p>Renseignez vos informations pour créer votre espace client.</p>
+        </div>
+    </div>
+
+    <p class="alert alert-error" th:if="${not #maps.isEmpty(erreurs)}">Le formulaire contient des erreurs.</p>
+
+    <form class="contract-panel contract-form" method="post" th:action="@{/inscription}">
+        <div class="form-grid">
+            <label>
+                <span>Nom *</span>
+                <input name="nom" maxlength="100" required th:value="${saisie?.nom} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['nom'])}" th:text="${erreurs['nom']}"></small>
+            </label>
+            <label>
+                <span>Prénom *</span>
+                <input name="prenom" maxlength="100" required th:value="${saisie?.prenom} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['prenom'])}" th:text="${erreurs['prenom']}"></small>
+            </label>
+            <label>
+                <span>Adresse e-mail *</span>
+                <input type="email" name="email" maxlength="150" required th:value="${saisie?.email} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['email'])}" th:text="${erreurs['email']}"></small>
+            </label>
+            <label>
+                <span>Téléphone</span>
+                <input type="tel" name="telephone" maxlength="30" th:value="${saisie?.telephone} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['telephone'])}" th:text="${erreurs['telephone']}"></small>
+            </label>
+            <label class="form-field-wide">
+                <span>Adresse</span>
+                <input name="adresse" maxlength="255" th:value="${saisie?.adresse} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['adresse'])}" th:text="${erreurs['adresse']}"></small>
+            </label>
+            <label>
+                <span>Mot de passe *</span>
+                <input type="password" name="motDePasse" autocomplete="new-password" required minlength="8">
+                <th:block th:replace="~{fragments/aide-mot-de-passe :: aide}"/>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['motDePasse'])}" th:text="${erreurs['motDePasse']}"></small>
+            </label>
+            <label>
+                <span>Confirmation du mot de passe *</span>
+                <input type="password" name="confirmation" autocomplete="new-password" required>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['confirmation'])}" th:text="${erreurs['confirmation']}"></small>
+            </label>
+        </div>
+        <div class="form-actions">
+            <a class="table-link" th:href="@{/connexion}">J'ai déjà un compte</a>
+            <button class="primary-button button-reset" type="submit">Créer mon compte</button>
+        </div>
+    </form>
+</section>
+</th:block>
+</body>
+</html>
