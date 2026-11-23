@@ -17,7 +17,7 @@ import java.util.logging.Logger;
  */
 public final class JpaManager {
     /** Nom de l'unité de persistance déclarée dans persistence.xml. */
-    public static final String PERSISTENCE_UNIT = "connexionSupabase";
+    public static final String PERSISTENCE_UNIT = "gestionAssurance";
 
     /** Délai minimal entre deux tentatives d'ouverture automatique, en millisecondes. */
     static final long DELAI_NOUVELLE_TENTATIVE_MS = 15_000L;
