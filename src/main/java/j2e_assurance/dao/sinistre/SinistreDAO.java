@@ -18,11 +18,8 @@ import java.util.Locale;
  */
 public class SinistreDAO extends GenericDAO<Sinistre> {
 
-    private final EntityManager em;
-
     public SinistreDAO(EntityManager em) {
         super(em, Sinistre.class);
-        this.em = em;
     }
 
     /**

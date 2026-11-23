@@ -11,7 +11,9 @@ import java.util.List;
  * @param <T> le type de l'entité manipulée, comme Utilisateur, Role,...
  */
 public abstract class GenericDAO<T> {
-    private final EntityManager em;
+    /** EntityManager reçu du service, partagé avec les sous-classes pour leurs requêtes propres. */
+    protected final EntityManager em;
+
     private final Class<T> entityClass;
 
     /**

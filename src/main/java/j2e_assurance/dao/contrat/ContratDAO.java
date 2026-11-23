@@ -25,14 +25,11 @@ public class ContratDAO extends GenericDAO<Contrat> {
     private static final String SELECT_DETAIL = "SELECT DISTINCT c FROM Contrat c"
             + " JOIN FETCH c.client JOIN FETCH c.typeAssurance LEFT JOIN FETCH c.garanties";
 
-    private final EntityManager em;
-
     /**
      * @param em gestionnaire d'entités de la requête en cours
      */
     public ContratDAO(EntityManager em) {
         super(em, Contrat.class);
-        this.em = em;
     }
 
     /**
