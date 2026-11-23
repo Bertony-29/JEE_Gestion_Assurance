@@ -18,7 +18,7 @@ import java.util.Set;
  * Clés d'erreur : {@code clientId}, {@code typeId}, {@code dateDebut}, {@code dateFin},
  * {@code prime}, {@code garantieIds}.
  */
-public class ContratForm {
+public class FormulaireContrat {
 
     private final String clientId;
     private final String typeId;
@@ -42,7 +42,7 @@ public class ContratForm {
      * @param prime       prime annuelle
      * @param garantieIds identifiants des garanties cochées (peut être null)
      */
-    public ContratForm(String clientId, String typeId, String dateDebut, String dateFin,
+    public FormulaireContrat(String clientId, String typeId, String dateDebut, String dateFin,
                        String prime, String[] garantieIds) {
         this.clientId = nettoyer(clientId);
         this.typeId = nettoyer(typeId);

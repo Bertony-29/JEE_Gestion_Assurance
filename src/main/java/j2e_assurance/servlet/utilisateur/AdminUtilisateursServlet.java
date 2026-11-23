@@ -6,7 +6,7 @@ import j2e_assurance.model.utilisateur.Role;
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.service.AuthService;
 import j2e_assurance.service.utilisateur.RoleService;
-import j2e_assurance.service.utilisateur.SaisieUtilisateur;
+import j2e_assurance.dto.utilisateur.FormulaireUtilisateur;
 import j2e_assurance.service.utilisateur.UtilisateurService;
 import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
@@ -63,7 +63,7 @@ public class AdminUtilisateursServlet extends HttpServlet {
                     response.sendError(HttpServletResponse.SC_NOT_FOUND);
                     return;
                 }
-                afficherFiche(request, response, utilisateur, SaisieUtilisateur.depuis(utilisateur),
+                afficherFiche(request, response, utilisateur, FormulaireUtilisateur.depuis(utilisateur),
                         new LinkedHashMap<>());
             }
             default -> response.sendError(HttpServletResponse.SC_NOT_FOUND);
@@ -107,7 +107,7 @@ public class AdminUtilisateursServlet extends HttpServlet {
     private void creer(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         Map<String, String> erreurs = new LinkedHashMap<>();
-        SaisieUtilisateur saisie = SaisieUtilisateur.lire(request::getParameter, true, erreurs);
+        FormulaireUtilisateur saisie = FormulaireUtilisateur.lire(request::getParameter, true, erreurs);
         Long roleId = ValidationUtil.identifiant(request.getParameter("roleId"), "roleId", erreurs);
         if (erreurs.isEmpty()) {
             try {
@@ -133,7 +133,7 @@ public class AdminUtilisateursServlet extends HttpServlet {
             return;
         }
         Map<String, String> erreurs = new LinkedHashMap<>();
-        SaisieUtilisateur saisie = SaisieUtilisateur.lire(request::getParameter, false, erreurs);
+        FormulaireUtilisateur saisie = FormulaireUtilisateur.lire(request::getParameter, false, erreurs);
         if (erreurs.isEmpty()) {
             try {
                 Utilisateur modifie = service.modifierInformations(utilisateur.getId(), saisie);
@@ -189,7 +189,7 @@ public class AdminUtilisateursServlet extends HttpServlet {
         redirigerFiche(request, response, id);
     }
 
-    private void afficherNouveau(HttpServletRequest request, HttpServletResponse response, SaisieUtilisateur saisie,
+    private void afficherNouveau(HttpServletRequest request, HttpServletResponse response, FormulaireUtilisateur saisie,
                                  Long roleId, Map<String, String> erreurs) throws ServletException, IOException {
         request.setAttribute("saisie", saisie);
         request.setAttribute("roleId", roleId);
@@ -200,7 +200,7 @@ public class AdminUtilisateursServlet extends HttpServlet {
     }
 
     private void afficherFiche(HttpServletRequest request, HttpServletResponse response, Utilisateur utilisateur,
-                               SaisieUtilisateur saisie, Map<String, String> erreurs)
+                               FormulaireUtilisateur saisie, Map<String, String> erreurs)
             throws ServletException, IOException {
         request.setAttribute("utilisateur", utilisateur);
         request.setAttribute("saisie", saisie);

@@ -2,6 +2,8 @@ package j2e_assurance.service.typeassurance;
 
 import j2e_assurance.dao.typeassurance.GarantieDAO;
 import j2e_assurance.dao.typeassurance.TypeAssuranceDAO;
+import j2e_assurance.dto.typeassurance.FormulaireGarantie;
+import j2e_assurance.dto.typeassurance.FormulaireTypeAssurance;
 import j2e_assurance.model.typeassurance.Garantie;
 import j2e_assurance.model.typeassurance.TypeAssurance;
 import j2e_assurance.util.JPAUtil;

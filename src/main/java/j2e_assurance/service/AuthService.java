@@ -8,7 +8,7 @@ import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.model.utilisateur.Role;
 import j2e_assurance.model.utilisateur.Utilisateur;
-import j2e_assurance.service.utilisateur.SaisieUtilisateur;
+import j2e_assurance.dto.utilisateur.FormulaireUtilisateur;
 import j2e_assurance.util.JPAUtil;
 import j2e_assurance.util.SessionUtil;
 import jakarta.persistence.EntityManager;
@@ -187,7 +187,7 @@ public class AuthService {
      * est donc simplement faux, comme n'importe quel mot de passe erroné.
      */
     private static boolean verifier(String motDePasse, String hache) {
-        if (motDePasse.getBytes(StandardCharsets.UTF_8).length > SaisieUtilisateur.MOT_DE_PASSE_MAX_OCTETS) {
+        if (motDePasse.getBytes(StandardCharsets.UTF_8).length > FormulaireUtilisateur.MOT_DE_PASSE_MAX_OCTETS) {
             return false;
         }
         return BCrypt.verifyer().verify(motDePasse.toCharArray(), hache).verified;

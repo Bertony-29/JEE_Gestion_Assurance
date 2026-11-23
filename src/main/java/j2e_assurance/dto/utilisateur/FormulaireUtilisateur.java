@@ -1,4 +1,4 @@
-package j2e_assurance.service.utilisateur;
+package j2e_assurance.dto.utilisateur;
 
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.util.ValidationUtil;
@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  * valent {@code null}. Les valeurs saisies sont gardées telles quelles pour réafficher le formulaire ; les
  * valeurs validées sont rangées après nettoyage.
  */
-public final class SaisieUtilisateur {
+public final class FormulaireUtilisateur {
 
     /** Longueur minimale d'un mot de passe. */
     public static final int MOT_DE_PASSE_MIN = 8;
@@ -31,7 +31,7 @@ public final class SaisieUtilisateur {
     private String adresse;
     private String motDePasse;
 
-    private SaisieUtilisateur() {
+    private FormulaireUtilisateur() {
     }
 
     /**
@@ -43,9 +43,9 @@ public final class SaisieUtilisateur {
      * @param erreurs        reçoit un message par champ invalide
      * @return la saisie, nettoyée si elle est valide (l'email est mis en minuscules)
      */
-    public static SaisieUtilisateur lire(Function<String, String> parametres, boolean avecMotDePasse,
+    public static FormulaireUtilisateur lire(Function<String, String> parametres, boolean avecMotDePasse,
                                          Map<String, String> erreurs) {
-        SaisieUtilisateur saisie = new SaisieUtilisateur();
+        FormulaireUtilisateur saisie = new FormulaireUtilisateur();
         saisie.nom = garder(ValidationUtil.texte(parametres.apply("nom"), "nom", 100, erreurs), parametres, "nom");
         saisie.prenom = garder(ValidationUtil.texte(parametres.apply("prenom"), "prenom", 100, erreurs),
                 parametres, "prenom");
@@ -69,8 +69,8 @@ public final class SaisieUtilisateur {
      * @param utilisateur utilisateur existant
      * @return la saisie, sans mot de passe
      */
-    public static SaisieUtilisateur depuis(Utilisateur utilisateur) {
-        SaisieUtilisateur saisie = new SaisieUtilisateur();
+    public static FormulaireUtilisateur depuis(Utilisateur utilisateur) {
+        FormulaireUtilisateur saisie = new FormulaireUtilisateur();
         saisie.nom = utilisateur.getNom();
         saisie.prenom = utilisateur.getPrenom();
         saisie.email = utilisateur.getEmail();

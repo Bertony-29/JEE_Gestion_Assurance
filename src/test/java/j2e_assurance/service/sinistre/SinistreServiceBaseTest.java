@@ -6,7 +6,7 @@ import j2e_assurance.model.sinistre.CommentaireSinistre;
 import j2e_assurance.model.sinistre.PieceJustificative;
 import j2e_assurance.model.sinistre.Sinistre;
 import j2e_assurance.model.sinistre.StatutSinistre;
-import j2e_assurance.dto.sinistre.SinistreForm;
+import j2e_assurance.dto.sinistre.FormulaireSinistre;
 import j2e_assurance.persistence.BaseDeTest;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
@@ -100,8 +100,8 @@ class SinistreServiceBaseTest extends BaseDeTest {
 
     // ------------------------------------------------------------------ aides
 
-    private static SinistreForm formulaire(Long contratId, LocalDate date) {
-        return new SinistreForm(String.valueOf(contratId), date.toString(), "VOL", DESCRIPTION, "800,00");
+    private static FormulaireSinistre formulaire(Long contratId, LocalDate date) {
+        return new FormulaireSinistre(String.valueOf(contratId), date.toString(), "VOL", DESCRIPTION, "800,00");
     }
 
     private static PieceRecue pdf(String nom) {
@@ -423,8 +423,8 @@ class SinistreServiceBaseTest extends BaseDeTest {
             assertEquals("montant", refus.getChamp());
         }
         assertEquals(StatutSinistre.ACCEPTE, service.trouver(sinistre.getId()).getStatut());
-        service.indemniser(agentId, sinistre.getId(), SinistreForm.MONTANT_MAX);
-        assertEquals(0, SinistreForm.MONTANT_MAX.compareTo(
+        service.indemniser(agentId, sinistre.getId(), FormulaireSinistre.MONTANT_MAX);
+        assertEquals(0, FormulaireSinistre.MONTANT_MAX.compareTo(
                 service.trouver(sinistre.getId()).getMontantIndemnisation()));
     }
 

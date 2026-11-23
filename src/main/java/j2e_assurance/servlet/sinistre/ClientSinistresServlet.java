@@ -1,6 +1,6 @@
 package j2e_assurance.servlet.sinistre;
 
-import j2e_assurance.dto.sinistre.SinistreForm;
+import j2e_assurance.dto.sinistre.FormulaireSinistre;
 import j2e_assurance.model.sinistre.Sinistre;
 import j2e_assurance.model.sinistre.StatutSinistre;
 import j2e_assurance.service.sinistre.ControlePieces;
@@ -63,7 +63,7 @@ public class ClientSinistresServlet extends HttpServlet {
             if (segments.length == 0) {
                 afficherListe(req, resp, clientId);
             } else if (segments.length == 1 && "declarer".equals(segments[0])) {
-                afficherFormulaire(req, resp, clientId, new SinistreForm(null, null, null, null, null),
+                afficherFormulaire(req, resp, clientId, new FormulaireSinistre(null, null, null, null, null),
                         new LinkedHashMap<>());
             } else if (segments.length == 1) {
                 afficherDetail(req, resp, clientId, PiecesHttp.identifiant(segments[0]), new LinkedHashMap<>());
@@ -109,7 +109,7 @@ public class ClientSinistresServlet extends HttpServlet {
                 erreurs.put("pieces", MESSAGE_TAILLE);
             }
         }
-        SinistreForm form = lireFormulaire(req);
+        FormulaireSinistre form = lireFormulaire(req);
         erreurs.putAll(form.valider());
         if (!erreurs.containsKey("pieces")) {
             String erreurPieces = ControlePieces.verifierLot(pieces, 0);
@@ -177,11 +177,11 @@ public class ClientSinistresServlet extends HttpServlet {
     }
 
     private void afficherFormulaire(HttpServletRequest req, HttpServletResponse resp, Long clientId,
-                                    SinistreForm form, Map<String, String> erreurs)
+                                    FormulaireSinistre form, Map<String, String> erreurs)
             throws ServletException, IOException {
         req.setAttribute("contrats", service.contratsDeclarables(clientId));
         Map<String, String> types = new LinkedHashMap<>();
-        for (String code : SinistreForm.TYPES) {
+        for (String code : FormulaireSinistre.TYPES) {
             types.put(code, Sinistre.libelleType(code));
         }
         req.setAttribute("types", types);
@@ -207,13 +207,13 @@ public class ClientSinistresServlet extends HttpServlet {
         req.getRequestDispatcher(VUE_DETAIL).forward(req, resp);
     }
 
-    private static SinistreForm lireFormulaire(HttpServletRequest req) {
+    private static FormulaireSinistre lireFormulaire(HttpServletRequest req) {
         try {
-            return new SinistreForm(req.getParameter("contratId"), req.getParameter("dateSinistre"),
+            return new FormulaireSinistre(req.getParameter("contratId"), req.getParameter("dateSinistre"),
                     req.getParameter("typeSinistre"), req.getParameter("description"),
                     req.getParameter("montantEstime"));
         } catch (IllegalStateException exception) {
-            return new SinistreForm(null, null, null, null, null);
+            return new FormulaireSinistre(null, null, null, null, null);
         }
     }
 

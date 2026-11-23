@@ -79,7 +79,7 @@ public class Sinistre {
     /**
      * Libellé français d'un code de type de sinistre.
      *
-     * @param code code enregistré en base (voir {@code SinistreForm.TYPES})
+     * @param code code enregistré en base (voir {@code FormulaireSinistre.TYPES})
      * @return le libellé, ou le code lui-même s'il est inconnu (null si le code est null)
      */
     public static String libelleType(String code) {

@@ -3,7 +3,7 @@ package j2e_assurance.servlet.typeassurance;
 import j2e_assurance.model.typeassurance.Garantie;
 import j2e_assurance.model.typeassurance.TypeAssurance;
 import j2e_assurance.service.typeassurance.CalculPrime;
-import j2e_assurance.service.typeassurance.FormulaireTypeAssurance;
+import j2e_assurance.dto.typeassurance.FormulaireTypeAssurance;
 import j2e_assurance.service.typeassurance.RegistreCalculsPrime;
 import j2e_assurance.service.typeassurance.TypeAssuranceService;
 import j2e_assurance.util.RequeteUtil;

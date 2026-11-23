@@ -1,7 +1,7 @@
 package j2e_assurance.servlet.typeassurance;
 
 import j2e_assurance.model.typeassurance.Garantie;
-import j2e_assurance.service.typeassurance.FormulaireGarantie;
+import j2e_assurance.dto.typeassurance.FormulaireGarantie;
 import j2e_assurance.service.typeassurance.TypeAssuranceService;
 import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;

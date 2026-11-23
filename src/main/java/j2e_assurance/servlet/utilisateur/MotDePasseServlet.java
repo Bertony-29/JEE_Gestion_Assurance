@@ -2,7 +2,7 @@ package j2e_assurance.servlet.utilisateur;
 
 import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.service.AuthService;
-import j2e_assurance.service.utilisateur.SaisieUtilisateur;
+import j2e_assurance.dto.utilisateur.FormulaireUtilisateur;
 import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
@@ -53,7 +53,7 @@ public class MotDePasseServlet extends HttpServlet {
         if (ancien == null || ancien.isEmpty()) {
             erreurs.put("ancien", ValidationUtil.MESSAGE_OBLIGATOIRE);
         }
-        String nouveau = SaisieUtilisateur.motDePasse(request.getParameter("nouveau"),
+        String nouveau = FormulaireUtilisateur.motDePasse(request.getParameter("nouveau"),
                 request.getParameter("confirmation"), "nouveau", erreurs);
         if (erreurs.isEmpty()) {
             try {

@@ -7,7 +7,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import j2e_assurance.dto.contrat.ContratForm;
+import j2e_assurance.dto.contrat.FormulaireContrat;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.contrat.StatutContrat;
 import j2e_assurance.model.paiement.Paiement;
@@ -56,7 +56,7 @@ public class ContratServlet extends HttpServlet {
                 afficherListe(req, resp, service);
             } else if (segments.length == 1 && "nouveau".equals(segments[0])) {
                 if (SessionUtil.exiger(req, resp, SessionUtil.AGENT)) {
-                    afficherFormulaire(req, resp, service, null, new ContratForm(
+                    afficherFormulaire(req, resp, service, null, new FormulaireContrat(
                             req.getParameter("clientId"), null, null, null, null, null), new LinkedHashMap<>());
                 }
             } else {
@@ -166,7 +166,7 @@ public class ContratServlet extends HttpServlet {
     }
 
     private void afficherFormulaire(HttpServletRequest req, HttpServletResponse resp, ContratService service,
-                                    Contrat contrat, ContratForm form, Map<String, String> erreurs)
+                                    Contrat contrat, FormulaireContrat form, Map<String, String> erreurs)
             throws ServletException, IOException {
         req.setAttribute("mode", contrat == null ? "creation" : "modification");
         req.setAttribute("contrat", contrat);
@@ -180,7 +180,7 @@ public class ContratServlet extends HttpServlet {
     }
 
     private void afficherRenouvellement(HttpServletRequest req, HttpServletResponse resp, Contrat contrat,
-                                        ContratForm form, Map<String, String> erreurs)
+                                        FormulaireContrat form, Map<String, String> erreurs)
             throws ServletException, IOException {
         req.setAttribute("contrat", contrat);
         req.setAttribute("form", form);
@@ -192,7 +192,7 @@ public class ContratServlet extends HttpServlet {
 
     private void creer(HttpServletRequest req, HttpServletResponse resp, ContratService service)
             throws ServletException, IOException {
-        ContratForm form = lireFormulaire(req);
+        FormulaireContrat form = lireFormulaire(req);
         Map<String, String> erreurs = form.validerCreation();
         if (erreurs.isEmpty()) {
             try {
@@ -211,7 +211,7 @@ public class ContratServlet extends HttpServlet {
 
     private void modifier(HttpServletRequest req, HttpServletResponse resp, ContratService service, Long id)
             throws ServletException, IOException {
-        ContratForm form = lireFormulaire(req);
+        FormulaireContrat form = lireFormulaire(req);
         Map<String, String> erreurs = form.validerPeriodeEtPrime();
         if (erreurs.isEmpty()) {
             try {
@@ -230,7 +230,7 @@ public class ContratServlet extends HttpServlet {
 
     private void renouveler(HttpServletRequest req, HttpServletResponse resp, ContratService service, Long id)
             throws ServletException, IOException {
-        ContratForm form = lireFormulaire(req);
+        FormulaireContrat form = lireFormulaire(req);
         Map<String, String> erreurs = form.validerPeriodeEtPrime();
         if (erreurs.isEmpty()) {
             try {
@@ -308,21 +308,21 @@ public class ContratServlet extends HttpServlet {
 
     // ----- Outils -----
 
-    private static ContratForm lireFormulaire(HttpServletRequest req) {
-        return new ContratForm(req.getParameter("clientId"), req.getParameter("typeId"),
+    private static FormulaireContrat lireFormulaire(HttpServletRequest req) {
+        return new FormulaireContrat(req.getParameter("clientId"), req.getParameter("typeId"),
                 req.getParameter("dateDebut"), req.getParameter("dateFin"), req.getParameter("prime"),
                 req.getParameterValues("garantieIds"));
     }
 
-    private static ContratForm formulaireDepuis(Contrat contrat) {
-        return new ContratForm(String.valueOf(contrat.getClient().getId()), String.valueOf(contrat.getTypeAssuranceId()),
+    private static FormulaireContrat formulaireDepuis(Contrat contrat) {
+        return new FormulaireContrat(String.valueOf(contrat.getClient().getId()), String.valueOf(contrat.getTypeAssuranceId()),
                 contrat.getDateDebut().toString(), contrat.getDateFin().toString(),
                 contrat.getPrime().toPlainString(), null);
     }
 
-    private static ContratForm formulaireRenouvellement(Contrat contrat) {
+    private static FormulaireContrat formulaireRenouvellement(Contrat contrat) {
         LocalDate debut = contrat.getDateFin().plusDays(1);
-        return new ContratForm(null, null, debut.toString(), debut.plusYears(1).minusDays(1).toString(),
+        return new FormulaireContrat(null, null, debut.toString(), debut.plusYears(1).minusDays(1).toString(),
                 contrat.getPrime().toPlainString(), null);
     }
 

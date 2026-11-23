@@ -6,7 +6,7 @@ import j2e_assurance.model.assistant.MessageConversation;
 import j2e_assurance.service.assistant.AssistantService;
 import j2e_assurance.service.assistant.AssistantServiceFactory;
 import j2e_assurance.service.assistant.AssistantServiceSimule;
-import j2e_assurance.service.assistant.QuestionAssistant;
+import j2e_assurance.dto.assistant.QuestionAssistant;
 import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;

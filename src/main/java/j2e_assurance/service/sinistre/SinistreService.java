@@ -3,7 +3,7 @@ package j2e_assurance.service.sinistre;
 import j2e_assurance.dao.sinistre.CommentaireSinistreDAO;
 import j2e_assurance.dao.sinistre.PieceJustificativeDAO;
 import j2e_assurance.dao.sinistre.SinistreDAO;
-import j2e_assurance.dto.sinistre.SinistreForm;
+import j2e_assurance.dto.sinistre.FormulaireSinistre;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.contrat.StatutContrat;
 import j2e_assurance.model.sinistre.CommentaireSinistre;
@@ -81,13 +81,13 @@ public class SinistreService {
      * En cas d'échec, aucun fichier ni aucune ligne ne reste.
      *
      * @param clientId client connecté
-     * @param form formulaire déjà validé par {@link SinistreForm#valider()}
+     * @param form formulaire déjà validé par {@link FormulaireSinistre#valider()}
      * @param pieces pièces contrôlées (au plus {@link ControlePieces#MAX_PIECES})
      * @return le sinistre créé
      * @throws RefusSinistreException si le contrat n'est pas au client, n'est pas actif,
      *                                ou si la date sort de la période du contrat
      */
-    public Sinistre declarer(Long clientId, SinistreForm form, List<PieceRecue> pieces) {
+    public Sinistre declarer(Long clientId, FormulaireSinistre form, List<PieceRecue> pieces) {
         verifierLot(pieces, 0);
         List<String> fichiers = new ArrayList<>();
         return ecrireAvecPieces(fichiers, em -> {
@@ -326,7 +326,7 @@ public class SinistreService {
      *
      * @param agentId agent connecté
      * @param sinistreId sinistre visé (statut {@code ACCEPTE})
-     * @param montant montant strictement positif, au plus {@link SinistreForm#MONTANT_MAX}
+     * @param montant montant strictement positif, au plus {@link FormulaireSinistre#MONTANT_MAX}
      *                (colonne {@code NUMERIC(12,2)})
      * @throws RefusSinistreException introuvable, statut incompatible ou montant invalide
      */
@@ -335,8 +335,8 @@ public class SinistreService {
             throw RefusSinistreException.regle("montant",
                     "Le montant d'indemnisation doit être strictement positif.");
         }
-        if (montant.compareTo(SinistreForm.MONTANT_MAX) > 0) {
-            throw RefusSinistreException.regle("montant", SinistreForm.MESSAGE_MONTANT_MAX);
+        if (montant.compareTo(FormulaireSinistre.MONTANT_MAX) > 0) {
+            throw RefusSinistreException.regle("montant", FormulaireSinistre.MESSAGE_MONTANT_MAX);
         }
         ecrire(sinistreId, (em, sinistre) -> {
             StatutSinistre avant = sinistre.getStatut();

@@ -2,6 +2,7 @@ package j2e_assurance.service.utilisateur;
 
 import j2e_assurance.dao.utilisateur.RoleDAO;
 import j2e_assurance.dao.utilisateur.UtilisateurDAO;
+import j2e_assurance.dto.utilisateur.FormulaireUtilisateur;
 import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.model.utilisateur.Role;
@@ -76,7 +77,7 @@ public class UtilisateurService {
      * @throws EmailDejaUtiliseException si l'email est porté par un autre compte
      * @throws RegleMetierException      si l'utilisateur n'existe pas
      */
-    public Utilisateur modifierInformations(Long id, SaisieUtilisateur saisie) {
+    public Utilisateur modifierInformations(Long id, FormulaireUtilisateur saisie) {
         return ecrire(em -> {
             UtilisateurDAO dao = new UtilisateurDAO(em);
             Utilisateur utilisateur = exister(dao.trouver(id));

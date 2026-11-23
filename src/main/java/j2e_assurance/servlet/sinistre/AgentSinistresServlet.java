@@ -1,6 +1,6 @@
 package j2e_assurance.servlet.sinistre;
 
-import j2e_assurance.dto.sinistre.SinistreForm;
+import j2e_assurance.dto.sinistre.FormulaireSinistre;
 import j2e_assurance.model.sinistre.Sinistre;
 import j2e_assurance.model.sinistre.StatutSinistre;
 import j2e_assurance.service.sinistre.RefusSinistreException;
@@ -102,8 +102,8 @@ public class AgentSinistresServlet extends HttpServlet {
                 case "indemnisation" -> {
                     BigDecimal montant = ValidationUtil.decimalPositif(req.getParameter("montant"), "montant",
                             erreurs);
-                    if (montant != null && montant.compareTo(SinistreForm.MONTANT_MAX) > 0) {
-                        erreurs.put("montant", SinistreForm.MESSAGE_MONTANT_MAX);
+                    if (montant != null && montant.compareTo(FormulaireSinistre.MONTANT_MAX) > 0) {
+                        erreurs.put("montant", FormulaireSinistre.MESSAGE_MONTANT_MAX);
                     }
                     if (erreurs.isEmpty()) {
                         service.indemniser(agentId, sinistreId, montant);

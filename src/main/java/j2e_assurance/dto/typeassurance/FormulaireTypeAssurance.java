@@ -1,4 +1,4 @@
-package j2e_assurance.service.typeassurance;
+package j2e_assurance.dto.typeassurance;
 
 import j2e_assurance.model.typeassurance.Garantie;
 import j2e_assurance.model.typeassurance.TypeAssurance;
