@@ -137,7 +137,7 @@
                                         <button class="secondary-button" type="submit">Enregistrer</button>
                                     </form>
                                     <form method="post" action="${ctx}/paiements/annuler"
-                                          onsubmit="return confirm('Annuler cette échéance ?');">
+                                          data-confirmer="Annuler cette échéance ?">
                                         <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                                         <input type="hidden" name="id" value="<c:out value='${p.id}'/>">
                                         <input type="hidden" name="filtre" value="<c:out value='${filtre}'/>">

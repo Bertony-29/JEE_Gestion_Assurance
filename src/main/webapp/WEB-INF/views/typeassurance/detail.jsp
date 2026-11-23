@@ -28,7 +28,7 @@
                 <button class="secondary-button" type="submit">${type.actif ? 'Désactiver' : 'Activer'}</button>
             </form>
             <form method="post" action="${ctx}/admin/types-assurance/supprimer"
-                  onsubmit="return confirm('Supprimer ce type ?')">
+                  data-confirmer="Supprimer ce type ?">
                 <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                 <input type="hidden" name="id" value="<c:out value='${type.id}'/>">
                 <button class="danger-button" type="submit">Supprimer</button>
