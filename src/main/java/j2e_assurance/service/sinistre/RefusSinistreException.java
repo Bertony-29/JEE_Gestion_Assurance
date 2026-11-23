@@ -1,10 +1,12 @@
 package j2e_assurance.service.sinistre;
 
+import j2e_assurance.exceptions.RegleMetierException;
+
 /**
  * Refus d'une opération sur un sinistre : règle métier non respectée,
  * ou donnée introuvable (ou appartenant à un autre client, traitée comme introuvable).
  */
-public class RefusSinistreException extends RuntimeException {
+public class RefusSinistreException extends RegleMetierException {
 
     private final String champ;
     private final boolean introuvable;

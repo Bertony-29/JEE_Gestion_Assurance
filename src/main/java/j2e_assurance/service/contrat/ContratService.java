@@ -6,6 +6,7 @@ import jakarta.persistence.PersistenceException;
 import jakarta.persistence.RollbackException;
 import j2e_assurance.dao.contrat.ContratDAO;
 import j2e_assurance.dao.typeassurance.TypeAssuranceDAO;
+import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.contrat.StatutContrat;
 import j2e_assurance.model.typeassurance.Garantie;
@@ -32,9 +33,9 @@ import java.util.function.Supplier;
  * son propre EntityManager et le referme ({@link JPAUtil#lire} et {@link JPAUtil#ecrire}) ;
  * chaque écriture tient dans une seule transaction, y compris les effets sur les paiements
  * (échéances à l'activation, annulation des impayés à la résiliation).
- * Erreurs : {@link ContratIntrouvableException} (404), {@link IllegalArgumentException} (saisie
- * refusée), {@link IllegalStateException} (règle de statut, ou contrat modifié entre-temps avec le
- * message {@link #MESSAGE_CONFLIT}).
+ * Erreurs : {@link RegleMetierException} pour tout refus à montrer à l'utilisateur (saisie refusée,
+ * règle de statut du contrat, contrat modifié entre-temps avec le message {@link #MESSAGE_CONFLIT}),
+ * dont {@link ContratIntrouvableException} quand le contrat n'existe pas (404).
  */
 public class ContratService {
 
@@ -147,25 +148,25 @@ public class ContratService {
      * @param prime       prime annuelle
      * @param garantieIds garanties choisies parmi celles du type, au moins une
      * @return le contrat créé
-     * @throws IllegalArgumentException si le client ou le type est invalide, si le type ne propose
-     *                                  aucune garantie ou si aucune garantie n'est choisie
+     * @throws RegleMetierException si le client ou le type est invalide, si le type ne propose
+     *                              aucune garantie ou si aucune garantie n'est choisie
      */
     public Contrat creer(Long clientId, Long typeId, LocalDate debut, LocalDate fin,
                          BigDecimal prime, Collection<Long> garantieIds) {
         return avecNouvelEssaiSiNumeroPris(() -> ecrire(em -> {
             ContratDAO contratDAO = new ContratDAO(em);
             Utilisateur client = contratDAO.trouverClientActif(clientId).orElseThrow(() ->
-                    new IllegalArgumentException("Le client choisi n'existe pas ou n'est pas un client actif."));
+                    new RegleMetierException("Le client choisi n'existe pas ou n'est pas un client actif."));
             TypeAssurance type = em.find(TypeAssurance.class, typeId);
             if (type == null || !type.isActif()) {
-                throw new IllegalArgumentException("Le type d'assurance choisi n'existe pas ou n'est plus proposé.");
+                throw new RegleMetierException("Le type d'assurance choisi n'existe pas ou n'est plus proposé.");
             }
             if (type.getGaranties().isEmpty()) {
-                throw new IllegalArgumentException("Le type « " + type.getNom() + " » ne propose aucune garantie :"
+                throw new RegleMetierException("Le type « " + type.getNom() + " » ne propose aucune garantie :"
                         + " ajoutez-lui une garantie avant de créer un contrat.");
             }
             if (garantieIds == null || garantieIds.isEmpty()) {
-                throw new IllegalArgumentException("Choisissez au moins une garantie.");
+                throw new RegleMetierException("Choisissez au moins une garantie.");
             }
             Contrat contrat = new Contrat(genererNumero(contratDAO), debut, fin, prime, client, type);
             for (Long garantieId : garantieIds) {
@@ -278,8 +279,8 @@ public class ContratService {
         }
     }
 
-    private static IllegalStateException dejaRenouvele(Contrat suite, Exception cause) {
-        return new IllegalStateException("Ce contrat a déjà été renouvelé par le contrat " + suite.getNumero() + ".",
+    private static RegleMetierException dejaRenouvele(Contrat suite, Exception cause) {
+        return new RegleMetierException("Ce contrat a déjà été renouvelé par le contrat " + suite.getNumero() + ".",
                 cause);
     }
 
@@ -292,7 +293,9 @@ public class ContratService {
     /**
      * Écriture dans une transaction ({@link JPAUtil#ecrire}). Le flush avant la validation fait
      * apparaître ici les refus de la base ; un conflit de version devient le message
-     * {@link #MESSAGE_CONFLIT}.
+     * {@link #MESSAGE_CONFLIT}. Les règles de l'entité {@link Contrat} (transition de statut
+     * interdite, dates incohérentes, dernière garantie) deviennent des {@link RegleMetierException}
+     * au même message.
      */
     private <R> R ecrire(Function<EntityManager, R> ecriture) {
         try {
@@ -302,12 +305,14 @@ public class ContratService {
                 return resultat;
             });
         } catch (OptimisticLockException e) {
-            throw new IllegalStateException(MESSAGE_CONFLIT, e);
+            throw new RegleMetierException(MESSAGE_CONFLIT, e);
         } catch (RollbackException e) {
             if (e.getCause() instanceof OptimisticLockException) {
-                throw new IllegalStateException(MESSAGE_CONFLIT, e);
+                throw new RegleMetierException(MESSAGE_CONFLIT, e);
             }
             throw e;
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new RegleMetierException(e.getMessage(), e);
         }
     }
 
@@ -322,7 +327,7 @@ public class ContratService {
     private static Contrat exigerContrat(ContratDAO contratDAO, Long id, Long version) {
         Contrat contrat = contratDAO.trouverDetail(id).orElseThrow(() -> new ContratIntrouvableException(id));
         if (version != null && version != contrat.getVersion()) {
-            throw new IllegalStateException(MESSAGE_CONFLIT);
+            throw new RegleMetierException(MESSAGE_CONFLIT);
         }
         return contrat;
     }
@@ -330,7 +335,7 @@ public class ContratService {
     private static Garantie exigerGarantie(EntityManager em, Long garantieId) {
         Garantie garantie = garantieId == null ? null : em.find(Garantie.class, garantieId);
         if (garantie == null) {
-            throw new IllegalArgumentException("Garantie introuvable : " + garantieId + ".");
+            throw new RegleMetierException("Garantie introuvable : " + garantieId + ".");
         }
         return garantie;
     }
@@ -344,7 +349,7 @@ public class ContratService {
                 return numero;
             }
         }
-        throw new IllegalStateException("Impossible de générer un numéro de contrat libre, réessayez.");
+        throw new RegleMetierException("Impossible de générer un numéro de contrat libre, réessayez.");
     }
 
     /**

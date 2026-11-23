@@ -1,5 +1,6 @@
 package j2e_assurance.service.contrat;
 
+import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.contrat.StatutContrat;
 import j2e_assurance.model.paiement.ModePaiement;
@@ -201,7 +202,7 @@ class ContratServiceBaseTest extends BaseDeTest {
     @Test
     void creerSansGarantieEstRefuseEtRienNEstEcrit() {
         long avant = enBase(ContratServiceBaseTest::compterContrats);
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+        RegleMetierException e = assertThrows(RegleMetierException.class,
                 () -> service.creer(clientId, typeId, debut, fin, PRIME, List.of()));
         assertEquals("Choisissez au moins une garantie.", e.getMessage());
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
@@ -211,7 +212,7 @@ class ContratServiceBaseTest extends BaseDeTest {
     void creerAvecUnTypeSansGarantieEstRefuse() {
         Long sansGarantie = creerType(true);
         long avant = enBase(ContratServiceBaseTest::compterContrats);
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+        RegleMetierException e = assertThrows(RegleMetierException.class,
                 () -> service.creer(clientId, sansGarantie, debut, fin, PRIME, List.of(garantie1)));
         assertTrue(e.getMessage().contains("ne propose aucune garantie"), e.getMessage());
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
@@ -227,21 +228,21 @@ class ContratServiceBaseTest extends BaseDeTest {
     @Test
     void creerAvecUneGarantieHorsDuTypeEstRefuseeEtRienNEstEcrit() {
         long avant = enBase(ContratServiceBaseTest::compterContrats);
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(RegleMetierException.class,
                 () -> service.creer(clientId, typeId, debut, fin, PRIME, List.of(garantie1, garantieHorsType)));
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
     }
 
     @Test
     void creerAvecUneGarantieInconnueEstRefusee() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(RegleMetierException.class,
                 () -> service.creer(clientId, typeId, debut, fin, PRIME, List.of(ID_INCONNU)));
     }
 
     @Test
     void creerAvecUnClientInexistantEstRefuse() {
         long avant = enBase(ContratServiceBaseTest::compterContrats);
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(RegleMetierException.class,
                 () -> service.creer(ID_INCONNU, typeId, debut, fin, PRIME, List.of(garantie1)));
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
     }
@@ -249,14 +250,14 @@ class ContratServiceBaseTest extends BaseDeTest {
     @Test
     void creerAvecUnCompteAgentEstRefuse() {
         long avant = enBase(ContratServiceBaseTest::compterContrats);
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(RegleMetierException.class,
                 () -> service.creer(agentId, typeId, debut, fin, PRIME, List.of(garantie1)));
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
     }
 
     @Test
     void creerAvecUnTypeInconnuEstRefuse() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(RegleMetierException.class,
                 () -> service.creer(clientId, ID_INCONNU, debut, fin, PRIME, List.of(garantie1)));
     }
 
@@ -264,7 +265,7 @@ class ContratServiceBaseTest extends BaseDeTest {
     void creerAvecUnTypeInactifEstRefuse() {
         Long inactif = creerTypeInactif();
         long avant = enBase(ContratServiceBaseTest::compterContrats);
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(RegleMetierException.class,
                 () -> service.creer(clientId, inactif, debut, fin, PRIME, List.of(garantie1)));
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
     }
@@ -272,9 +273,9 @@ class ContratServiceBaseTest extends BaseDeTest {
     @Test
     void creerAvecUnePeriodeOuUnePrimeInvalideEstRefuseEtRienNEstEcrit() {
         long avant = enBase(ContratServiceBaseTest::compterContrats);
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(RegleMetierException.class,
                 () -> service.creer(clientId, typeId, fin, debut, PRIME, List.of(garantie1)));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(RegleMetierException.class,
                 () -> service.creer(clientId, typeId, debut, fin, BigDecimal.ZERO, List.of(garantie1)));
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
     }
@@ -338,7 +339,7 @@ class ContratServiceBaseTest extends BaseDeTest {
     @Test
     void activerUnContratDejaActifEstRefuseSansDoublerLesPaiements() {
         Contrat actif = creerActif();
-        assertThrows(IllegalStateException.class, () -> service.activer(actif.getId(), actif.getVersion()));
+        assertThrows(RegleMetierException.class, () -> service.activer(actif.getId(), actif.getVersion()));
         assertEquals(12, statutsPaiements(actif.getId()).size());
         assertEquals(StatutContrat.ACTIF, statutEnBase(actif.getId()));
     }
@@ -398,14 +399,14 @@ class ContratServiceBaseTest extends BaseDeTest {
     @Test
     void reprendreUnContratActifEstRefuse() {
         Contrat actif = creerActif();
-        assertThrows(IllegalStateException.class, () -> service.reprendre(actif.getId(), actif.getVersion()));
+        assertThrows(RegleMetierException.class, () -> service.reprendre(actif.getId(), actif.getVersion()));
     }
 
     @Test
     void expirerEstRefuseTantQueLaFinNEstPasPassee() {
         Contrat actif = creerActif();
-        assertThrows(IllegalStateException.class, () -> service.expirer(actif.getId(), actif.getVersion(), LocalDate.now()));
-        assertThrows(IllegalStateException.class, () -> service.expirer(actif.getId(), actif.getVersion(), fin));
+        assertThrows(RegleMetierException.class, () -> service.expirer(actif.getId(), actif.getVersion(), LocalDate.now()));
+        assertThrows(RegleMetierException.class, () -> service.expirer(actif.getId(), actif.getVersion(), fin));
         assertEquals(StatutContrat.ACTIF, statutEnBase(actif.getId()));
     }
 
@@ -444,7 +445,7 @@ class ContratServiceBaseTest extends BaseDeTest {
         Contrat suite = service.renouveler(actif.getId(), version, nouveauDebut, nouveauDebut.plusYears(1), PRIME);
         contratsCrees.add(suite.getId());
         long avant = enBase(ContratServiceBaseTest::compterContrats);
-        assertThrows(IllegalStateException.class, () -> service.renouveler(
+        assertThrows(RegleMetierException.class, () -> service.renouveler(
                 actif.getId(), version, nouveauDebut.plusDays(5), nouveauDebut.plusYears(1), PRIME));
         assertEquals(avant, enBase(ContratServiceBaseTest::compterContrats));
     }
@@ -487,7 +488,7 @@ class ContratServiceBaseTest extends BaseDeTest {
 
             java.util.concurrent.ExecutionException echec = assertThrows(
                     java.util.concurrent.ExecutionException.class, () -> seconde.get(30, java.util.concurrent.TimeUnit.SECONDS));
-            assertTrue(echec.getCause() instanceof IllegalStateException, String.valueOf(echec.getCause()));
+            assertTrue(echec.getCause() instanceof RegleMetierException, String.valueOf(echec.getCause()));
             assertTrue(echec.getCause().getMessage().contains("déjà été renouvelé"), echec.getCause().getMessage());
         } finally {
             if (premiere.isActive()) {
@@ -503,14 +504,14 @@ class ContratServiceBaseTest extends BaseDeTest {
     @Test
     void renouvelerUnContratEnAttenteEstRefuse() {
         Contrat contrat = creer();
-        assertThrows(IllegalStateException.class, () -> service.renouveler(
+        assertThrows(RegleMetierException.class, () -> service.renouveler(
                 contrat.getId(), contrat.getVersion(), fin.plusDays(1), fin.plusYears(1), PRIME));
     }
 
     @Test
     void renouvelerAvecUnDebutAvantLaFinEstRefuse() {
         Contrat actif = creerActif();
-        assertThrows(IllegalArgumentException.class, () -> service.renouveler(
+        assertThrows(RegleMetierException.class, () -> service.renouveler(
                 actif.getId(), actif.getVersion(), fin, fin.plusYears(1), PRIME));
     }
 
@@ -531,7 +532,7 @@ class ContratServiceBaseTest extends BaseDeTest {
     @Test
     void modifierUnContratActifEstRefuse() {
         Contrat actif = creerActif();
-        assertThrows(IllegalStateException.class, () -> service.modifier(
+        assertThrows(RegleMetierException.class, () -> service.modifier(
                 actif.getId(), actif.getVersion(), debut, fin, new BigDecimal("500.00")));
     }
 
@@ -540,7 +541,7 @@ class ContratServiceBaseTest extends BaseDeTest {
         Contrat contrat = creer();
         long versionLue = contrat.getVersion();
         service.modifier(contrat.getId(), versionLue, debut, fin, new BigDecimal("500.00"));
-        IllegalStateException erreur = assertThrows(IllegalStateException.class,
+        RegleMetierException erreur = assertThrows(RegleMetierException.class,
                 () -> service.modifier(contrat.getId(), versionLue, debut, fin, new BigDecimal("700.00")));
         assertEquals(ContratService.MESSAGE_CONFLIT, erreur.getMessage());
         BigDecimal prime = enBase(base -> base.createQuery("SELECT c.prime FROM Contrat c WHERE c.id = :id",
@@ -554,7 +555,7 @@ class ContratServiceBaseTest extends BaseDeTest {
         EntityManager perime = nouvelEntityManager();
         perime.find(Contrat.class, contrat.getId());
         service.modifier(contrat.getId(), null, debut, fin, new BigDecimal("500.00"));
-        IllegalStateException erreur = assertThrows(IllegalStateException.class,
+        RegleMetierException erreur = assertThrows(RegleMetierException.class,
                 () -> new ContratService(() -> perime).modifier(contrat.getId(), null, debut, fin,
                         new BigDecimal("700.00")));
         assertEquals(ContratService.MESSAGE_CONFLIT, erreur.getMessage());
@@ -568,7 +569,7 @@ class ContratServiceBaseTest extends BaseDeTest {
     void actionsAvecUneVersionPerimeeSontRefuseesEtNeChangentRien() {
         Contrat contrat = creer();
         long perimee = contrat.getVersion() + 1;
-        assertThrows(IllegalStateException.class, () -> service.activer(contrat.getId(), perimee));
+        assertThrows(RegleMetierException.class, () -> service.activer(contrat.getId(), perimee));
         assertEquals(StatutContrat.EN_ATTENTE, statutEnBase(contrat.getId()));
         assertTrue(statutsPaiements(contrat.getId()).isEmpty());
     }
@@ -587,7 +588,7 @@ class ContratServiceBaseTest extends BaseDeTest {
     @Test
     void retirerLaDerniereGarantieEstRefuseEtLaGarantieReste() {
         Contrat contrat = creer(garantie1);
-        IllegalStateException e = assertThrows(IllegalStateException.class,
+        RegleMetierException e = assertThrows(RegleMetierException.class,
                 () -> service.retirerGarantie(contrat.getId(), contrat.getVersion(), garantie1));
         assertTrue(e.getMessage().contains("dernière garantie"), e.getMessage());
         assertEquals(Set.of(garantie1), garantiesEnBase(contrat.getId()));
@@ -596,7 +597,7 @@ class ContratServiceBaseTest extends BaseDeTest {
     @Test
     void ajouterUneGarantieHorsTypeEstRefusee() {
         Contrat contrat = creer(garantie1);
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(RegleMetierException.class,
                 () -> service.ajouterGarantie(contrat.getId(), contrat.getVersion(), garantieHorsType));
         assertEquals(Set.of(garantie1), garantiesEnBase(contrat.getId()));
     }

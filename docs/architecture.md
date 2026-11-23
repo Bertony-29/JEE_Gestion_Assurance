@@ -17,7 +17,7 @@ métier (modèle). Tout le code Java est sous `src/main/java/j2e_assurance/`, ra
 | `persistence` | Connexion à la base : lecture des variables d'environnement (`DatabaseConfig`), unique fabrique JPA (`JpaManager`), démarrage et arrêt avec Tomcat (`JpaContextListener`). | `persistence/JpaManager.java` |
 | `util` | Outils communs : `JPAUtil` (façade de `JpaManager`), `SessionUtil` (session et rôles), `ValidationUtil` (contrôle des saisies). | `util/SessionUtil.java` |
 | `dto` | Objets de formulaire, un sous-paquet par module (`FormulaireContrat`, `FormulaireSinistre`, `FormulaireGarantie`, `FormulaireTypeAssurance`, `FormulaireUtilisateur`, `QuestionAssistant`) : les valeurs saisies et leur contrôle, avant leur conversion en entité. | `dto/contrat/FormulaireContrat.java` |
-| `exceptions` | Erreurs métier communes (authentification, email déjà utilisé, règle métier violée). | `exceptions/RegleMetierException.java` |
+| `exceptions` | Erreurs métier communes (authentification, email déjà utilisé, règle métier violée). `RegleMetierException` porte tout refus à montrer à l'utilisateur ; `RefusSinistreException` (P4) et `ContratIntrouvableException` (P3, réponse 404) en héritent, et les servlets n'ont qu'un `catch` pour elles. | `exceptions/RegleMetierException.java` |
 
 Les vues sont dans `src/main/webapp/WEB-INF/views/<module>/*.jsp`. Placées sous `WEB-INF`, elles ne sont jamais
 accessibles directement par une adresse : seule une servlet peut les afficher. Le gabarit commun (en-tête, menu par

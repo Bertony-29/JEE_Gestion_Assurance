@@ -105,9 +105,9 @@ public class AuthService {
      */
     public Utilisateur authentifier(String email, String motDePasse) throws AuthentificationException{
         if (email == null || email.isBlank())
-            throw new IllegalArgumentException("L'email est obligatoire.");
+            throw new RegleMetierException("L'email est obligatoire.");
         if (motDePasse == null || motDePasse.isBlank())
-            throw new IllegalArgumentException("Le mot de passe est obligatoire.");
+            throw new RegleMetierException("Le mot de passe est obligatoire.");
 
         EntityManager entityManager = JPAUtil.getEntityManager();
         try {
@@ -144,15 +144,15 @@ public class AuthService {
     public void modifierMotDePasse(long utilisateurId, String ancienMotDePasse, String nouveauMotDePasse) {
         if (ancienMotDePasse == null || ancienMotDePasse.isBlank()
                 || nouveauMotDePasse == null || nouveauMotDePasse.isBlank()) {
-            throw new IllegalArgumentException("Tous les champs sont obligatoires.");
+            throw new RegleMetierException("Tous les champs sont obligatoires.");
         }
         if (nouveauMotDePasse.length() < 8) {
-            throw new IllegalArgumentException("Le nouveau mot de passe doit contenir au moins 8 caractères.");
+            throw new RegleMetierException("Le nouveau mot de passe doit contenir au moins 8 caractères.");
         }
         JPAUtil.ecrire(em -> {
             Utilisateur utilisateur = new UtilisateurDAO(em).trouver(utilisateurId);
             if (utilisateur == null) {
-                throw new IllegalArgumentException("Utilisateur introuvable.");
+                throw new RegleMetierException("Utilisateur introuvable.");
             }
             if (!verifier(ancienMotDePasse, utilisateur.getMotDePasseHash())) {
                 throw new RegleMetierException("L'ancien mot de passe est incorrect.");
@@ -195,7 +195,7 @@ public class AuthService {
 
     private static void exigerTexte(String valeur, String message) {
         if (valeur == null || valeur.isBlank()) {
-            throw new IllegalArgumentException(message);
+            throw new RegleMetierException(message);
         }
     }
 

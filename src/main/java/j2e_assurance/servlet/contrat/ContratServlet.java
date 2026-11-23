@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import j2e_assurance.dto.contrat.FormulaireContrat;
+import j2e_assurance.exceptions.RegleMetierException;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.contrat.StatutContrat;
 import j2e_assurance.model.paiement.Paiement;
@@ -197,8 +198,8 @@ public class ContratServlet extends HttpServlet {
                 SessionUtil.flash(req, SessionUtil.SUCCES, "Contrat " + contrat.getNumero() + " créé (en attente).");
                 redirigerDetail(req, resp, contrat.getId());
                 return;
-            } catch (IllegalArgumentException | IllegalStateException e) {
-                erreurs.put("global", e.getMessage());
+            } catch (RegleMetierException e) {
+                erreurs.put("global", message(e));
             }
         }
         afficherFormulaire(req, resp, null, form, erreurs);
@@ -215,8 +216,8 @@ public class ContratServlet extends HttpServlet {
                 SessionUtil.flash(req, SessionUtil.SUCCES, "Contrat modifié.");
                 redirigerDetail(req, resp, id);
                 return;
-            } catch (IllegalArgumentException | IllegalStateException e) {
-                erreurs.put("global", e.getMessage());
+            } catch (RegleMetierException e) {
+                erreurs.put("global", message(e));
             }
         }
         Contrat contrat = service.detail(id).orElseThrow(() -> new ContratIntrouvableException(id));
@@ -235,8 +236,8 @@ public class ContratServlet extends HttpServlet {
                         "Contrat renouvelé : nouveau contrat " + nouveau.getNumero() + " (en attente).");
                 redirigerDetail(req, resp, nouveau.getId());
                 return;
-            } catch (IllegalArgumentException | IllegalStateException e) {
-                erreurs.put("global", e.getMessage());
+            } catch (RegleMetierException e) {
+                erreurs.put("global", message(e));
             }
         }
         Contrat contrat = service.detail(id).orElseThrow(() -> new ContratIntrouvableException(id));
@@ -273,8 +274,8 @@ public class ContratServlet extends HttpServlet {
                 }
             };
             SessionUtil.flash(req, SessionUtil.SUCCES, message);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            SessionUtil.flash(req, SessionUtil.ERREUR, e.getMessage());
+        } catch (RegleMetierException e) {
+            SessionUtil.flash(req, SessionUtil.ERREUR, message(e));
         }
         redirigerDetail(req, resp, id);
     }
@@ -294,14 +295,25 @@ public class ContratServlet extends HttpServlet {
                     service.retirerGarantie(id, lireVersion(req), garantieId);
                     SessionUtil.flash(req, SessionUtil.SUCCES, "Garantie retirée du contrat.");
                 }
-            } catch (IllegalArgumentException | IllegalStateException e) {
-                SessionUtil.flash(req, SessionUtil.ERREUR, e.getMessage());
+            } catch (RegleMetierException e) {
+                SessionUtil.flash(req, SessionUtil.ERREUR, message(e));
             }
         }
         redirigerDetail(req, resp, id);
     }
 
     // ----- Outils -----
+
+    /**
+     * Message d'un refus à montrer à l'agent. Un contrat introuvable n'en est pas un : il remonte
+     * jusqu'à {@link #doPost}, qui répond 404.
+     */
+    private static String message(RegleMetierException e) {
+        if (e instanceof ContratIntrouvableException) {
+            throw e;
+        }
+        return e.getMessage();
+    }
 
     private static FormulaireContrat lireFormulaire(HttpServletRequest req) {
         return new FormulaireContrat(req.getParameter("clientId"), req.getParameter("typeId"),
