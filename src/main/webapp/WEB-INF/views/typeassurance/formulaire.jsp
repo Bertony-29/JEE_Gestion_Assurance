@@ -57,7 +57,7 @@
             </label>
             <label class="form-field-wide">
                 <span>Description</span>
-                <textarea name="description" rows="4" maxlength="2000" style="width:100%"><c:out value="${formulaire.description}"/></textarea>
+                <textarea name="description" rows="4" maxlength="2000"><c:out value="${formulaire.description}"/></textarea>
                 <c:if test="${not empty erreurs.description}"><small class="field-error"><c:out value="${erreurs.description}"/></small></c:if>
             </label>
         </div>
@@ -71,7 +71,7 @@
                 <c:otherwise>
                     <c:forEach items="${garanties}" var="g">
                         <label>
-                            <input type="checkbox" name="garanties" value="${g.id}" style="width:auto;min-height:0"
+                            <input type="checkbox" name="garanties" value="${g.id}"
                                    ${formulaire.garantiesCochees.contains(g.id) ? 'checked' : ''}>
                             <span><c:out value="${g.nom}"/></span>
                         </label>

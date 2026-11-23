@@ -5,7 +5,7 @@
      reinit      remise à zéro des styles du navigateur
      jetons      les valeurs du design : couleurs, espaces, rayons, ombres, mouvement
      base        les éléments HTML nus : texte, liens, champs, cases à cocher
-     ancien      les classes des pages pas encore refaites (bloc en fin de fichier)
+     ancien      les premières classes des pages (bloc en fin de fichier), toujours utilisées
      composants  bouton, interrupteur, carte, tableau, pastille, alerte...
      structure   l'ossature : barre latérale, menu, zone de page, pied
      utilitaires petites classes d'appoint
@@ -1414,7 +1414,7 @@
 
 /* ----------------------------------------------------------- utilitaires */
 @layer utilitaires {
-    .visuellement-cache, .visually-hidden {
+    .visually-hidden {
         position: absolute !important;
         inline-size: 1px;
         block-size: 1px;
@@ -1439,66 +1439,65 @@
 @keyframes secouer { 20% { translate: -7px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 2px 0; } }
 
 /* ==========================================================================
-   Couche « ancien » : classes des pages pas encore refaites.
-   Elle garde ces pages propres pendant la refonte. Quand une page passe aux
-   composants ci-dessus, ses classes disparaissent d'ici ; à la fin de la
-   refonte, ce bloc entier se supprime.
+   Couche « ancien » : les premières classes des pages (tableaux de contrats,
+   formulaires, boutons primary-button, secondary-button, danger-button).
+   Une partie des vues les utilise encore, à côté des composants ci-dessus :
+   les deux couches coexistent. Celle-ci est déclarée avant les composants,
+   qui l'emportent donc sur elle quand une page mélange les deux.
    ========================================================================== */
 @layer ancien {
     .page-shell { display: block; }
     /* Une colonne bornée à la largeur de la page (minmax(0, 1fr)) : sans elle, la colonne implicite
        s'élargit jusqu'au tableau le plus large et toute la page défile de côté sur téléphone. */
     .contract-page, .assistant-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-6); align-content: start; }
-    .contract-heading, .contract-detail-heading, .assistant-page-heading, .hero, .panel-heading {
+    .contract-heading, .assistant-page-heading {
         display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--e-4) var(--e-6);
     }
-    .contract-heading > div, .contract-detail-heading > div, .hero > div { display: grid; gap: 6px; min-width: 0; }
-    .contract-heading p:last-child, .contract-detail-heading p:last-child, .hero p:last-child,
+    .contract-heading > div { display: grid; gap: 6px; min-width: 0; }
+    .contract-heading p:last-child,
     .assistant-page-heading > div > p:last-child { max-width: 62ch; color: var(--texte-doux); font-size: var(--t-moyen); }
     .eyebrow { color: var(--accent-texte); font-size: var(--t-mini); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-    .contract-heading-actions, .contract-actions, .assistant-heading-actions, .form-actions, .quick-actions {
+    .contract-heading-actions, .contract-actions, .assistant-heading-actions, .form-actions {
         display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
     }
     .form-actions { justify-content: flex-end; margin-top: var(--e-6); }
     .contract-actions form, .assistant-heading-actions form, .contract-heading-actions form { display: inline-flex; }
 
-    .contract-panel, .panel, .assistant-card, .chat-panel, .renewal-summary {
+    .contract-panel, .panel, .chat-panel {
         padding: var(--e-6); border-radius: var(--r-carte); background: var(--sureleve); box-shadow: var(--ombre-2), var(--contour);
     }
-    .contract-panel > h2, .contract-information h2, .panel h2 { margin-bottom: var(--e-4); font-size: var(--t-titre-3); }
-    .content-grid, .contract-detail-grid, .graphiques { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: var(--e-4); }
-    .summary-grid, .contract-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: var(--e-3); }
-    .summary-card, .contract-stats article {
+    .contract-panel > h2, .panel h2 { margin-bottom: var(--e-4); font-size: var(--t-titre-3); }
+    .contract-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: var(--e-3); }
+    .contract-stats article {
         display: grid; gap: 4px; align-content: start; padding: var(--e-5); border-radius: 22px;
         background: var(--sureleve); box-shadow: var(--ombre-2), var(--contour);
     }
-    .card-label, .contract-stats span { color: var(--texte-doux); font-size: var(--t-petit); font-weight: 500; }
-    .summary-card strong, .contract-stats strong {
+    .contract-stats span { color: var(--texte-doux); font-size: var(--t-petit); font-weight: 500; }
+    .contract-stats strong {
         font-family: var(--police-titre); font-size: var(--t-chiffre); font-weight: 600; line-height: 1.08;
         letter-spacing: -0.035em; font-variant-numeric: tabular-nums;
     }
-    .summary-card a, .table-link, .back-link { color: var(--accent-texte); font-weight: 600; text-decoration: none; }
-    .summary-card a:hover, .table-link:hover, .back-link:hover { text-decoration: underline; }
-    .summary-card > span:last-child, .muted-text, .assistant-disclaimer, .quick-actions small { color: var(--texte-doux); font-size: var(--t-petit); }
-    .amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .table-link { color: var(--accent-texte); font-weight: 600; text-decoration: none; }
+    .table-link:hover { text-decoration: underline; }
+    .muted-text, .assistant-disclaimer { color: var(--texte-doux); font-size: var(--t-petit); }
 
     .button-reset { border: 0; font: inherit; cursor: pointer; }
     button.button-reset:not(.primary-button, .secondary-button, .danger-button) {
         min-height: 36px; padding: 0 14px; border-radius: var(--r-pilule); background: transparent; color: var(--texte-doux); font-weight: 600;
     }
     button.button-reset:not(.primary-button, .secondary-button, .danger-button):hover { background: var(--creuse-fort); color: var(--texte); }
-    .primary-button, .secondary-button, .danger-button, .assistant-button, .chat-form button, .question-suggestions button {
+    .primary-button, .secondary-button, .danger-button, .chat-form button, .question-suggestions button {
         display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 18px;
         border: 0; border-radius: var(--r-pilule); font: 600 var(--t-corps)/1 var(--police); text-decoration: none;
         white-space: nowrap; cursor: pointer;
         transition: background-color var(--d-2) var(--sortie), color var(--d-2) var(--sortie), scale var(--d-4) var(--ressort);
     }
-    :is(.primary-button, .secondary-button, .danger-button, .assistant-button, .chat-form button):active { scale: 0.97; }
-    .primary-button, .assistant-button, .chat-form button {
+    :is(.primary-button, .secondary-button, .danger-button, .chat-form button):active { scale: 0.97; }
+    .primary-button, .chat-form button {
         background: var(--accent); color: var(--sur-accent);
         box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), 0 1px 2px oklch(0.35 0.18 263 / 0.4), 0 8px 18px -8px oklch(0.5 0.21 263 / 0.6);
     }
-    :is(.primary-button, .assistant-button, .chat-form button):hover { background: var(--accent-survol); }
+    :is(.primary-button, .chat-form button):hover { background: var(--accent-survol); }
     .secondary-button, .question-suggestions button { background: var(--sureleve); color: var(--texte); box-shadow: var(--ombre-1), var(--contour); }
     :is(.secondary-button, .question-suggestions button):hover { background: var(--creuse); }
     .danger-button { background: var(--danger-pale); color: var(--danger-texte); }
@@ -1570,13 +1569,7 @@
     .detail-list dt { color: var(--texte-doux); font-size: var(--t-petit); }
     .detail-list dd { margin-top: 2px; font-weight: 500; overflow-wrap: anywhere; }
 
-    .quick-actions a {
-        display: flex; align-items: center; gap: 12px; flex: 1 1 220px; padding: 14px var(--e-4); border-radius: var(--r-interieur);
-        background: var(--creuse); color: var(--texte); text-decoration: none; transition: background-color var(--d-2) var(--sortie);
-    }
-    .quick-actions a:hover { background: var(--creuse-fort); }
-    .quick-actions span:last-child { display: grid; font-weight: 600; }
-    .action-icon, .assistant-symbol {
+    .assistant-symbol {
         flex: none; display: grid; place-content: center; inline-size: 40px; block-size: 40px; border-radius: 13px;
         background: var(--accent-pale); color: var(--accent-texte); font-weight: 700;
     }
@@ -1585,9 +1578,6 @@
         background: var(--creuse); color: var(--texte-doux); font-size: var(--t-mini); font-weight: 650;
     }
     .demo-badge.ai-badge { background: var(--accent-pale); color: var(--accent-texte); }
-    .assistant-card { display: grid; gap: var(--e-3); align-content: start; }
-    .assistant-preview { display: grid; gap: 4px; padding: var(--e-3) var(--e-4); border-radius: var(--r-interieur); background: var(--creuse); }
-    .assistant-preview span { color: var(--texte-doux); font-size: var(--t-mini); font-weight: 600; }
     .chat-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); }
     .chat-empty-state { display: grid; justify-items: center; gap: var(--e-2); padding: var(--e-8) var(--e-4); text-align: center; }
     .chat-empty-state > p { max-width: 46ch; color: var(--texte-doux); }
@@ -1598,7 +1588,6 @@
     .question-suggestions button { min-height: 36px; max-inline-size: 100%; padding-block: 8px; font-size: var(--t-petit); font-weight: 500; line-height: 1.3; white-space: normal; text-align: left; }
     .chat-form { display: flex; align-items: end; gap: 10px; }
     .chat-form textarea { flex: 1; min-height: 48px; }
-    .zone-graphique { position: relative; min-height: 260px; }
 }
 
 /* Anciens tableaux sur un ordinateur portable (1280 à 1535 px) : texte un peu plus petit, en-têtes et textes
