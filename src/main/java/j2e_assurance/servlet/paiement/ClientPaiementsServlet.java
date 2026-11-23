@@ -49,7 +49,7 @@ public class ClientPaiementsServlet extends HttpServlet {
                          Map<String, String> erreurs) throws ServletException, IOException {
         Long clientId = SessionUtil.utilisateurId(req);
         String filtre = PaiementDAO.lireFiltre(req.getParameter("filtre"), PaiementDAO.FILTRE_TOUT);
-        List<Paiement> paiements = paiementDAO.findByClient(clientId, filtre);
+        List<Paiement> paiements = paiementDAO.trouverParClient(clientId, filtre);
 
         req.setAttribute("filtre", filtre);
         req.setAttribute("paiements", paiements);

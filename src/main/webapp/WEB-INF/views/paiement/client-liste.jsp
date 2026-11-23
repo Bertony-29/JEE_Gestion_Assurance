@@ -6,6 +6,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="ga" tagdir="/WEB-INF/tags" %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
 <fmt:setLocale value="fr_FR"/>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
@@ -58,19 +59,17 @@
                 <c:forEach var="p" items="${paiements}">
                     <tr>
                         <td>
-                            <fmt:parseDate value="${p.dateEcheance}" pattern="yyyy-MM-dd" var="dateEcheance"/>
-                            <fmt:formatDate value="${dateEcheance}" pattern="dd/MM/yyyy"/>
+                            <ga:date valeur="${p.dateEcheance}"/>
                         </td>
                         <td><strong><c:out value="${p.contrat.numero}"/></strong> (<c:out value="${nomsTypes[p.contrat.typeAssuranceId]}"/>)</td>
                         <td class="sans-retour"><strong><fmt:formatNumber value="${p.montant}" pattern="#,##0.00 €"/></strong></td>
                         <td>
                             <c:set var="statutBadge" value="${p.statut}"/>
-                            <%@ include file="/WEB-INF/views/paiement/fragment-badge-statut.jsp" %>
+                            <%@ include file="/WEB-INF/views/paiement/fragment-badge-statut.jspf" %>
                         </td>
                         <td>
                             <c:if test="${p.statut == 'PAYE'}">
-                                <fmt:parseDate value="${p.datePaiement}" pattern="yyyy-MM-dd" var="datePaiement"/>
-                                <span class="date-range">le <fmt:formatDate value="${datePaiement}" pattern="dd/MM/yyyy"/>,
+                                <span class="date-range">le <ga:date valeur="${p.datePaiement}"/>,
                                 <c:out value="${p.mode.libelle}"/></span>
                             </c:if>
                         </td>

@@ -96,7 +96,7 @@ class PaiementDAOBaseTest extends BaseDeTest {
         List<Paiement> crees = dao.genererEcheances(contrat);
 
         assertEquals(12, crees.size());
-        List<Paiement> echeancier = dao.findByContrat(contrat.getId());
+        List<Paiement> echeancier = dao.trouverParContrat(contrat.getId());
         assertEquals(12, echeancier.size());
         BigDecimal somme = echeancier.stream().map(Paiement::getMontant).reduce(BigDecimal.ZERO, BigDecimal::add);
         assertEquals(0, PRIME.compareTo(somme), "la somme des mensualités doit valoir la prime");
@@ -107,7 +107,7 @@ class PaiementDAOBaseTest extends BaseDeTest {
         }
 
         assertTrue(dao.genererEcheances(contrat).isEmpty(), "second appel : rien ne doit être créé");
-        assertEquals(12, dao.findByContrat(contrat.getId()).size());
+        assertEquals(12, dao.trouverParContrat(contrat.getId()).size());
     }
 
     @Test
@@ -123,21 +123,21 @@ class PaiementDAOBaseTest extends BaseDeTest {
         }
 
         assertThrows(IllegalStateException.class, () -> dao.genererEcheances(contrat));
-        assertTrue(dao.findByContrat(contrat.getId()).isEmpty(), "aucune échéance ne doit être créée");
+        assertTrue(dao.trouverParContrat(contrat.getId()).isEmpty(), "aucune échéance ne doit être créée");
     }
 
     @Test
     void marquerRetardsPasseEnRetardLesEcheancesDepassees() {
         dao.genererEcheances(contrat);
         LocalDate aujourdHui = LocalDate.now();
-        long attendus = dao.findByContrat(contrat.getId()).stream()
+        long attendus = dao.trouverParContrat(contrat.getId()).stream()
                 .filter(p -> p.getDateEcheance().isBefore(aujourdHui)).count();
 
         int modifies = dao.marquerRetards(aujourdHui);
 
         assertTrue(attendus >= 2, "le contrat de test commence il y a trois mois");
         assertTrue(modifies >= attendus);
-        for (Paiement p : dao.findByContrat(contrat.getId())) {
+        for (Paiement p : dao.trouverParContrat(contrat.getId())) {
             StatutPaiement attendu = p.getDateEcheance().isBefore(aujourdHui)
                     ? StatutPaiement.EN_RETARD : StatutPaiement.EN_ATTENTE;
             assertEquals(attendu, p.getStatut(), "échéance du " + p.getDateEcheance());
@@ -158,7 +158,7 @@ class PaiementDAOBaseTest extends BaseDeTest {
         assertEquals("Ce paiement a déjà été enregistré ou annulé.", refus.getMessage());
         assertEquals(ModePaiement.CB, dao.trouverParId(premier.getId()).getMode(), "le premier règlement reste");
 
-        Map<String, BigDecimal> totaux = PaiementDAO.totaux(dao.findByContrat(contrat.getId()));
+        Map<String, BigDecimal> totaux = PaiementDAO.totaux(dao.trouverParContrat(contrat.getId()));
         assertEquals(0, premier.getMontant().compareTo(totaux.get("paye")));
         assertEquals(0, PRIME.compareTo(totaux.get("total")));
     }
@@ -180,13 +180,13 @@ class PaiementDAOBaseTest extends BaseDeTest {
         }
 
         assertEquals(11, annules);
-        for (Paiement p : dao.findByContrat(contrat.getId())) {
+        for (Paiement p : dao.trouverParContrat(contrat.getId())) {
             StatutPaiement attendu = p.getId().equals(premier.getId()) ? StatutPaiement.PAYE : StatutPaiement.ANNULE;
             assertEquals(attendu, p.getStatut());
         }
         assertTrue(dao.genererEcheances(contrat).isEmpty(),
                 "une échéance payée reste : aucun second échéancier");
-        assertEquals(12, dao.findByContrat(contrat.getId()).size());
+        assertEquals(12, dao.trouverParContrat(contrat.getId()).size());
     }
 
     @Test
@@ -196,7 +196,7 @@ class PaiementDAOBaseTest extends BaseDeTest {
         }
 
         assertTrue(dao.genererEcheances(contrat).isEmpty(), "la même période ne doit pas être facturée deux fois");
-        assertEquals(12, dao.findByContrat(contrat.getId()).size());
+        assertEquals(12, dao.trouverParContrat(contrat.getId()).size());
     }
 
     @Test
@@ -221,7 +221,7 @@ class PaiementDAOBaseTest extends BaseDeTest {
         }
 
         assertThrows(IllegalStateException.class, () -> dao.genererEcheances(contrat));
-        assertTrue(dao.findByContrat(contrat.getId()).isEmpty());
+        assertTrue(dao.trouverParContrat(contrat.getId()).isEmpty());
     }
 
     @Test
@@ -242,7 +242,7 @@ class PaiementDAOBaseTest extends BaseDeTest {
             }
             em.close();
         }
-        assertEquals(12, dao.findByContrat(contrat.getId()).size());
+        assertEquals(12, dao.trouverParContrat(contrat.getId()).size());
     }
 
     @Test
@@ -274,11 +274,11 @@ class PaiementDAOBaseTest extends BaseDeTest {
         Long clientId = contrat.getClient().getId();
 
         assertTrue(dao.appartientAuClient(premier.getId(), clientId));
-        assertTrue(dao.findByClient(clientId, PaiementDAO.FILTRE_TOUT).stream()
+        assertTrue(dao.trouverParClient(clientId, PaiementDAO.FILTRE_TOUT).stream()
                 .allMatch(p -> p.getContrat().getClient().getId().equals(clientId)));
         Long autreClient = clientId + 1;
         assertTrue(!dao.appartientAuClient(premier.getId(), autreClient));
-        assertTrue(dao.findByClient(autreClient, PaiementDAO.FILTRE_TOUT).stream()
+        assertTrue(dao.trouverParClient(autreClient, PaiementDAO.FILTRE_TOUT).stream()
                 .noneMatch(p -> p.getContrat().getId().equals(contrat.getId())));
     }
 }

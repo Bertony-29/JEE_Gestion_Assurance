@@ -62,7 +62,7 @@ public class AgentPaiementsServlet extends HttpServlet {
                 return;
             }
         }
-        List<Paiement> paiements = paiementDAO.findAgent(filtre, contratId);
+        List<Paiement> paiements = paiementDAO.trouverPourAgent(filtre, contratId);
         boolean peutGenerer = contrat != null
                 && PaiementDAO.peutRecevoirEcheances(contrat)
                 && paiements.stream().allMatch(p -> p.getStatut() == StatutPaiement.ANNULE);

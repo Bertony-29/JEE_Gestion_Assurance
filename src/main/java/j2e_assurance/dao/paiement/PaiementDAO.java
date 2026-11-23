@@ -1,10 +1,13 @@
 package j2e_assurance.dao.paiement;
 
+import j2e_assurance.dao.contrat.ContratDAO;
+import j2e_assurance.dao.typeassurance.TypeAssuranceDAO;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.model.contrat.StatutContrat;
 import j2e_assurance.model.paiement.ModePaiement;
 import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.model.paiement.StatutPaiement;
+import j2e_assurance.model.typeassurance.TypeAssurance;
 import j2e_assurance.util.JPAUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.persistence.EntityManager;
@@ -22,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Accès aux paiements (module P5) : lectures pour les écrans client et agent, et écritures
@@ -103,21 +107,14 @@ public class PaiementDAO {
     }
 
     /**
-     * Nom de chaque type d'assurance, rangé par identifiant. Le contrat du groupe ne garde que
-     * {@code typeAssuranceId} : les écrans retrouvent le nom du type dans cette table.
+     * Nom de chaque type d'assurance, rangé par identifiant : les écrans de paiement affichent le
+     * type du contrat de chaque échéance (lecture déléguée à {@link TypeAssuranceDAO}).
      *
-     * @return table identifiant vers nom, lue dans {@code types_assurance}
+     * @return table identifiant vers nom
      */
-    @SuppressWarnings("unchecked")
     public Map<Long, String> nomsTypesAssurance() {
-        return lire(em -> {
-            List<Object[]> lignes = em.createNativeQuery("SELECT id, nom FROM types_assurance").getResultList();
-            Map<Long, String> noms = new LinkedHashMap<>();
-            for (Object[] ligne : lignes) {
-                noms.put(((Number) ligne[0]).longValue(), (String) ligne[1]);
-            }
-            return noms;
-        });
+        return lire(em -> new TypeAssuranceDAO(em).trouverTousTries().stream()
+                .collect(Collectors.toMap(TypeAssurance::getId, TypeAssurance::getNom)));
     }
 
     /**
@@ -126,7 +123,7 @@ public class PaiementDAO {
      * @param contratId identifiant du contrat
      * @return les paiements du contrat, tous statuts confondus
      */
-    public List<Paiement> findByContrat(Long contratId) {
+    public List<Paiement> trouverParContrat(Long contratId) {
         return lire(em -> em.createQuery(SELECT_AVEC_CONTRAT
                         + " WHERE c.id = :contratId ORDER BY p.dateEcheance, p.id", Paiement.class)
                 .setParameter("contratId", contratId)
@@ -140,11 +137,11 @@ public class PaiementDAO {
      * @param filtre   une des valeurs de {@link #FILTRES} ; une valeur inconnue vaut {@link #FILTRE_TOUT}
      * @return les paiements correspondants
      */
-    public List<Paiement> findByClient(Long clientId, String filtre) {
+    public List<Paiement> trouverParClient(Long clientId, String filtre) {
         return switch (filtre) {
             case FILTRE_EFFECTUES -> chercher(clientId, List.of(StatutPaiement.PAYE));
             case FILTRE_ATTENTE -> chercher(clientId, STATUTS_DUS);
-            case FILTRE_ECHEANCES -> findEcheancesAVenir(clientId, JOURS_ECHEANCES);
+            case FILTRE_ECHEANCES -> trouverEcheancesAVenir(clientId, JOURS_ECHEANCES);
             default -> chercher(clientId, null);
         };
     }
@@ -157,14 +154,14 @@ public class PaiementDAO {
      * @param contratId identifiant du contrat, ou {@code null} pour la liste globale
      * @return les paiements correspondants
      */
-    public List<Paiement> findAgent(String filtre, Long contratId) {
+    public List<Paiement> trouverPourAgent(String filtre, Long contratId) {
         if (contratId != null) {
-            return findByContrat(contratId);
+            return trouverParContrat(contratId);
         }
         return switch (filtre) {
             case FILTRE_EFFECTUES -> chercher(null, List.of(StatutPaiement.PAYE));
             case FILTRE_ATTENTE -> chercher(null, STATUTS_DUS);
-            case FILTRE_ECHEANCES -> findEcheancesAVenir(null, JOURS_ECHEANCES);
+            case FILTRE_ECHEANCES -> trouverEcheancesAVenir(null, JOURS_ECHEANCES);
             default -> chercher(null, null);
         };
     }
@@ -176,7 +173,7 @@ public class PaiementDAO {
      * @param jours    horizon en jours
      * @return les échéances, la plus proche d'abord
      */
-    public List<Paiement> findEcheancesAVenir(Long clientId, int jours) {
+    public List<Paiement> trouverEcheancesAVenir(Long clientId, int jours) {
         LocalDate aujourdHui = LocalDate.now();
         String jpql = SELECT_AVEC_CONTRAT
                 + " WHERE p.statut = :enAttente AND p.dateEcheance BETWEEN :debut AND :fin"
@@ -211,19 +208,14 @@ public class PaiementDAO {
     }
 
     /**
-     * Charge un contrat avec son client, pour l'en-tête de l'échéancier agent
-     * (lecture de contrat gardée ici pour ne pas dépendre d'un DAO de P3).
+     * Charge un contrat avec son client, son type et ses garanties, pour l'en-tête de l'échéancier
+     * agent (lecture déléguée à {@link ContratDAO#trouverDetail}).
      *
+     * @param contratId identifiant du contrat
      * @return le contrat, ou {@code null} s'il n'existe pas
      */
     public Contrat chargerContrat(Long contratId) {
-        return lire(em -> em.createQuery(
-                        "SELECT c FROM Contrat c JOIN FETCH c.client WHERE c.id = :id",
-                        Contrat.class)
-                .setParameter("id", contratId)
-                .getResultStream()
-                .findFirst()
-                .orElse(null));
+        return lire(em -> new ContratDAO(em).trouverDetail(contratId).orElse(null));
     }
 
     // ----- Écritures -----
