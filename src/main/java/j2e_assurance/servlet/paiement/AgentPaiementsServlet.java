@@ -6,6 +6,7 @@ import j2e_assurance.model.paiement.ModePaiement;
 import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.model.paiement.StatutPaiement;
 import j2e_assurance.service.paiement.PaiementService;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -77,9 +78,7 @@ public class AgentPaiementsServlet extends HttpServlet {
         req.setAttribute("aujourdhui", LocalDate.now().toString());
         req.setAttribute("nomsTypes", paiementService.nomsTypesAssurance());
         req.setAttribute("erreurs", erreurs);
-        req.setAttribute("pageTitle", contrat == null ? "Paiements" : "Échéancier du contrat " + contrat.getNumero());
-        req.setAttribute("activePage", "paiements");
-        req.getRequestDispatcher(VUE).forward(req, resp);
+        RequeteUtil.afficher(req, resp, VUE, contrat == null ? "Paiements" : "Échéancier du contrat " + contrat.getNumero(), "paiements");
     }
     /**
      * Lit le paramètre facultatif {@code contratId}.

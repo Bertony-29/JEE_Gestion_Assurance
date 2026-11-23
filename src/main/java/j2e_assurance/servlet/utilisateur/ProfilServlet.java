@@ -4,6 +4,7 @@ import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.service.utilisateur.SaisieUtilisateur;
 import j2e_assurance.service.utilisateur.UtilisateurService;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -92,8 +93,6 @@ public class ProfilServlet extends HttpServlet {
         request.setAttribute("utilisateur", utilisateur);
         request.setAttribute("saisie", saisie);
         request.setAttribute("erreurs", erreurs);
-        request.setAttribute("pageTitle", "Mon profil");
-        request.setAttribute("activePage", "profil");
-        request.getRequestDispatcher(VUE).forward(request, response);
+        RequeteUtil.afficher(request, response, VUE, "Mon profil", "profil");
     }
 }

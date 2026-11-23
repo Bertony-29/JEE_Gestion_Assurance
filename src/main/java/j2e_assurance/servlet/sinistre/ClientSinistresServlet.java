@@ -7,6 +7,7 @@ import j2e_assurance.service.sinistre.ControlePieces;
 import j2e_assurance.service.sinistre.PieceRecue;
 import j2e_assurance.service.sinistre.RefusSinistreException;
 import j2e_assurance.service.sinistre.SinistreService;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -56,7 +57,7 @@ public class ClientSinistresServlet extends HttpServlet {
         if (!SessionUtil.exiger(req, resp, SessionUtil.CLIENT)) {
             return;
         }
-        String[] segments = segments(req);
+        String[] segments = RequeteUtil.segments(req);
         Long clientId = SessionUtil.utilisateurId(req);
         try {
             if (segments.length == 0) {
@@ -82,7 +83,7 @@ public class ClientSinistresServlet extends HttpServlet {
         if (!SessionUtil.exiger(req, resp, SessionUtil.CLIENT)) {
             return;
         }
-        String[] segments = segments(req);
+        String[] segments = RequeteUtil.segments(req);
         Long clientId = SessionUtil.utilisateurId(req);
         if (segments.length == 1 && "declarer".equals(segments[0])) {
             declarer(req, resp, clientId);
@@ -230,17 +231,6 @@ public class ClientSinistresServlet extends HttpServlet {
     static void poserLayout(HttpServletRequest req, String titre) {
         req.setAttribute("pageTitle", titre);
         req.setAttribute("activePage", "sinistres");
-    }
-
-    /**
-     * Découpe le chemin après l'adresse de la servlet, sans segment vide.
-     */
-    static String[] segments(HttpServletRequest req) {
-        String chemin = req.getPathInfo();
-        if (chemin == null || chemin.equals("/")) {
-            return new String[0];
-        }
-        return chemin.replaceAll("^/+|/+$", "").split("/+");
     }
 
     private static Long exigerId(String segment) {

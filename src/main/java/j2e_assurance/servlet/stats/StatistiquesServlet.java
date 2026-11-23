@@ -2,6 +2,7 @@ package j2e_assurance.servlet.stats;
 
 import j2e_assurance.dao.stats.StatsDAO;
 import j2e_assurance.dao.stats.TableauDeBord;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -38,9 +39,7 @@ public class StatistiquesServlet extends HttpServlet {
         }
         poserAttributs(req, tableau);
         req.setAttribute("estAdmin", estAdmin);
-        req.setAttribute("pageTitle", "Statistiques");
-        req.setAttribute("activePage", "statistiques");
-        req.getRequestDispatcher(VUE).forward(req, resp);
+        RequeteUtil.afficher(req, resp, VUE, "Statistiques", "statistiques");
     }
 
     /**

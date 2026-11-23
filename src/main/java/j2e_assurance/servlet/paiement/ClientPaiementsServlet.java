@@ -4,6 +4,7 @@ import j2e_assurance.dao.paiement.PaiementDAO;
 import j2e_assurance.model.paiement.ModePaiement;
 import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.service.paiement.PaiementService;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -12,7 +13,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,8 +58,6 @@ public class ClientPaiementsServlet extends HttpServlet {
         req.setAttribute("modes", ModePaiement.values());
         req.setAttribute("nomsTypes", paiementService.nomsTypesAssurance());
         req.setAttribute("erreurs", erreurs);
-        req.setAttribute("pageTitle", "Mes paiements");
-        req.setAttribute("activePage", "paiements");
-        req.getRequestDispatcher(VUE).forward(req, resp);
+        RequeteUtil.afficher(req, resp, VUE, "Mes paiements", "paiements");
     }
 }

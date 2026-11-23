@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import j2e_assurance.model.contrat.Contrat;
 import j2e_assurance.service.contrat.ContratService;
 import j2e_assurance.util.JPAUtil;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 
@@ -31,15 +32,15 @@ public class ClientContratServlet extends HttpServlet {
             return;
         }
         Long clientId = SessionUtil.utilisateurId(req);
-        String chemin = req.getPathInfo();
+        String[] segments = RequeteUtil.segments(req);
         try (EntityManager em = JPAUtil.getEntityManager()) {
             ContratService service = new ContratService(em);
-            if (chemin == null || "/".equals(chemin)) {
+            if (segments.length == 0) {
                 req.setAttribute("contrats", service.contratsDuClient(clientId));
                 afficher(req, resp, VUE_LISTE, "Mes contrats");
                 return;
             }
-            Long id = ValidationUtil.identifiantOuNull(chemin.substring(1));
+            Long id = segments.length == 1 ? ValidationUtil.identifiantOuNull(segments[0]) : null;
             Contrat contrat = id == null ? null : service.detailPourClient(id, clientId).orElse(null);
             if (contrat == null) {
                 resp.sendError(HttpServletResponse.SC_NOT_FOUND);
@@ -52,8 +53,6 @@ public class ClientContratServlet extends HttpServlet {
 
     private static void afficher(HttpServletRequest req, HttpServletResponse resp, String vue, String titre)
             throws ServletException, IOException {
-        req.setAttribute("pageTitle", titre);
-        req.setAttribute("activePage", "contrats");
-        req.getRequestDispatcher(vue).forward(req, resp);
+        RequeteUtil.afficher(req, resp, vue, titre, "contrats");
     }
 }

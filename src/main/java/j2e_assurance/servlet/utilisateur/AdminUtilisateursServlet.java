@@ -8,6 +8,7 @@ import j2e_assurance.service.AuthService;
 import j2e_assurance.service.utilisateur.RoleService;
 import j2e_assurance.service.utilisateur.SaisieUtilisateur;
 import j2e_assurance.service.utilisateur.UtilisateurService;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -53,8 +54,8 @@ public class AdminUtilisateursServlet extends HttpServlet {
         if (!SessionUtil.exiger(request, response, SessionUtil.ADMIN)) {
             return;
         }
-        switch (action(request)) {
-            case "" -> liste(request, response);
+        switch (RequeteUtil.action(request)) {
+            case "/" -> liste(request, response);
             case "/nouveau" -> afficherNouveau(request, response, null, null, new LinkedHashMap<>());
             case "/fiche" -> {
                 Utilisateur utilisateur = service.trouver(ValidationUtil.identifiantOuNull(request.getParameter("id")));
@@ -78,7 +79,7 @@ public class AdminUtilisateursServlet extends HttpServlet {
         if (!SessionUtil.exiger(request, response, SessionUtil.ADMIN)) {
             return;
         }
-        switch (action(request)) {
+        switch (RequeteUtil.action(request)) {
             case "/nouveau" -> creer(request, response);
             case "/modifier" -> modifier(request, response);
             case "/role" -> changerRole(request, response);
@@ -218,11 +219,5 @@ public class AdminUtilisateursServlet extends HttpServlet {
     private static void poserPage(HttpServletRequest request, String titre) {
         request.setAttribute("pageTitle", titre);
         request.setAttribute("activePage", "utilisateurs");
-    }
-
-    /** Partie de l'adresse après {@code /admin/utilisateurs} : vide pour la liste. */
-    private static String action(HttpServletRequest request) {
-        String chemin = request.getPathInfo();
-        return chemin == null || "/".equals(chemin) ? "" : chemin;
     }
 }

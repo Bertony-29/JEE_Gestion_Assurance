@@ -3,6 +3,7 @@ package j2e_assurance.servlet.auth;
 import j2e_assurance.exceptions.AuthentificationException;
 import j2e_assurance.model.utilisateur.Utilisateur;
 import j2e_assurance.service.AuthService;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -53,9 +54,7 @@ public class ConnexionServlet extends HttpServlet {
 
     private void afficher(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        request.setAttribute("pageTitle", "Connexion");
-        request.setAttribute("activePage", "connexion");
-        request.getRequestDispatcher(VUE).forward(request, response);
+        RequeteUtil.afficher(request, response, VUE, "Connexion", "connexion");
     }
 
     /**

@@ -14,6 +14,7 @@ import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.service.contrat.ContratIntrouvableException;
 import j2e_assurance.service.contrat.ContratService;
 import j2e_assurance.util.JPAUtil;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 
@@ -48,7 +49,7 @@ public class ContratServlet extends HttpServlet {
         if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT, SessionUtil.ADMIN)) {
             return;
         }
-        String[] segments = segments(req);
+        String[] segments = RequeteUtil.segments(req);
         try (EntityManager em = JPAUtil.getEntityManager()) {
             ContratService service = new ContratService(em);
             if (segments.length == 0) {
@@ -97,7 +98,7 @@ public class ContratServlet extends HttpServlet {
         if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT)) {
             return;
         }
-        String[] segments = segments(req);
+        String[] segments = RequeteUtil.segments(req);
         try (EntityManager em = JPAUtil.getEntityManager()) {
             ContratService service = new ContratService(em);
             if (segments.length == 1 && "nouveau".equals(segments[0])) {
@@ -343,26 +344,12 @@ public class ContratServlet extends HttpServlet {
         return ValidationUtil.estVide(valeur) ? null : ValidationUtil.identifiant(valeur, champ, erreurs);
     }
 
-    private static String[] segments(HttpServletRequest req) {
-        String chemin = req.getPathInfo();
-        if (chemin == null || chemin.isBlank() || "/".equals(chemin)) {
-            return new String[0];
-        }
-        String propre = chemin.startsWith("/") ? chemin.substring(1) : chemin;
-        if (propre.endsWith("/")) {
-            propre = propre.substring(0, propre.length() - 1);
-        }
-        return propre.split("/");
-    }
-
     private static void redirigerDetail(HttpServletRequest req, HttpServletResponse resp, Long id) throws IOException {
         resp.sendRedirect(req.getContextPath() + "/contrats/" + id);
     }
 
     private static void afficher(HttpServletRequest req, HttpServletResponse resp, String vue, String titre)
             throws ServletException, IOException {
-        req.setAttribute("pageTitle", titre);
-        req.setAttribute("activePage", "contrats");
-        req.getRequestDispatcher(vue).forward(req, resp);
+        RequeteUtil.afficher(req, resp, vue, titre, "contrats");
     }
 }

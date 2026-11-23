@@ -3,6 +3,7 @@ package j2e_assurance.servlet.auth;
 import j2e_assurance.exceptions.EmailDejaUtiliseException;
 import j2e_assurance.service.AuthService;
 import j2e_assurance.service.utilisateur.SaisieUtilisateur;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -63,8 +64,6 @@ public class InscriptionServlet extends HttpServlet {
                           Map<String, String> erreurs) throws ServletException, IOException {
         request.setAttribute("saisie", saisie);
         request.setAttribute("erreurs", erreurs);
-        request.setAttribute("pageTitle", "Inscription");
-        request.setAttribute("activePage", "inscription");
-        request.getRequestDispatcher(VUE).forward(request, response);
+        RequeteUtil.afficher(request, response, VUE, "Inscription", "inscription");
     }
 }

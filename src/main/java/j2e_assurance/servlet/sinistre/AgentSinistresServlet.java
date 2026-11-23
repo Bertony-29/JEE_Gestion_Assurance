@@ -5,6 +5,7 @@ import j2e_assurance.model.sinistre.Sinistre;
 import j2e_assurance.model.sinistre.StatutSinistre;
 import j2e_assurance.service.sinistre.RefusSinistreException;
 import j2e_assurance.service.sinistre.SinistreService;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -46,7 +47,7 @@ public class AgentSinistresServlet extends HttpServlet {
         if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT, SessionUtil.ADMIN)) {
             return;
         }
-        String[] segments = ClientSinistresServlet.segments(req);
+        String[] segments = RequeteUtil.segments(req);
         try {
             if (segments.length == 0) {
                 afficherListe(req, resp);
@@ -68,7 +69,7 @@ public class AgentSinistresServlet extends HttpServlet {
         if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT)) {
             return;
         }
-        String[] segments = ClientSinistresServlet.segments(req);
+        String[] segments = RequeteUtil.segments(req);
         Long sinistreId = segments.length == 2 ? PiecesHttp.identifiant(segments[0]) : null;
         if (sinistreId == null) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND);

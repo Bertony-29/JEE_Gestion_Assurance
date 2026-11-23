@@ -3,6 +3,7 @@ package j2e_assurance.servlet.typeassurance;
 import j2e_assurance.model.typeassurance.Garantie;
 import j2e_assurance.service.typeassurance.FormulaireGarantie;
 import j2e_assurance.service.typeassurance.TypeAssuranceService;
+import j2e_assurance.util.RequeteUtil;
 import j2e_assurance.util.SessionUtil;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.ServletException;
@@ -35,7 +36,7 @@ public class GarantiesServlet extends HttpServlet {
         if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT, SessionUtil.ADMIN)) {
             return;
         }
-        switch (action(req)) {
+        switch (RequeteUtil.action(req)) {
             case "/" -> {
                 req.setAttribute("garanties", service.listerGaranties());
                 vue(req, resp, "liste.jsp", "Garanties");
@@ -59,7 +60,7 @@ public class GarantiesServlet extends HttpServlet {
         if (!SessionUtil.exiger(req, resp, SessionUtil.AGENT, SessionUtil.ADMIN)) {
             return;
         }
-        switch (action(req)) {
+        switch (RequeteUtil.action(req)) {
             case "/nouveau" -> enregistrer(req, resp, null);
             case "/modifier" -> {
                 Garantie garantie = garantieDemandee(req, resp);
@@ -121,15 +122,8 @@ public class GarantiesServlet extends HttpServlet {
         return garantie;
     }
 
-    private static String action(HttpServletRequest req) {
-        String chemin = req.getPathInfo();
-        return chemin == null || chemin.isEmpty() ? "/" : chemin;
-    }
-
     private static void vue(HttpServletRequest req, HttpServletResponse resp, String vue, String titre)
             throws ServletException, IOException {
-        req.setAttribute("pageTitle", titre);
-        req.setAttribute("activePage", "garanties");
-        req.getRequestDispatcher(VUES + vue).forward(req, resp);
+        RequeteUtil.afficher(req, resp, VUES + vue, titre, "garanties");
     }
 }
