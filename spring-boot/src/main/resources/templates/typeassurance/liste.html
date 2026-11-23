@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!--/* Liste des types d'assurance (administrateur), préparée par TypesAssuranceController.
+     Modèle : types (List de TypeAssurance : id, nom, code, prixBase, actif, garanties), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">ADMINISTRATION</p>
+            <h1>Types d'assurance</h1>
+        </div>
+        <div class="contract-heading-actions">
+            <a class="primary-button" th:href="@{/admin/types-assurance/nouveau}">Nouveau type</a>
+        </div>
+    </div>
+
+    <section class="contract-panel">
+        <p class="muted-text" th:if="${#lists.isEmpty(types)}">Aucun type d'assurance.</p>
+        <div class="contract-table-wrapper" th:unless="${#lists.isEmpty(types)}">
+            <table class="contract-table">
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Code</th>
+                        <th>Prix de base</th>
+                        <th>Garanties</th>
+                        <th>État</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="t : ${types}">
+                        <td><a class="table-link" th:href="@{/admin/types-assurance/detail(id=${t.id})}" th:text="${t.nom}">Nom</a></td>
+                        <td th:text="${t.code}">CODE</td>
+                        <td class="sans-retour" th:text="${@vue.euros(t.prixBase)}">100,00 €</td>
+                        <td th:text="${t.garanties.size()}">0</td>
+                        <td>
+                            <span class="pastille pastille-ACTIF" th:if="${t.actif}">Actif</span>
+                            <span class="pastille pastille-EXPIRE" th:unless="${t.actif}">Inactif</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</th:block>
+</body>
+</html>

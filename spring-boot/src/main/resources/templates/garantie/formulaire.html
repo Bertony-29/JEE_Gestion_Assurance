@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!--/* Formulaire de création et de modification d'une garantie, préparé par GarantiesController.
+     Modèle : garantieId (null en création), formulaire (nom, description : chaînes brutes), erreurs (Map champ vers
+     message), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page contract-form-page">
+    <a class="retour" th:href="@{/garanties}">Retour à la liste des garanties</a>
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">GARANTIE</p>
+            <h1 th:if="${garantieId == null}">Nouvelle garantie</h1>
+            <h1 th:unless="${garantieId == null}">Modifier la garantie</h1>
+        </div>
+    </div>
+
+    <p class="alert alert-error" th:if="${not #strings.isEmpty(erreurs['id'])}" th:text="${erreurs['id']}"></p>
+
+    <form class="contract-panel contract-form" method="post"
+          th:action="${garantieId == null} ? @{/garanties/nouveau} : @{/garanties/modifier(id=${garantieId})}">
+        <input type="hidden" name="id" th:if="${garantieId != null}" th:value="${garantieId}">
+        <div class="form-grid">
+            <label class="form-field-wide">
+                <span>Nom *</span>
+                <input type="text" name="nom" maxlength="100" required th:value="${formulaire.nom} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['nom'])}" th:text="${erreurs['nom']}"></small>
+            </label>
+            <label class="form-field-wide">
+                <span>Description</span>
+                <textarea name="description" rows="4" maxlength="2000" th:text="${formulaire.description}"></textarea>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['description'])}" th:text="${erreurs['description']}"></small>
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <a class="secondary-button" th:href="@{/garanties}">Annuler</a>
+            <button class="primary-button button-reset" type="submit">Enregistrer</button>
+        </div>
+    </form>
+</section>
+</th:block>
+</body>
+</html>
