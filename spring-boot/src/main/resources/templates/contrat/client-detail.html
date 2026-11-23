@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!--/* Fiche d'un contrat du client connecté, en lecture seule (module P3), préparée par ClientContratController.
+     Modèle : contrat. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">ESPACE CLIENT</p>
+            <h1>Contrat <th:block th:text="${contrat.numero}">numéro</th:block></h1>
+            <p><a class="retour" th:href="@{/espace-client/contrats}">Retour à mes contrats</a></p>
+        </div>
+    </div>
+
+    <section class="contract-panel">
+        <dl class="detail-list">
+            <div><dt>Numéro</dt><dd th:text="${contrat.numero}">Numéro</dd></div>
+            <div><dt>Statut</dt><dd><span class="pastille" th:classappend="'pastille-' + ${contrat.statut.name()}" th:text="${contrat.statut.libelle}">Statut</span></dd></div>
+            <div><dt>Type d'assurance</dt><dd th:text="${contrat.typeAssurance.nom}">Type</dd></div>
+            <div><dt>Début</dt><dd th:text="${@vue.date(contrat.dateDebut)}">Début</dd></div>
+            <div><dt>Fin</dt><dd th:text="${@vue.date(contrat.dateFin)}">Fin</dd></div>
+            <div><dt>Prime</dt><dd th:text="${@vue.euros(contrat.prime)}">Prime</dd></div>
+        </dl>
+    </section>
+
+    <section class="contract-panel">
+        <h2>Garanties du contrat</h2>
+        <div class="contract-table-wrapper">
+            <table class="contract-table">
+                <thead>
+                <tr>
+                    <th>Garantie</th>
+                    <th>Description</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="g : ${contrat.garantiesTriees}">
+                    <td th:text="${g.nom}">Garantie</td>
+                    <td th:text="${g.description}">Description</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(contrat.garantiesTriees)}">
+                    <td colspan="2" class="empty-table">Aucune garantie.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!--/* Fiche d'un contrat côté agent et admin (module P3), préparée par ContratController.
+     Modèle : contrat, garantiesDisponibles, renouvellement, peutEcrire, peutExpirer, peutRenouveler.
+     Le contrat précédent est lu en paresseux (open-in-view). */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page" th:with="statut=${contrat.statut.name()}">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">GESTION DES CONTRATS</p>
+            <h1>Contrat <th:block th:text="${contrat.numero}">numéro</th:block></h1>
+            <p><a class="retour" th:href="@{/contrats}">Retour à la liste des contrats</a></p>
+        </div>
+    </div>
+
+    <section class="contract-panel">
+        <dl class="detail-list">
+            <div><dt>Numéro</dt><dd th:text="${contrat.numero}">Numéro</dd></div>
+            <div><dt>Statut</dt><dd><span class="pastille" th:classappend="'pastille-' + ${statut}" th:text="${contrat.statut.libelle}">Statut</span></dd></div>
+            <div>
+                <dt>Client</dt>
+                <dd><a class="table-link" th:href="@{/contrats(clientId=${contrat.client.id})}"
+                       th:text="${contrat.client.prenom + ' ' + contrat.client.nom}">Client</a></dd>
+            </div>
+            <div><dt>Type d'assurance</dt><dd th:text="${contrat.typeAssurance.nom}">Type</dd></div>
+            <div><dt>Début</dt><dd th:text="${@vue.date(contrat.dateDebut)}">Début</dd></div>
+            <div><dt>Fin</dt><dd th:text="${@vue.date(contrat.dateFin)}">Fin</dd></div>
+            <div><dt>Prime</dt><dd th:text="${@vue.euros(contrat.prime)}">Prime</dd></div>
+        </dl>
+        <p th:if="${contrat.contratPrecedent != null}">Renouvelle le contrat
+            <a class="table-link" th:href="@{/contrats/{id}(id=${contrat.contratPrecedent.id})}"
+               th:text="${contrat.contratPrecedent.numero}">numéro</a>.</p>
+        <p th:if="${renouvellement != null}">Renouvelé par le contrat
+            <a class="table-link" th:href="@{/contrats/{id}(id=${renouvellement.id})}"
+               th:text="${renouvellement.numero}">numéro</a>.</p>
+        <p>
+            <a class="secondary-button" th:href="@{/paiements(contratId=${contrat.id})}">Échéancier</a>
+            <a class="secondary-button" th:href="@{/sinistres(contratId=${contrat.id})}">Sinistres</a>
+        </p>
+    </section>
+
+    <section th:if="${peutEcrire}" class="contract-panel">
+        <h2>Actions</h2>
+        <div class="contract-actions">
+            <form th:if="${statut == 'EN_ATTENTE'}" method="post" th:action="@{/contrats/{id}/activer(id=${contrat.id})}">
+                <input type="hidden" name="version" th:value="${contrat.version}">
+                <button class="primary-button button-reset" type="submit">Activer</button>
+            </form>
+            <form th:if="${statut == 'ACTIF'}" method="post" th:action="@{/contrats/{id}/suspendre(id=${contrat.id})}">
+                <input type="hidden" name="version" th:value="${contrat.version}">
+                <button class="secondary-button button-reset" type="submit">Suspendre</button>
+            </form>
+            <form th:if="${statut == 'SUSPENDU'}" method="post" th:action="@{/contrats/{id}/reprendre(id=${contrat.id})}">
+                <input type="hidden" name="version" th:value="${contrat.version}">
+                <button class="primary-button button-reset" type="submit">Reprendre</button>
+            </form>
+            <form th:if="${statut == 'EN_ATTENTE' or statut == 'ACTIF' or statut == 'SUSPENDU'}" method="post"
+                  th:action="@{/contrats/{id}/resilier(id=${contrat.id})}">
+                <input type="hidden" name="version" th:value="${contrat.version}">
+                <button class="danger-button" type="submit">Résilier</button>
+            </form>
+            <form th:if="${peutExpirer}" method="post" th:action="@{/contrats/{id}/expirer(id=${contrat.id})}">
+                <input type="hidden" name="version" th:value="${contrat.version}">
+                <button class="secondary-button button-reset" type="submit">Marquer comme expiré</button>
+            </form>
+            <a th:if="${contrat.modifiable}" class="secondary-button" th:href="@{/contrats/{id}/modifier(id=${contrat.id})}">Modifier</a>
+            <a th:if="${peutRenouveler}" class="secondary-button" th:href="@{/contrats/{id}/renouveler(id=${contrat.id})}">Renouveler</a>
+        </div>
+    </section>
+
+    <section class="contract-panel" th:with="gestionGaranties=${peutEcrire and contrat.enCours}">
+        <h2>Garanties du contrat</h2>
+        <div class="contract-table-wrapper">
+            <table class="contract-table">
+                <thead>
+                <tr>
+                    <th>Garantie</th>
+                    <th>Description</th>
+                    <th th:if="${gestionGaranties}">Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="g : ${contrat.garantiesTriees}">
+                    <td th:text="${g.nom}">Garantie</td>
+                    <td th:text="${g.description}">Description</td>
+                    <td th:if="${gestionGaranties}">
+                        <form method="post" th:action="@{/contrats/{id}/garanties/retirer(id=${contrat.id})}">
+                            <input type="hidden" name="garantieId" th:value="${g.id}">
+                            <input type="hidden" name="version" th:value="${contrat.version}">
+                            <button class="danger-button" type="submit">Retirer</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(contrat.garantiesTriees)}">
+                    <td colspan="3" class="empty-table">Aucune garantie.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <form th:if="${gestionGaranties and not #lists.isEmpty(garantiesDisponibles)}" class="contract-filters"
+              method="post" th:action="@{/contrats/{id}/garanties/ajouter(id=${contrat.id})}">
+            <input type="hidden" name="version" th:value="${contrat.version}">
+            <label>
+                <span>Ajouter une garantie</span>
+                <select name="garantieId" required>
+                    <option th:each="g : ${garantiesDisponibles}" th:value="${g.id}" th:text="${g.nom}">Garantie</option>
+                </select>
+            </label>
+            <button class="primary-button button-reset" type="submit">Ajouter</button>
+        </form>
+    </section>
+</section>
+</th:block>
+</body>
+</html>

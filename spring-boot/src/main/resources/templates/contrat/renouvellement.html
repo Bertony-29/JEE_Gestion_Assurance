@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!--/* Formulaire de renouvellement d'un contrat (module P3), préparé par ContratController.
+     Modèle : contrat, form (dateDebut, dateFin, prime), erreurs. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page contract-form-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">GESTION DES CONTRATS</p>
+            <h1>Renouveler le contrat <th:block th:text="${contrat.numero}">numéro</th:block></h1>
+            <p><a class="retour" th:href="@{/contrats/{id}(id=${contrat.id})}">Retour au contrat</a></p>
+        </div>
+    </div>
+
+    <p th:if="${not #strings.isEmpty(erreurs['global'])}" class="alert alert-error" th:text="${erreurs['global']}">Erreur</p>
+
+    <section class="contract-panel">
+        <dl class="detail-list">
+            <div><dt>Numéro</dt><dd th:text="${contrat.numero}">Numéro</dd></div>
+            <div><dt>Client</dt><dd th:text="${contrat.client.prenom + ' ' + contrat.client.nom}">Client</dd></div>
+            <div><dt>Type d'assurance</dt><dd th:text="${contrat.typeAssurance.nom}">Type</dd></div>
+            <div><dt>Fin actuelle</dt><dd th:text="${@vue.date(contrat.dateFin)}">Fin</dd></div>
+        </dl>
+        <h2>Garanties reprises</h2>
+        <ul class="coverage-list">
+            <li th:each="g : ${contrat.garantiesTriees}" th:text="${g.nom}">Garantie</li>
+            <li th:if="${#lists.isEmpty(contrat.garantiesTriees)}">Aucune garantie.</li>
+        </ul>
+    </section>
+
+    <form class="contract-form contract-panel" method="post" th:action="@{/contrats/{id}/renouveler(id=${contrat.id})}">
+        <input type="hidden" name="version" th:value="${contrat.version}">
+        <div class="form-grid">
+            <label>
+                <span>Date de début *</span>
+                <input type="date" name="dateDebut" required th:value="${form.dateDebut} ?: ''">
+                <small th:if="${not #strings.isEmpty(erreurs['dateDebut'])}" class="field-error" th:text="${erreurs['dateDebut']}">Erreur</small>
+            </label>
+            <label>
+                <span>Date de fin *</span>
+                <input type="date" name="dateFin" required th:value="${form.dateFin} ?: ''">
+                <small th:if="${not #strings.isEmpty(erreurs['dateFin'])}" class="field-error" th:text="${erreurs['dateFin']}">Erreur</small>
+            </label>
+            <label>
+                <span>Prime annuelle (€) *</span>
+                <input type="text" name="prime" inputmode="decimal" required th:value="${form.prime} ?: ''" placeholder="750,00">
+                <small th:if="${not #strings.isEmpty(erreurs['prime'])}" class="field-error" th:text="${erreurs['prime']}">Erreur</small>
+            </label>
+        </div>
+        <div class="form-actions">
+            <a class="secondary-button" th:href="@{/contrats/{id}(id=${contrat.id})}">Annuler</a>
+            <button class="primary-button button-reset" type="submit">Renouveler le contrat</button>
+        </div>
+    </form>
+</section>
+</th:block>
+</body>
+</html>

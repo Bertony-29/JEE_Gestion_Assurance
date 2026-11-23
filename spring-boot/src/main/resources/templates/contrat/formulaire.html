@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<!--/* Formulaire de création ou de modification d'un contrat (module P3), préparé par ContratController.
+     Modèle : mode (creation ou modification), contrat (modification), form, erreurs, clients et types (création).
+     La saisie refusée est réaffichée telle quelle ; les messages gardent les classes field-error et form-error. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page contract-form-page" th:with="creation=${mode == 'creation'}">
+    <a class="retour" th:href="@{/contrats}">Retour à la liste des contrats</a>
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">GESTION DES CONTRATS</p>
+            <h1 th:if="${creation}">Nouveau contrat</h1>
+            <h1 th:unless="${creation}">Modifier le contrat</h1>
+            <p th:unless="${creation}">Contrat <th:block th:text="${contrat.numero}">numéro</th:block></p>
+        </div>
+    </div>
+
+    <p th:if="${not #strings.isEmpty(erreurs['global'])}" class="alert alert-error" th:text="${erreurs['global']}">Erreur</p>
+
+    <form class="contract-form contract-panel" method="post"
+          th:action="${creation} ? @{/contrats/nouveau} : @{/contrats/{id}/modifier(id=${contrat?.id})}">
+        <input th:unless="${creation}" type="hidden" name="version" th:value="${contrat.version}">
+        <div class="form-grid">
+            <th:block th:if="${creation}">
+                <label>
+                    <span>Client *</span>
+                    <select name="clientId" required>
+                        <option value="">Choisir</option>
+                        <option th:each="c : ${clients}" th:value="${c.id}" th:selected="${form.clientId == c.id.toString()}"
+                                th:text="${c.prenom + ' ' + c.nom + ' (' + c.email + ')'}">Client</option>
+                    </select>
+                    <small th:if="${not #strings.isEmpty(erreurs['clientId'])}" class="field-error" th:text="${erreurs['clientId']}">Erreur</small>
+                </label>
+                <label>
+                    <span>Type d'assurance *</span>
+                    <select name="typeId" required>
+                        <option value="">Choisir</option>
+                        <option th:each="t : ${types}" th:value="${t.id}" th:selected="${form.typeId == t.id.toString()}"
+                                th:text="${t.nom}">Type</option>
+                    </select>
+                    <small th:if="${not #strings.isEmpty(erreurs['typeId'])}" class="field-error" th:text="${erreurs['typeId']}">Erreur</small>
+                </label>
+            </th:block>
+            <th:block th:unless="${creation}">
+                <label>
+                    <span>Client</span>
+                    <input type="text" readonly th:value="${contrat.client.prenom + ' ' + contrat.client.nom}">
+                </label>
+                <label>
+                    <span>Type d'assurance</span>
+                    <input type="text" readonly th:value="${contrat.typeAssurance.nom}">
+                </label>
+            </th:block>
+            <label>
+                <span>Date de début *</span>
+                <input type="date" name="dateDebut" required th:value="${form.dateDebut} ?: ''">
+                <small th:if="${not #strings.isEmpty(erreurs['dateDebut'])}" class="field-error" th:text="${erreurs['dateDebut']}">Erreur</small>
+            </label>
+            <label>
+                <span>Date de fin *</span>
+                <input type="date" name="dateFin" required th:value="${form.dateFin} ?: ''">
+                <small th:if="${not #strings.isEmpty(erreurs['dateFin'])}" class="field-error" th:text="${erreurs['dateFin']}">Erreur</small>
+            </label>
+            <label>
+                <span>Prime annuelle (€) *</span>
+                <input type="text" name="prime" inputmode="decimal" required th:value="${form.prime} ?: ''" placeholder="750,00">
+                <small th:if="${not #strings.isEmpty(erreurs['prime'])}" class="field-error" th:text="${erreurs['prime']}">Erreur</small>
+            </label>
+        </div>
+
+        <div th:if="${creation}" class="form-field-wide">
+            <h2>Garanties</h2>
+            <p class="muted-text">Cochez seulement des garanties du type choisi.</p>
+            <p th:if="${not #strings.isEmpty(erreurs['garantieIds'])}" class="form-error" th:text="${erreurs['garantieIds']}">Erreur</p>
+            <fieldset th:each="t : ${types}">
+                <legend th:text="${t.nom}">Type</legend>
+                <label th:each="g : ${t.garantiesTriees}">
+                    <input type="checkbox" name="garantieIds" th:value="${g.id}" th:checked="${form.estCochee(g.id)}">
+                    <span th:text="${g.nom}">Garantie</span>
+                </label>
+                <p th:if="${t.garanties.isEmpty()}" class="muted-text">Aucune garantie pour ce type.</p>
+            </fieldset>
+        </div>
+
+        <div class="form-actions">
+            <a class="secondary-button" th:href="${creation} ? @{/contrats} : @{/contrats/{id}(id=${contrat?.id})}">Annuler</a>
+            <button class="primary-button button-reset" type="submit"><th:block th:if="${creation}">Créer le contrat</th:block><th:block th:unless="${creation}">Enregistrer</th:block></button>
+        </div>
+    </form>
+</section>
+</th:block>
+</body>
+</html>
