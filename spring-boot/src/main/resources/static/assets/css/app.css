@@ -1548,21 +1548,6 @@
     .contract-table tbody tr:hover { background: color-mix(in oklch, var(--accent) 5%, transparent); }
     .empty-table { padding: var(--e-10) var(--e-5) !important; color: var(--texte-doux); text-align: center !important; }
 
-    .status-badge {
-        --h: 80; --c: 0;
-        display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 10px 0 9px; border-radius: var(--r-pilule);
-        background: light-dark(oklch(0.945 calc(var(--c) * 0.24) var(--h)), oklch(0.31 calc(var(--c) * 0.4) var(--h)));
-        color: light-dark(oklch(0.4 calc(var(--c) * 0.72) var(--h)), oklch(0.88 calc(var(--c) * 0.5) var(--h)));
-        font-size: var(--t-mini); font-weight: 650; white-space: nowrap;
-    }
-    .status-badge::before {
-        content: ""; inline-size: 7px; block-size: 7px; border-radius: 50%;
-        background: light-dark(oklch(0.6 var(--c) var(--h)), oklch(0.74 var(--c) var(--h)));
-    }
-    .status-ACTIF { --h: var(--t-succes); --c: 0.16; }
-    .status-EN_ATTENTE { --h: var(--t-attente); --c: 0.15; }
-    .status-SUSPENDU { --h: var(--t-alerte); --c: 0.17; }
-    .status-RESILIE { --h: var(--t-danger); --c: 0.19; }
 
     .detail-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 0 var(--e-6); }
     .detail-list div { padding: 12px 0; box-shadow: inset 0 -1px 0 var(--trait); }
@@ -1599,7 +1584,7 @@
         .contract-table :where(th, td) { padding-inline: 9px; white-space: normal; }
         .contract-table :where(th, td):first-child { padding-left: var(--e-4); }
         .contract-table :where(th, td):last-child { padding-right: var(--e-4); }
-        .contract-table td :where(a, .status-badge, .pastille, select, button, input) { white-space: nowrap; }
+        .contract-table td :where(a, .pastille, select, button, input) { white-space: nowrap; }
         .contract-table th { white-space: normal; }
         .contract-table .contract-actions form { flex-wrap: wrap; gap: 6px; }
     }

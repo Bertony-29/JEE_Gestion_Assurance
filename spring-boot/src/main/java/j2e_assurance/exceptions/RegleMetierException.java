@@ -12,4 +12,12 @@ public class RegleMetierException extends RuntimeException {
     public RegleMetierException(String message) {
         super(message);
     }
+
+    /**
+     * @param message explication affichée à l'utilisateur
+     * @param cause   erreur d'origine (règle d'une entité, conflit d'écriture)
+     */
+    public RegleMetierException(String message, Throwable cause) {
+        super(message, cause);
+    }
 }
