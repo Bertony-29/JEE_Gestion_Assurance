@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!--/* Liste des contrats du client connecté (module P3), préparée par ClientContratController.
+     Modèle : contrats. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">ESPACE CLIENT</p>
+            <h1>Mes contrats</h1>
+            <p>Consultez vos contrats et leurs garanties, du plus récent au plus ancien (date de début).</p>
+        </div>
+    </div>
+
+    <section class="contract-panel">
+        <div class="contract-table-wrapper">
+            <table class="contract-table">
+                <thead>
+                <tr>
+                    <th>Numéro</th>
+                    <th>Type</th>
+                    <th>Début</th>
+                    <th>Fin</th>
+                    <th>Prime</th>
+                    <th>Statut</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${contrats}">
+                    <td><a class="table-link" th:href="@{/espace-client/contrats/{id}(id=${c.id})}" th:text="${c.numero}">Numéro</a></td>
+                    <td th:text="${c.typeAssurance.nom}">Type</td>
+                    <td th:text="${@vue.date(c.dateDebut)}">Début</td>
+                    <td th:text="${@vue.date(c.dateFin)}">Fin</td>
+                    <td class="sans-retour" th:text="${@vue.euros(c.prime)}">Prime</td>
+                    <td><span class="pastille" th:classappend="'pastille-' + ${c.statut.name()}" th:text="${c.statut.libelle}">Statut</span></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(contrats)}">
+                    <td colspan="6" class="empty-table">Vous n'avez aucun contrat.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</th:block>
+</body>
+</html>

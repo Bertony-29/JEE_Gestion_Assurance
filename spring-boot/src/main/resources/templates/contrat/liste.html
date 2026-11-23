@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<!--/* Liste des contrats avec recherche et filtres (module P3), préparée par ContratController.
+     Modèle : contrats, q, statutChoisi, typeIdChoisi, clientIdChoisi, statuts, types, erreurs, peutEcrire.
+     Sur téléphone, chaque ligne du tableau devient une carte (data-libelle donne le nom de chaque valeur).
+     Les classes field-error et form-error restent sur les messages d'erreur : le parcours p3 les cherche. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<div class="entete-page">
+    <div>
+        <p class="surtitre">GESTION DES CONTRATS</p>
+        <h1>Contrats d'assurance</h1>
+        <p class="chapo">Recherchez un contrat par numéro, client ou type, puis ouvrez sa fiche.</p>
+    </div>
+    <div class="entete-actions">
+        <a th:if="${peutEcrire}" class="bouton bouton-principal" th:href="@{/contrats/nouveau}">Nouveau contrat</a>
+    </div>
+</div>
+
+<div class="pile-large">
+    <p th:if="${not #strings.isEmpty(erreurs['global'])}" class="alerte alerte-erreur" role="alert"
+       th:text="${erreurs['global']}">Erreur</p>
+
+    <div class="pile">
+        <form class="carte carte-serree filtres" method="get" th:action="@{/contrats}">
+            <div class="champ">
+                <label class="champ-libelle" for="filtre-q">Recherche</label>
+                <input id="filtre-q" type="text" name="q" th:value="${q} ?: ''" placeholder="Numéro, client, type">
+                <p th:if="${not #strings.isEmpty(erreurs['q'])}" class="champ-erreur field-error"
+                   th:text="${erreurs['q']}">Erreur</p>
+            </div>
+            <div class="champ">
+                <label class="champ-libelle" for="filtre-statut">Statut</label>
+                <select id="filtre-statut" name="statut">
+                    <option value="">Tous</option>
+                    <option th:each="s : ${statuts}" th:value="${s.name()}" th:selected="${statutChoisi == s.name()}"
+                            th:text="${s.libelle}">Statut</option>
+                </select>
+                <p th:if="${not #strings.isEmpty(erreurs['statut'])}" class="champ-erreur field-error"
+                   th:text="${erreurs['statut']}">Erreur</p>
+            </div>
+            <div class="champ">
+                <label class="champ-libelle" for="filtre-type">Type d'assurance</label>
+                <select id="filtre-type" name="typeId">
+                    <option value="">Tous</option>
+                    <option th:each="t : ${types}" th:value="${t.id}" th:selected="${typeIdChoisi == t.id}"
+                            th:text="${t.nom}">Type</option>
+                </select>
+                <p th:if="${not #strings.isEmpty(erreurs['typeId'])}" class="champ-erreur field-error"
+                   th:text="${erreurs['typeId']}">Erreur</p>
+            </div>
+            <input th:if="${clientIdChoisi != null}" type="hidden" name="clientId" th:value="${clientIdChoisi}">
+            <button class="bouton" type="submit">Filtrer</button>
+        </form>
+        <p th:if="${clientIdChoisi != null}" class="alerte">
+            Contrats d'un seul client.
+            <a th:href="@{/contrats}">Retirer le filtre client</a>
+        </p>
+        <p th:if="${not #strings.isEmpty(erreurs['clientId'])}" class="alerte alerte-erreur form-error" role="alert"
+           th:text="${erreurs['clientId']}">Erreur</p>
+    </div>
+
+    <div class="tableau-cadre">
+        <table class="tableau tableau-cartes tableau-titree">
+            <thead>
+            <tr>
+                <th>Numéro</th>
+                <th>Client</th>
+                <th>Type</th>
+                <th>Début</th>
+                <th>Fin</th>
+                <th class="num">Prime</th>
+                <th>Statut</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${contrats}">
+                <td class="fort" data-libelle="Numéro"><a th:href="@{/contrats/{id}(id=${c.id})}" th:text="${c.numero}">Numéro</a></td>
+                <td data-libelle="Client" th:text="${c.client.prenom + ' ' + c.client.nom}">Client</td>
+                <td data-libelle="Type" th:text="${c.typeAssurance.nom}">Type</td>
+                <td data-libelle="Début"><time class="num" th:datetime="${c.dateDebut}" th:text="${@vue.date(c.dateDebut)}">Début</time></td>
+                <td data-libelle="Fin"><time class="num" th:datetime="${c.dateFin}" th:text="${@vue.date(c.dateFin)}">Fin</time></td>
+                <td class="num" data-libelle="Prime" th:text="${@vue.euros(c.prime)}">Prime</td>
+                <td data-libelle="Statut"><span class="pastille" th:classappend="'pastille-' + ${c.statut.name()}"
+                                                th:text="${c.statut.libelle}">Statut</span></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(contrats)}">
+                <td colspan="7" class="tableau-vide">
+                    <span class="vide-icone"><svg class="icone" aria-hidden="true"><use href="#i-contrats"/></svg></span>
+                    Aucun contrat.
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</th:block>
+</body>
+</html>
