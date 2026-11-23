@@ -5,7 +5,7 @@ import j2e_assurance.model.paiement.ModePaiement;
 import j2e_assurance.model.paiement.Paiement;
 import j2e_assurance.model.paiement.StatutPaiement;
 import j2e_assurance.model.utilisateur.Utilisateur;
-import j2e_assurance.util.paiement.BaseTestP5;
+import j2e_assurance.persistence.BaseDeTest;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
@@ -14,7 +14,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -34,10 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Chaque test travaille sur un contrat de test dédié (prime 541,00, début il y a trois mois), créé
  * avant le test et supprimé après avec ses paiements : le jeu de démo n'est pas touché, sauf par
  * {@code marquerRetards}, qui fait sur toute la table ce que fait la tâche de fond horaire.
- * Ignoré si la variable {@code P5_TESTS_BASE_URL} n'est pas définie (voir {@link BaseTestP5}).
+ * Ignoré sans base de test configurée (condition commune de {@link BaseDeTest}).
  */
-@EnabledIfEnvironmentVariable(named = "P5_TESTS_BASE_URL", matches = ".+")
-class PaiementDAOTest {
+class PaiementDAOBaseTest extends BaseDeTest {
 
     private static final BigDecimal PRIME = new BigDecimal("541.00");
 
@@ -47,7 +45,7 @@ class PaiementDAOTest {
 
     @BeforeAll
     static void ouvrirBase() {
-        emf = BaseTestP5.ouvrir();
+        emf = ouvrirFabrique();
         dao = new PaiementDAO(emf);
     }
 

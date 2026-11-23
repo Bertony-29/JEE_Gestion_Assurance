@@ -1,11 +1,10 @@
-package j2e_assurance.util.paiement;
+package j2e_assurance.persistence;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,16 +13,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * une entité ne peut pas être reliée aux tables, puis la table {@code paiements} doit contenir
  * le jeu de démo. Suppose que {@code sql/05_paiements.sql} a été exécuté.
  *
- * Ignoré si la variable {@code P5_TESTS_BASE_URL} n'est pas définie (voir {@link BaseTestP5}).
+ * Ignoré sans base de test configurée (condition commune de {@link BaseDeTest}).
  */
-@EnabledIfEnvironmentVariable(named = "P5_TESTS_BASE_URL", matches = ".+")
-class MappingBaseTest {
+class MappingBaseTest extends BaseDeTest {
 
     private static EntityManagerFactory emf;
 
     @BeforeAll
     static void ouvrirBase() {
-        emf = BaseTestP5.ouvrir();
+        emf = ouvrirFabrique();
     }
 
     @AfterAll
