@@ -2,6 +2,7 @@ package j2e_assurance;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.boot.context.ApplicationPidFileWriter;
 
 /**
@@ -12,6 +13,7 @@ import org.springframework.boot.context.ApplicationPidFileWriter;
  * {@code spring.pid.file} : l'outillage local s'en sert pour arreter l'application.</p>
  */
 @SpringBootApplication
+@ConfigurationPropertiesScan
 public class AssuranceSpringApplication {
 
     /**
