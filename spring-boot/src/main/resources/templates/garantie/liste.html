@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!--/* Liste des garanties (agent et administrateur), préparée par GarantiesController.
+     Modèle : garanties (List de Garantie : id, nom, description), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">CATALOGUE</p>
+            <h1>Garanties</h1>
+        </div>
+        <div class="contract-heading-actions">
+            <a class="primary-button" th:href="@{/garanties/nouveau}">Nouvelle garantie</a>
+        </div>
+    </div>
+
+    <section class="contract-panel">
+        <p class="muted-text" th:if="${#lists.isEmpty(garanties)}">Aucune garantie.</p>
+        <div class="contract-table-wrapper" th:unless="${#lists.isEmpty(garanties)}">
+            <table class="contract-table">
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="g : ${garanties}">
+                        <td th:text="${g.nom}">Nom</td>
+                        <td th:text="${g.description}">Description</td>
+                        <td>
+                            <div class="contract-actions">
+                                <a class="table-link" th:href="@{/garanties/modifier(id=${g.id})}">Modifier</a>
+                                <form method="post" th:action="@{/garanties/supprimer}"
+                                      data-confirmer="Supprimer cette garantie ?">
+                                    <input type="hidden" name="id" th:value="${g.id}">
+                                    <button class="danger-button" type="submit">Supprimer</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</th:block>
+</body>
+</html>

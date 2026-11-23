@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!--/* Détail d'un type d'assurance (administrateur), préparé par TypesAssuranceController.
+     Modèle : type (TypeAssurance), garanties (List de Garantie triée : nom, description), primeIndicative (BigDecimal),
+     explicationPrime (String), calculPropre (boolean), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page">
+    <a class="retour" th:href="@{/admin/types-assurance}">Retour à la liste des types d'assurance</a>
+
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">TYPE D'ASSURANCE</p>
+            <h1 th:text="${type.nom}">Nom</h1>
+        </div>
+        <div class="contract-heading-actions">
+            <a class="secondary-button" th:href="@{/admin/types-assurance/modifier(id=${type.id})}">Modifier</a>
+            <form method="post" th:action="@{/admin/types-assurance/activer}">
+                <input type="hidden" name="id" th:value="${type.id}">
+                <input type="hidden" name="actif" th:value="${type.actif ? 'false' : 'true'}">
+                <button class="secondary-button" type="submit" th:text="${type.actif ? 'Désactiver' : 'Activer'}">Désactiver</button>
+            </form>
+            <form method="post" th:action="@{/admin/types-assurance/supprimer}"
+                  data-confirmer="Supprimer ce type ?">
+                <input type="hidden" name="id" th:value="${type.id}">
+                <button class="danger-button" type="submit">Supprimer</button>
+            </form>
+        </div>
+    </div>
+
+    <section class="contract-panel">
+        <dl class="detail-list">
+            <div><dt>Nom</dt><dd th:text="${type.nom}">Nom</dd></div>
+            <div><dt>Code</dt><dd th:text="${#strings.isEmpty(type.code) ? 'aucun' : type.code}">aucun</dd></div>
+            <div><dt>Description</dt><dd th:text="${type.description}">Description</dd></div>
+            <div><dt>Prix de base</dt><dd th:text="${@vue.euros(type.prixBase)}">100,00 €</dd></div>
+            <div>
+                <dt>État</dt>
+                <dd>
+                    <span class="pastille pastille-ACTIF" th:if="${type.actif}">Actif</span>
+                    <span class="pastille pastille-EXPIRE" th:unless="${type.actif}">Inactif</span>
+                </dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="contract-panel">
+        <h2>Garanties disponibles</h2>
+        <p class="muted-text" th:if="${#lists.isEmpty(garanties)}">Aucune garantie.</p>
+        <ul class="coverage-list" th:unless="${#lists.isEmpty(garanties)}">
+            <li th:each="g : ${garanties}">
+                <strong th:text="${g.nom}">Garantie</strong>
+                <span class="muted-text" th:if="${not #strings.isEmpty(g.description)}" th:text="${g.description}">Description</span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="contract-panel">
+        <h2>Prime annuelle indicative</h2>
+        <p><strong th:text="${@vue.euros(primeIndicative)}">100,00 €</strong></p>
+        <p th:text="${explicationPrime}">Explication</p>
+        <p class="muted-text" th:text="${calculPropre ? 'Calcul propre à ce type' : 'Calcul par défaut'}">Calcul par défaut</p>
+    </section>
+</section>
+</th:block>
+</body>
+</html>

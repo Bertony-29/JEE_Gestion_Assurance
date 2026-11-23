@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!--/* Formulaire de création et de modification d'un type d'assurance, préparé par TypesAssuranceController.
+     Modèle : typeId (null en création), formulaire (nom, description, prixBase, code : chaînes brutes ; garantiesCochees :
+     Set de Long), erreurs (Map champ vers message), garanties (toutes les garanties : id, nom), pageTitle, activePage. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${pageTitle}, ${activePage}, ~{::contenu})}">
+<body>
+<th:block th:fragment="contenu">
+<section class="contract-page contract-form-page">
+    <a class="retour" th:href="@{/admin/types-assurance}">Retour à la liste des types d'assurance</a>
+    <div class="contract-heading">
+        <div>
+            <p class="eyebrow">TYPE D'ASSURANCE</p>
+            <h1 th:if="${typeId == null}">Nouveau type d'assurance</h1>
+            <h1 th:unless="${typeId == null}">Modifier le type d'assurance</h1>
+        </div>
+    </div>
+
+    <p class="alert alert-error" th:if="${not #strings.isEmpty(erreurs['id'])}" th:text="${erreurs['id']}"></p>
+
+    <form class="contract-panel contract-form" method="post"
+          th:action="${typeId == null} ? @{/admin/types-assurance/nouveau} : @{/admin/types-assurance/modifier(id=${typeId})}">
+        <input type="hidden" name="id" th:if="${typeId != null}" th:value="${typeId}">
+        <div class="form-grid">
+            <label>
+                <span>Nom *</span>
+                <input type="text" name="nom" maxlength="100" required th:value="${formulaire.nom} ?: ''">
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['nom'])}" th:text="${erreurs['nom']}"></small>
+            </label>
+            <label>
+                <span>Prix de base</span>
+                <input type="text" name="prixBase" inputmode="decimal" th:value="${formulaire.prixBase} ?: ''">
+                <small>En euros, ex : 450,00</small>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['prixBase'])}" th:text="${erreurs['prixBase']}"></small>
+            </label>
+            <label>
+                <span>Code</span>
+                <input type="text" name="code" maxlength="30" th:value="${formulaire.code} ?: ''">
+                <small>Facultatif, ex : AUTO ; choisit le calcul de prime</small>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['code'])}" th:text="${erreurs['code']}"></small>
+            </label>
+            <label class="form-field-wide">
+                <span>Description</span>
+                <textarea name="description" rows="4" maxlength="2000" th:text="${formulaire.description}"></textarea>
+                <small class="field-error" th:if="${not #strings.isEmpty(erreurs['description'])}" th:text="${erreurs['description']}"></small>
+            </label>
+        </div>
+
+        <fieldset>
+            <legend>Garanties disponibles</legend>
+            <p class="muted-text" th:if="${#lists.isEmpty(garanties)}">Aucune garantie.</p>
+            <th:block th:unless="${#lists.isEmpty(garanties)}">
+                <label th:each="g : ${garanties}">
+                    <input type="checkbox" name="garanties" th:value="${g.id}"
+                           th:checked="${formulaire.garantiesCochees.contains(g.id)}">
+                    <span th:text="${g.nom}">Garantie</span>
+                </label>
+            </th:block>
+            <small class="field-error" th:if="${not #strings.isEmpty(erreurs['garanties'])}" th:text="${erreurs['garanties']}"></small>
+        </fieldset>
+
+        <div class="form-actions">
+            <a class="secondary-button"
+               th:href="${typeId == null} ? @{/admin/types-assurance} : @{/admin/types-assurance/detail(id=${typeId})}">Annuler</a>
+            <button class="primary-button button-reset" type="submit">Enregistrer</button>
+        </div>
+    </form>
+</section>
+</th:block>
+</body>
+</html>
