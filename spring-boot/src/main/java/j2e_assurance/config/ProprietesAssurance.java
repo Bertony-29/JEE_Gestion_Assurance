@@ -28,9 +28,10 @@ public record ProprietesAssurance(@NotNull @Valid Pieces pieces, @NotNull @Valid
 
     /**
      * @param cle    clé de l'API Groq ; vide : assistant simulé
-     * @param modele modèle demandé à Groq
+     * @param modele modèle demandé à Groq ; vide (variable {@code GROQ_MODEL} posée sans valeur) : modèle par défaut
+     *               de {@code AssistantServiceFactory}, comme la version J2EE
      */
-    public record Groq(String cle, @NotBlank String modele) {
+    public record Groq(String cle, String modele) {
     }
 
     /**

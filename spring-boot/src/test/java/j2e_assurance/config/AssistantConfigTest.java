@@ -58,4 +58,17 @@ class AssistantConfigTest {
         assertTrue(sortie.getAll().contains("Assistant assurance initialisé en mode API (modele-de-test)."));
         assertFalse(sortie.getAll().contains(CLE), "la clé ne doit apparaître dans aucune ligne du journal");
     }
+
+    /** {@code GROQ_MODEL} posée mais vide : démarrage normal sur le modèle par défaut, comme la version J2EE. */
+    @Test
+    void unModeleVideRetombeSurLeModeleParDefaut() {
+        contexte.withPropertyValues("assurance.groq.cle=" + CLE, "assurance.groq.modele=")
+                .run(application -> {
+                    assertNull(application.getStartupFailure());
+                    AssistantServiceFactory.Selection selection = application.getBean(AssistantServiceFactory.Selection.class);
+                    assertTrue(selection.iaActive());
+                    assertEquals("openai/gpt-oss-20b", selection.modele());
+                    ((AssistantServiceGroq) selection.service()).close();
+                });
+    }
 }
