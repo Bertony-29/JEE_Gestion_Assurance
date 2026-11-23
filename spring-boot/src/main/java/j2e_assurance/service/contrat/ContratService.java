@@ -10,7 +10,10 @@ import j2e_assurance.repository.contrat.ContratRepository;
 import j2e_assurance.repository.typeassurance.GarantieRepository;
 import j2e_assurance.repository.typeassurance.TypeAssuranceRepository;
 import j2e_assurance.service.paiement.EcheancierService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.OptimisticLockException;
+import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceException;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
@@ -34,7 +37,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * {@link TransactionTemplate}, y compris les effets sur les paiements (échéances à l'activation, annulation des
  * impayés à la résiliation, par {@link EcheancierService} dans la même transaction). Le modèle par rappel plutôt
  * que {@code @Transactional} : une création dont le numéro est pris au même moment est rejouée dans une nouvelle
- * transaction, et un renouvellement refusé par la base relit le renouvellement gagnant après l'annulation.
+ * transaction, et un renouvellement refusé par la base relit le renouvellement gagnant après l'annulation. Toute
+ * action sur un contrat existant verrouille sa ligne avant de lire son statut (voir {@link #exigerContrat}).
  * Erreurs : {@link RegleMetierException} pour tout refus à montrer à l'utilisateur (saisie refusée, règle de statut
  * du contrat, contrat modifié entre-temps avec le message {@link #MESSAGE_CONFLIT}), dont
  * {@link ContratIntrouvableException} quand le contrat n'existe pas (404).
@@ -55,6 +59,9 @@ public class ContratService {
     private final GarantieRepository garanties;
     private final EcheancierService echeancier;
     private final TransactionTemplate transaction;
+
+    @PersistenceContext
+    private EntityManager em;
 
     /**
      * @param contrats     accès aux contrats
@@ -364,7 +371,18 @@ public class ContratService {
         });
     }
 
+    /**
+     * Contrat à modifier, verrouillé avant d'être lu : la ligne est prise ({@code PESSIMISTIC_WRITE}) jusqu'à la fin
+     * de la transaction, puis le contrat est lu avec ses garanties. Le statut sur lequel l'action décide est donc
+     * celui validé en base : deux actions simultanées sur le même contrat passent l'une après l'autre, et la seconde
+     * voit le résultat de la première (refus métier ordinaire, renouvellement déjà fait). Un contrat déjà présent et
+     * périmé dans le contexte de persistance est refusé par le verrou optimiste ({@link #MESSAGE_CONFLIT}).
+     */
     private Contrat exigerContrat(Long id, Long version) {
+        Contrat verrouille = id == null ? null : em.find(Contrat.class, id, LockModeType.PESSIMISTIC_WRITE);
+        if (verrouille == null) {
+            throw new ContratIntrouvableException(id);
+        }
         Contrat contrat = contrats.trouverDetail(id).orElseThrow(() -> new ContratIntrouvableException(id));
         if (version != null && version != contrat.getVersion()) {
             throw new RegleMetierException(MESSAGE_CONFLIT);

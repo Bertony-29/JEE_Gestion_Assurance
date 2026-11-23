@@ -346,6 +346,28 @@ class ContratServiceBaseTest {
         assertEquals(StatutContrat.ACTIF, statutEnBase(actif.getId()));
     }
 
+    /**
+     * La ligne du contrat est verrouillée avant la lecture de son statut : une seconde activation lancée pendant la
+     * première attend sa validation, relit le contrat ACTIF et reçoit le refus métier ordinaire (et non le message
+     * de conflit d'une lecture périmée) ; l'échéancier n'est créé qu'une fois.
+     */
+    @Test
+    void deuxActivationsSimultaneesPassentLUneApresLAutreEtLaSecondeVoitLaPremiere() {
+        Contrat contrat = creer();
+        CompletableFuture<Contrat> seconde = transaction.execute(statut -> {
+            service.activer(contrat.getId(), contrat.getVersion());
+            CompletableFuture<Contrat> autre = CompletableFuture.supplyAsync(
+                    () -> service.activer(contrat.getId(), null));
+            pause();
+            return autre;
+        });
+        ExecutionException echec = assertThrows(ExecutionException.class, () -> seconde.get(30, TimeUnit.SECONDS));
+        assertTrue(echec.getCause() instanceof RegleMetierException, String.valueOf(echec.getCause()));
+        assertTrue(echec.getCause().getMessage().startsWith("Passage interdit"), echec.getCause().getMessage());
+        assertEquals(StatutContrat.ACTIF, statutEnBase(contrat.getId()));
+        assertEquals(12, statutsPaiements(contrat.getId()).size());
+    }
+
     @Test
     void resilierApresActivationAnnuleTousLesPaiementsNonPayes() {
         Contrat actif = creerActif();
