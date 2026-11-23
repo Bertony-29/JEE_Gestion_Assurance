@@ -8,7 +8,7 @@ import org.springframework.validation.annotation.Validated;
 
 /**
  * Propriétés propres à l'application (préfixe {@code assurance} de {@code application.properties}), vérifiées au
- * démarrage. Elles remplacent les lectures de {@code System.getenv} de la version J2EE ; les variables
+ * démarrage. Elles remplacent les lectures directes de variables de la version J2EE ; les variables
  * d'environnement gardent leur nom ({@code ASSURANCE_DOSSIER_PIECES}, {@code GROQ_API_KEY}, {@code GROQ_MODEL}).
  *
  * @param pieces  dépôt des pièces justificatives
