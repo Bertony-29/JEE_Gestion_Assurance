@@ -23,6 +23,25 @@ Documentation :
 - [`docs/layout-commun.md`](docs/layout-commun.md) : gabarit JSP commun (en-tête, menu, pied de page) ;
 - [`docs/integration.md`](docs/integration.md) : ce qui a changé dans le code de chaque module à l'intégration du 19 novembre 2026.
 
+## Lancement rapide (les deux versions, sur la base commune)
+
+Avec JDK 21, Maven 3.9 et Tomcat 10.1 installés (variable `CATALINA_HOME`, ou dossier `apache-tomcat-10.1*` à un
+endroit habituel), depuis la racine du dépôt, dans Git Bash sous Windows ou un terminal sous Linux et macOS :
+
+```bash
+bash lancer.sh
+```
+
+Le script demande le mot de passe de la base (il ne s'affiche pas et n'est écrit dans aucun fichier), construit
+les deux versions et les démarre sur la base commune Supabase :
+
+- version J2EE : `http://localhost:8080/j2e_assurance/` ;
+- version Spring Boot : `http://127.0.0.1:8085/j2e_assurance/`.
+
+Les deux adresses n'ont pas le même nom d'hôte (`localhost` et `127.0.0.1`) : le navigateur garde ainsi une
+session par version. `bash lancer.sh arreter` arrête tout. Le script ne modifie aucun fichier du dépôt : ce qu'il
+crée est rangé dans les dossiers `target/`. Les sections suivantes décrivent le lancement à la main, pas à pas.
+
 ## 1. Lancer l'application en local
 
 ### Prérequis
