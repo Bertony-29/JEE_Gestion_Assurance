@@ -127,6 +127,16 @@ class TypeAssuranceServiceTest {
     }
 
     @Test
+    void uneCleRestrictRefuseLaSuppressionDUneGarantieProposeeParUnType() {
+        when(garanties.findById(5L)).thenReturn(Optional.of(new Garantie("Vol", null)));
+        doThrow(refus("23001")).when(garanties).flush();
+
+        assertEquals(Suppression.UTILISEE, service.supprimerGarantie(5L));
+
+        verify(gestionnaire).rollback(any());
+    }
+
+    @Test
     void uneAutreErreurALaSuppressionEstRelancee() {
         when(garanties.findById(5L)).thenReturn(Optional.of(new Garantie("Vol", null)));
         doThrow(refus("40001")).when(garanties).flush();

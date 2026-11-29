@@ -5,7 +5,9 @@ import org.junit.jupiter.api.Test;
 import java.sql.SQLException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Lecture de l'état SQL d'une erreur de base, qui choisit le message d'un refus : aucune base nécessaire.
@@ -30,5 +32,13 @@ class TypeAssuranceServiceTest {
     @Test
     void etatSqlIgnoreUneSqlExceptionSansEtat() {
         assertNull(TypeAssuranceService.etatSql(new SQLException("sans état")));
+    }
+
+    @Test
+    void refusParCleEtrangereReconnaitLesClesNoActionEtRestrict() {
+        assertTrue(TypeAssuranceService.refusParCleEtrangere("23503"));
+        assertTrue(TypeAssuranceService.refusParCleEtrangere("23001"));
+        assertFalse(TypeAssuranceService.refusParCleEtrangere("23505"));
+        assertFalse(TypeAssuranceService.refusParCleEtrangere(null));
     }
 }

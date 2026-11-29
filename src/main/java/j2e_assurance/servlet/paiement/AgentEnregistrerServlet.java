@@ -14,6 +14,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -28,6 +29,9 @@ import java.util.Map;
  */
 @WebServlet("/paiements/enregistrer")
 public class AgentEnregistrerServlet extends HttpServlet {
+
+    /** Format des dates dans les messages, le même que sur la page. */
+    private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final PaiementService paiementService = new PaiementService();
 
@@ -78,7 +82,8 @@ public class AgentEnregistrerServlet extends HttpServlet {
             return "La date de paiement ne peut pas être dans le futur.";
         }
         if (debutContrat != null && date.isBefore(debutContrat)) {
-            return "La date de paiement ne peut pas précéder le début du contrat (" + debutContrat + ").";
+            return "La date de paiement ne peut pas précéder le début du contrat ("
+                    + debutContrat.format(FORMAT_DATE) + ").";
         }
         return null;
     }

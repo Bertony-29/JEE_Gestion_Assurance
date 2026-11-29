@@ -13,6 +13,7 @@ import j2e_assurance.util.Flash;
 import j2e_assurance.util.ValidationUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,6 +50,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AgentPaiementsController {
 
     private static final String VUE = "paiement/agent-liste";
+
+    /** Format des dates dans les messages, le même que sur la page. */
+    private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final PaiementService service;
 
@@ -225,7 +229,8 @@ public class AgentPaiementsController {
             return "La date de paiement ne peut pas être dans le futur.";
         }
         if (debutContrat != null && date.isBefore(debutContrat)) {
-            return "La date de paiement ne peut pas précéder le début du contrat (" + debutContrat + ").";
+            return "La date de paiement ne peut pas précéder le début du contrat ("
+                    + debutContrat.format(FORMAT_DATE) + ").";
         }
         return null;
     }

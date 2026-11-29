@@ -22,6 +22,7 @@
             <a th:href="@{/espace-client/paiements(filtre='echeances')}" th:class="${filtre == 'echeances'} ? 'primary-button' : 'secondary-button'">Échéances à 30 jours</a>
         </nav>
     </div>
+    <p th:if="${filtre == 'echeances'}" class="muted-text">Ce filtre montre les échéances en attente des 30 prochains jours, aujourd'hui compris. Les échéances en retard n'y figurent pas : retrouvez-les sous « En attente ».</p>
 
     <div th:if="${not #maps.isEmpty(erreurs)}" class="alert alert-error">
         <ul>

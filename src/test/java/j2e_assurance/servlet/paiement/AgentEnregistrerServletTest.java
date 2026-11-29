@@ -26,7 +26,7 @@ class AgentEnregistrerServletTest {
     @Test
     void uneDateAvantLeDebutDuContratEstRefusee() {
         assertTrue(AgentEnregistrerServlet.erreurDatePaiement(DEBUT.minusDays(1), DEBUT, AUJOURDHUI)
-                .contains("début du contrat"));
+                .contains("début du contrat (01/01/2026)"));
         assertTrue(AgentEnregistrerServlet.erreurDatePaiement(LocalDate.parse("-10000-01-01"), DEBUT, AUJOURDHUI)
                 .contains("début du contrat"));
     }

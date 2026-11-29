@@ -25,6 +25,9 @@
             <a href="${ctx}/espace-client/paiements?filtre=echeances" class="${filtre == 'echeances' ? 'primary-button' : 'secondary-button'}">Échéances à 30 jours</a>
         </nav>
     </div>
+    <c:if test="${filtre == 'echeances'}">
+        <p class="muted-text">Ce filtre montre les échéances en attente des 30 prochains jours, aujourd'hui compris. Les échéances en retard n'y figurent pas : retrouvez-les sous « En attente ».</p>
+    </c:if>
 
     <c:if test="${not empty erreurs}">
         <div class="alert alert-error">

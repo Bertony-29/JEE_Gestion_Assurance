@@ -28,6 +28,9 @@
                     <a href="${ctx}/paiements?filtre=echeances" class="${filtre == 'echeances' ? 'primary-button' : 'secondary-button'}">Échéances à 30 jours</a>
                 </nav>
             </div>
+            <c:if test="${filtre == 'echeances'}">
+                <p class="muted-text">Ce filtre montre les échéances en attente des 30 prochains jours, aujourd'hui compris. Les échéances en retard n'y figurent pas : retrouvez-les sous « En attente ».</p>
+            </c:if>
             <form class="contract-filters" method="get" action="${ctx}/paiements">
                 <label>
                     <span>Échéancier du contrat (identifiant)</span>
@@ -137,7 +140,7 @@
                                         <button class="secondary-button" type="submit">Enregistrer</button>
                                     </form>
                                     <form method="post" action="${ctx}/paiements/annuler"
-                                          data-confirmer="Annuler cette échéance ?">
+                                          data-confirmer="Annuler cette échéance ?" data-confirmer-non="Retour">
                                         <%@ include file="/WEB-INF/jspf/csrf.jspf" %>
                                         <input type="hidden" name="id" value="<c:out value='${p.id}'/>">
                                         <input type="hidden" name="filtre" value="<c:out value='${filtre}'/>">

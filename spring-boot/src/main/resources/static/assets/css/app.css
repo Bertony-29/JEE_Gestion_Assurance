@@ -1462,6 +1462,10 @@
     }
     .form-actions { justify-content: flex-end; margin-top: var(--e-6); }
     .contract-actions form, .assistant-heading-actions form, .contract-heading-actions form { display: inline-flex; }
+    /* Échéancier de l'agent : quand la colonne Actions est étroite, mode, date et bouton passent à la ligne, et
+       chaque champ garde la largeur de son contenu (sinon la liste se réduit à sa flèche et le tableau déborde). */
+    .contract-table .contract-actions form { flex-wrap: wrap; gap: 6px; }
+    .contract-table .contract-actions form :where(select, input) { width: auto; }
 
     .contract-panel, .panel, .chat-panel {
         padding: var(--e-6); border-radius: var(--r-carte); background: var(--sureleve); box-shadow: var(--ombre-2), var(--contour);
@@ -1586,6 +1590,5 @@
         .contract-table :where(th, td):last-child { padding-right: var(--e-4); }
         .contract-table td :where(a, .pastille, select, button, input) { white-space: nowrap; }
         .contract-table th { white-space: normal; }
-        .contract-table .contract-actions form { flex-wrap: wrap; gap: 6px; }
     }
 }

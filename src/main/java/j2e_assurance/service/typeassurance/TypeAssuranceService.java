@@ -21,8 +21,10 @@ import java.util.Map;
  */
 public class TypeAssuranceService {
 
-    /** État SQL PostgreSQL d'une violation de clé étrangère. */
+    /** État SQL PostgreSQL d'une violation de clé étrangère (clé ON DELETE NO ACTION). */
     static final String VIOLATION_CLE_ETRANGERE = "23503";
+    /** État SQL PostgreSQL d'une suppression refusée par une clé ON DELETE RESTRICT (type_assurance_garanties). */
+    static final String VIOLATION_RESTRICT = "23001";
     /** État SQL PostgreSQL d'une violation d'unicité. */
     static final String VIOLATION_UNICITE = "23505";
 
@@ -215,6 +217,17 @@ public class TypeAssuranceService {
         return null;
     }
 
+    /**
+     * Vrai si l'état SQL dit que la ligne est encore utilisée : 23503 pour une clé ON DELETE NO ACTION,
+     * 23001 pour une clé ON DELETE RESTRICT (garantie proposée par un type d'assurance).
+     *
+     * @param etat état SQL lu par {@link #etatSql(Throwable)}, ou null
+     * @return vrai si la suppression est refusée parce que la ligne est utilisée
+     */
+    static boolean refusParCleEtrangere(String etat) {
+        return VIOLATION_CLE_ETRANGERE.equals(etat) || VIOLATION_RESTRICT.equals(etat);
+    }
+
     private <T> Suppression supprimer(Class<T> classe, Long id) {
         try {
             return JPAUtil.ecrire(em -> {
@@ -226,7 +239,7 @@ public class TypeAssuranceService {
                 return Suppression.SUPPRIMEE;
             });
         } catch (PersistenceException e) {
-            if (VIOLATION_CLE_ETRANGERE.equals(etatSql(e))) {
+            if (refusParCleEtrangere(etatSql(e))) {
                 return Suppression.UTILISEE;
             }
             throw e;

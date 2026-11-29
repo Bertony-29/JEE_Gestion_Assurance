@@ -5,6 +5,8 @@
  *  1. Thème clair ou sombre : applique le choix mémorisé avant le premier affichage, puis
  *     branche l'interrupteur de l'en-tête.
  *  2. Confirmation : un formulaire qui porte data-confirmer="question" ouvre la fenêtre du pied de page.
+ *     data-confirmer-non="libellé" renomme le bouton qui ferme sans rien faire (« Annuler » par défaut),
+ *     pour une action qui est elle-même une annulation.
  *  3. Envoi en cours : le bouton d'un formulaire envoyé affiche un petit anneau.
  */
 (function () {
@@ -55,6 +57,8 @@
         var fenetre = document.getElementById('confirmation');
         if (fenetre && typeof fenetre.showModal === 'function') {
             var texte = fenetre.querySelector('[data-confirmation-texte]');
+            var non = fenetre.querySelector('[data-confirmation-non]');
+            var libelleNon = non.textContent;
             var enAttente = null;
             document.addEventListener('submit', function (evenement) {
                 var formulaire = evenement.target;
@@ -62,9 +66,10 @@
                 evenement.preventDefault();
                 enAttente = { formulaire: formulaire, bouton: evenement.submitter };
                 texte.textContent = formulaire.getAttribute('data-confirmer');
+                non.textContent = formulaire.getAttribute('data-confirmer-non') || libelleNon;
                 fenetre.showModal();
             });
-            fenetre.querySelector('[data-confirmation-non]').addEventListener('click', function () { fenetre.close(); });
+            non.addEventListener('click', function () { fenetre.close(); });
             fenetre.querySelector('[data-confirmation-oui]').addEventListener('click', function () {
                 fenetre.close();
                 if (!enAttente) { return; }

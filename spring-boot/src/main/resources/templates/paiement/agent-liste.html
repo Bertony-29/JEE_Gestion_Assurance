@@ -24,6 +24,7 @@
                 <a th:href="@{/paiements(filtre='echeances')}" th:class="${filtre == 'echeances'} ? 'primary-button' : 'secondary-button'">Échéances à 30 jours</a>
             </nav>
         </div>
+        <p th:if="${filtre == 'echeances'}" class="muted-text">Ce filtre montre les échéances en attente des 30 prochains jours, aujourd'hui compris. Les échéances en retard n'y figurent pas : retrouvez-les sous « En attente ».</p>
         <form class="contract-filters" method="get" th:action="@{/paiements}">
             <label>
                 <span>Échéancier du contrat (identifiant)</span>
@@ -108,7 +109,7 @@
                                 <button class="secondary-button" type="submit">Enregistrer</button>
                             </form>
                             <form method="post" th:action="@{/paiements/annuler}"
-                                  data-confirmer="Annuler cette échéance ?">
+                                  data-confirmer="Annuler cette échéance ?" data-confirmer-non="Retour">
                                 <input type="hidden" name="id" th:value="${p.id}">
                                 <input type="hidden" name="filtre" th:value="${filtre}">
                                 <input th:if="${contrat != null}" type="hidden" name="contratId" th:value="${contrat.id}">

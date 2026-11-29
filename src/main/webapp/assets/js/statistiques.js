@@ -21,12 +21,12 @@
         { canvas: 'graphNouveauxClients', donnees: 'donnees-nouveaux-clients', type: 'bar', libelle: 'Nouveaux clients', unite: 'nombre', couleur: 'accent' },
         { canvas: 'graphClientsType', donnees: 'donnees-clients-type', type: 'doughnut', libelle: 'Clients', unite: 'nombre', couleur: 'categories' },
         { canvas: 'graphContratsStatut', donnees: 'donnees-contrats-statut', type: 'bar', horizontal: true, libelle: 'Contrats', unite: 'nombre', couleur: 'statuts' },
-        { canvas: 'graphContratsType', donnees: 'donnees-contrats-type', type: 'bar', libelle: 'Contrats', unite: 'nombre', couleur: 'categories' },
+        { canvas: 'graphContratsType', donnees: 'donnees-contrats-type', type: 'bar', horizontal: true, libelle: 'Contrats', unite: 'nombre', couleur: 'categories' },
         { canvas: 'graphContratsMois', donnees: 'donnees-contrats-mois', type: 'line', libelle: 'Nouveaux contrats', unite: 'nombre', couleur: 'accent' },
         { canvas: 'graphEncaisseMois', donnees: 'donnees-encaisse-mois', type: 'line', libelle: 'Encaissé (€)', unite: 'euros', couleur: 'succes' },
         { canvas: 'graphIndemnisationsMois', donnees: 'donnees-indemnisations-mois', type: 'line', libelle: 'Indemnisé (€)', unite: 'euros', couleur: 'violet' },
         { canvas: 'graphPaiementsStatut', donnees: 'donnees-paiements-statut', type: 'bar', libelle: 'Montant (€)', unite: 'euros', couleur: 'statuts' },
-        { canvas: 'graphPrimeType', donnees: 'donnees-prime-type', type: 'bar', libelle: 'Prime moyenne (€)', unite: 'euros', couleur: 'categories' }
+        { canvas: 'graphPrimeType', donnees: 'donnees-prime-type', type: 'bar', horizontal: true, libelle: 'Prime moyenne (€)', unite: 'euros', couleur: 'categories' }
     ];
 
     /* Un statut garde la couleur de sa pastille d'un bout à l'autre de l'application. */
