@@ -13,7 +13,8 @@
 #
 # Le mot de passe n'est écrit dans aucun fichier : il est donné aux deux applications par la variable
 # d'environnement SUPABASE_DB_PASSWORD. Si elle existe déjà, le script ne demande rien.
-# Tout ce que le script crée est rangé dans les dossiers target/, que Git ignore : aucun fichier du dépôt
+# Tout ce que le script crée (instance Tomcat, journaux, pièces justificatives des sinistres) est rangé dans
+# les dossiers target/, que Git ignore : aucun fichier du dépôt
 # n'est modifié (git status reste vide).
 #
 # À lancer dans Git Bash sous Windows, ou dans un terminal sous Linux et macOS.
@@ -109,6 +110,18 @@ fi
 [ -n "$SUPABASE_DB_PASSWORD" ] || echec "mot de passe vide"
 export SUPABASE_DB_PASSWORD
 echo "Base : ${SUPABASE_DB_URL:-base commune Supabase (adresse par défaut du code)}"
+
+# Les pièces justificatives des sinistres sont des fichiers, rangés hors de la base : on donne le même
+# dossier aux deux versions, pour qu'une pièce déposée dans l'une s'ouvre dans l'autre.
+if [ -z "${ASSURANCE_DOSSIER_PIECES:-}" ]; then
+  mkdir -p "$RACINE/target/pieces"
+  if [ "$WINDOWS" = oui ]; then
+    ASSURANCE_DOSSIER_PIECES="$(cygpath -m "$RACINE/target/pieces")"
+  else
+    ASSURANCE_DOSSIER_PIECES="$RACINE/target/pieces"
+  fi
+  export ASSURANCE_DOSSIER_PIECES
+fi
 
 arreter
 
